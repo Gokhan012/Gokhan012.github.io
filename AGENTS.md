@@ -21,13 +21,14 @@ Check the installed version's docs before using an API you are not sure about. A
 ```
 src/
   routes/        one file per route
+  shell/         language, night mode and the contract between the page parts (conductor only)
   components/    header, sections, quick view, contact
   demos/         one folder per project demo
   content/       projects/*.ts (typed data), site.ts, i18n/tr.ts, i18n/en.ts
   scene/         3D engine, no React imports except SceneCanvas.tsx
   audio/         sound effects
   styles/        tokens.css, global.css
-public/          models, room images, icons
+public/          models, room images, fonts, icons
 tests/
 docs/
 legacy/
@@ -57,6 +58,8 @@ legacy/
 
 - One task, one branch (`task/<id>-<short-name>`), one worktree. Branch from `develop`.
 - Touch only the files your task lists. If you need another file, stop and ask the conductor.
+- Shared contract, conductor only: `src/content/types.ts`, `src/content/site.ts`, `src/scene/contract.ts`, `src/shell/**`, `src/styles/**`, `src/routes/**`, `src/root.tsx`.
+- `npm run check` and `npm run baseline` take a machine-wide browser lock by themselves. If one waits, another worktree is testing; let it wait.
 - Never leave `develop` broken. Run `npm run check` (typecheck, lint, unit tests, build, Playwright) before you say done.
 - Finish with a short report: what changed, which checks ran and their real result, what you could not verify. Never report a check you did not run.
 - Commit messages in English, imperative, small commits.

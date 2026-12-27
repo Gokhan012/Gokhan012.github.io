@@ -49,3 +49,21 @@ Read this before touching `src/scene`. Code comments in `legacy/` are Turkish.
 - Shadow radius below 0 selects the fast shadow branch in the patched shader.
 - iOS plays audio only after a tap; the audio context is created inside the click.
 - `navigator.clipboard`, `localStorage` and pointer capture can throw. They are wrapped on purpose.
+
+# How the React version is put together
+
+- `src/scene/contract.ts`: everything React may call on the scene (`SceneApi`) and everything the scene reports (`SceneEvents`). React calls `render(motion, now)` from its own loop.
+- `src/shell/site.ts`: what the sections below the first screen may use (`useSite`): language, texts, night mode, the box lock, quick view, sounds and the two "try it" actions.
+- `src/content/types.ts`: projects and languages. Interface texts are in `src/content/i18n/<part>.<language>.ts`; the English file has the type of the Turkish one, so a missing key does not compile.
+- `/dev/scene` and `/dev/portfolio` show one part by itself. They exist in `npm run dev` and in `build-dev/`, never in the real build.
+- Saved settings use the legacy keys `dil`, `gece` and `ses` in localStorage.
+
+## Comparing with legacy
+
+```
+npm run baseline                                  photographs legacy/ (all sets, about 90 s)
+npm run baseline set=scene target=app             photographs this app into tests/baseline/runs/app
+npm run baseline:compare tests/baseline/images/scene tests/baseline/runs/app/scene
+```
+
+Sets: `main` (whole page), `scene` (canvas and labels, also compares draw calls), `portfolio` (sections below the first screen, robot face covered). For the app, `main` opens `/`, the others open the dev routes. The page needs these hooks: `__still`, `__frame(now)`, `__gl` with `fine`, `busy`, `face`, `pc`, `aux`, `ask`, and either `nav a` links or `__go(stop)`.

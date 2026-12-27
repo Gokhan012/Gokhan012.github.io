@@ -6,6 +6,10 @@ const withDevRoutes = process.env.NODE_ENV === "development" || process.env.DEV_
 export default [
   index("routes/home.tsx"),
   ...(withDevRoutes
-    ? [route("dev/scene", "routes/dev-scene.tsx"), route("dev/portfolio", "routes/dev-portfolio.tsx")]
+    ? [
+        route("dev/scene", "routes/dev-scene.tsx"),
+        route("dev/portfolio", "routes/dev-portfolio.tsx"),
+        route("dev/face", "routes/dev-face.tsx"),
+      ]
     : []),
 ] satisfies RouteConfig;

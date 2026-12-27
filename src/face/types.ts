@@ -2,41 +2,48 @@ import type { FaceState } from "./contract";
 import type { Rgb, TimeOfDay } from "./math";
 
 export interface Pose {
-  en: number;
-  boy: number;
-  kapak: number;
-  kapakR: number;
-  aci: number;
-  mutlu: number;
-  uyku: number;
-  parilti: number;
-  sasi: number;
-  kasY: number;
-  kasA: number;
-  kasFark: number;
-  kasG: number;
-  gx: number;
-  gy: number;
-  egim: number;
-  bx: number;
-  by: number;
-  esne: number;
-  boyut: number;
-  agizEn: number;
-  agizK: number;
-  agizA: number;
-  agizG: number;
-  yanak: number;
-  yansi: number;
-  balon: number;
-  ter: number;
-  gece: number;
-  gozD: number;
-  mercek: number;
-  durbun: number;
-  dis: number;
-  dil: number;
-  buk: number;
+  // Eye shape and lids: eyeWidth/eyeHeight scale (1 = normal), lid/lidRight cover (0..1), eyeAngle tilt (-0.5..0.5 rad)
+  eyeWidth: number;
+  eyeHeight: number;
+  lid: number;
+  lidRight: number;
+  eyeAngle: number;
+  // Eye expression: happy/sleep blend (0..1), shine scale (0..1.5), crossEye inward shift (0..1)
+  happy: number;
+  sleep: number;
+  shine: number;
+  crossEye: number;
+  // Eyebrows: browY vertical offset (units), browAngle tilt (rad), browDiff right-minus-left (units), browVis opacity (0..1)
+  browY: number;
+  browAngle: number;
+  browDiff: number;
+  browVis: number;
+  // Gaze and head transform: gazeX/gazeY (-1..1), tilt (rad), headX/headY (-1..1), stretch/scale factor (1 = normal)
+  gazeX: number;
+  gazeY: number;
+  tilt: number;
+  headX: number;
+  headY: number;
+  stretch: number;
+  scale: number;
+  // Mouth: mouthWidth half-width (units), mouthCurve curve (-5..6), mouthOpen height (0..12), mouthVis opacity (0..1)
+  mouthWidth: number;
+  mouthCurve: number;
+  mouthOpen: number;
+  mouthVis: number;
+  // Face accents: cheek blush (0..2), reflect/puff/sweat/night overlay strengths (0..1)
+  cheek: number;
+  reflect: number;
+  puff: number;
+  sweat: number;
+  night: number;
+  // Special details: eyeSpin (rad), magnifier/binoculars zoom (0..1), teeth/tongue/quiver blend (0..1)
+  eyeSpin: number;
+  magnifier: number;
+  binoculars: number;
+  teeth: number;
+  tongue: number;
+  quiver: number;
 }
 
 export type PoseKey = keyof Pose;
@@ -52,109 +59,109 @@ export type DrawItemId =
   | "banana";
 
 export type InternalActId =
-  | "tanidik"
-  | "dans"
-  | "dansDisko"
-  | "kahve"
-  | "jonglor"
-  | "kalpYap"
-  | "sakiz"
-  | "kelebek"
-  | "alkis"
-  | "dansRobot"
-  | "kar"
-  | "esne"
-  | "yilbasi"
-  | "huysuz"
-  | "sikil"
-  | "etraf"
-  | "kasOyna"
-  | "sisir"
-  | "kokla"
-  | "gerin"
-  | "tempo"
-  | "dilli"
-  | "cene"
-  | "seniGoster"
-  | "tamamdir"
-  | "islik"
-  | "sinek"
-  | "durbun"
-  | "muzik"
-  | "uyukla"
-  | "oku"
-  | "hayal"
-  | "dansVals"
-  | "dansHalay"
-  | "yagmur"
-  | "tozal"
-  | "kedi"
-  | "gulmeTut";
+  | "greet"
+  | "dance"
+  | "disco"
+  | "coffee"
+  | "juggle"
+  | "heart"
+  | "bubblegum"
+  | "butterfly"
+  | "clap"
+  | "robotDance"
+  | "snowflake"
+  | "yawn"
+  | "newYear"
+  | "grumpy"
+  | "bored"
+  | "lookAround"
+  | "browDance"
+  | "puffCheeks"
+  | "sniff"
+  | "stretch"
+  | "beat"
+  | "tongueOut"
+  | "chinRest"
+  | "pointAtYou"
+  | "thumbsUp"
+  | "whistle"
+  | "fly"
+  | "binoculars"
+  | "music"
+  | "doze"
+  | "read"
+  | "daydream"
+  | "waltz"
+  | "folkDance"
+  | "rain"
+  | "dust"
+  | "cat"
+  | "holdLaugh";
 
-export type EmotionId = "sevinc" | "uzuntu" | "kizgin" | "utanc";
+export type EmotionId = "joy" | "sadness" | "anger" | "shyness";
 
 export type HandPose =
-  | "acik"
-  | "dur"
-  | "yumruk"
-  | "basparmak"
-  | "isaret"
-  | "iki"
-  | "uc"
-  | "kalp";
+  | "open"
+  | "stop"
+  | "fist"
+  | "thumb"
+  | "point"
+  | "two"
+  | "three"
+  | "heart";
 
 export interface HandSpec {
   x: number;
   y: number;
-  d: number;
-  i: number;
-  poz?: HandPose;
-  pozE?: HandPose;
-  pq?: number;
-  b?: number;
-  ustte?: number;
+  rot: number;
+  side: number;
+  pose?: HandPose;
+  prevPose?: HandPose;
+  poseMix?: number;
+  scale?: number;
+  above?: number;
 }
 
 export interface PropItemSpec {
-  ad: DrawItemId;
+  item: DrawItemId;
   x: number;
   y: number;
-  o: number;
-  d: number;
-  tut?: number;
+  scale: number;
+  rot: number;
+  grip?: number;
 }
 
 export interface FlySpec {
   x: number;
   y: number;
-  kon: boolean;
-  suslu?: number;
+  landed: boolean;
+  fancy?: number;
 }
 
 export interface ButterflySpec {
   x: number;
   y: number;
-  kon: boolean;
-  renk?: string;
+  landed: boolean;
+  color?: string;
 }
 
 export interface CatSpec {
   x: number;
   y: number;
-  dur: boolean;
+  stopped: boolean;
   s: number;
-  yavru?: number;
+  kitten?: number;
 }
 
 export interface DusterSpec {
   x: number;
   y: number;
-  d: number;
+  rot: number;
 }
 
 export interface OpenBookSpec {
   q: number;
-  cevir: number;
+  flip: number;
 }
 
 export interface HandkerchiefSpec {
@@ -167,66 +174,66 @@ export interface HandkerchiefSpec {
 export interface SnowflakeSpec {
   x: number;
   y: number;
-  d: number;
+  rot: number;
 }
 
 export interface Overlay {
-  eller?: HandSpec[];
-  sahneEsya?: PropItemSpec;
-  sinek?: FlySpec;
-  kelebek?: ButterflySpec;
-  kelebek2?: ButterflySpec;
-  kedi?: CatSpec;
-  toz?: DusterSpec;
-  tane?: SnowflakeSpec;
-  acikKitap?: OpenBookSpec;
-  mendil?: HandkerchiefSpec;
-  gozTur?: "sayac";
-  sayi?: number;
-  yil?: number;
-  fisek?: number;
-  disko?: number;
-  zemin?: string;
-  kulaklik?: number;
-  balonB?: number;
-  balonEsya?: number;
-  balonAd?: DrawItemId;
-  sakiz?: number;
-  yapis?: number;
-  jong?: number;
-  jongT?: number;
-  yildizlar?: number;
-  numara?: number;
-  damla?: number;
-  damlaT?: number;
-  kalpQ?: number;
-  kalpX?: number;
-  kalpY?: number;
+  hands?: HandSpec[];
+  sceneItem?: PropItemSpec;
+  fly?: FlySpec;
+  butterfly?: ButterflySpec;
+  butterfly2?: ButterflySpec;
+  cat?: CatSpec;
+  duster?: DusterSpec;
+  snowflake?: SnowflakeSpec;
+  openBook?: OpenBookSpec;
+  handkerchief?: HandkerchiefSpec;
+  eyeMode?: "counter";
+  countdown?: number;
+  year?: number;
+  fireworks?: number;
+  disco?: number;
+  ground?: string;
+  headphones?: number;
+  thoughtBubble?: number;
+  thoughtItemVis?: number;
+  thoughtItem?: DrawItemId;
+  bubblegum?: number;
+  gumSplat?: number;
+  juggle?: number;
+  juggleT?: number;
+  stars?: number;
+  showCard?: number;
+  rain?: number;
+  rainT?: number;
+  heartVis?: number;
+  heartX?: number;
+  heartY?: number;
 }
 
 export type ParticleKind = "star" | "heart" | "z" | "confetti" | "gum" | "puff" | "note";
 
 export interface Particle {
-  tur: ParticleKind;
+  kind: ParticleKind;
   x: number;
   y: number;
   vx: number;
   vy: number;
   r: number;
-  d: number;
-  o: number;
-  g: number;
-  renk?: string;
+  rot: number;
+  life: number;
+  gravity: number;
+  color?: string;
 }
 
 export interface ParticleExtra {
   vx?: number;
   vy?: number;
   r?: number;
-  d?: number;
-  o?: number;
-  g?: number;
-  renk?: string;
+  rot?: number;
+  life?: number;
+  gravity?: number;
+  color?: string;
 }
 
 export type TriggerFn = (at: number, fn: () => void) => void;
@@ -247,23 +254,23 @@ export interface ActHost {
 }
 
 export interface ActDef {
-  sure: number;
-  f(s: number, h: Pose, S: Overlay, an: TriggerFn, m: ActHost): void;
+  duration: number;
+  run(s: number, h: Pose, S: Overlay, at: TriggerFn, m: ActHost): void;
 }
 
 export interface DrawContextState {
-  p: Pose;
-  zemin: Rgb;
-  murekkep: Rgb;
+  pose: Pose;
+  ground: Rgb;
+  ink: Rgb;
   t: number;
-  kirp: [number, number];
-  parca: Particle[];
-  esya: DrawItemId;
-  S: Overlay;
-  gozTur?: "sayac";
-  ad: FaceState;
-  sal: number;
-  zip: number;
-  vakit: TimeOfDay;
-  sarsinti: [number, number] | null;
+  blink: [number, number];
+  particles: Particle[];
+  item: DrawItemId;
+  overlay: Overlay;
+  eyeMode?: "counter";
+  state: FaceState;
+  sway: number;
+  bounce: number;
+  dayPeriod: TimeOfDay;
+  shakeOffset: [number, number] | null;
 }

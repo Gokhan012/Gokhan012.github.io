@@ -12,32 +12,32 @@ const CURLED: readonly [FingerSegment, FingerSegment, FingerSegment, FingerSegme
   [8, -4, 8, -6],
 ];
 
-const HAND_POSES: Record<Exclude<HandPose, "kalp">, FingerSet> = {
-  acik: [
+const HAND_POSES: Record<Exclude<HandPose, "heart">, FingerSet> = {
+  open: [
     [-7.6, -4, -12.5, -15.5],
     [-2.6, -4.6, -3.8, -20],
     [2.9, -4.6, 5.4, -19],
     [7.6, -3, 13, -12.5],
     [-8.6, 5, -18, -1.5],
   ],
-  dur: [
+  stop: [
     [-7.8, -4, -8.6, -17.5],
     [-2.6, -4.6, -2.9, -21.5],
     [2.7, -4.6, 3, -20.8],
     [7.9, -4, 8.8, -15.8],
     [-8.8, 5.5, -16.5, -2],
   ],
-  yumruk: [...CURLED, [-9, 4, -1, 3]],
-  basparmak: [
+  fist: [...CURLED, [-9, 4, -1, 3]],
+  thumb: [
     [-6, -2.5, -6, -3.4],
     [-2, -3, -2, -4],
     [3, -3, 3, -4],
     [7.4, -2.5, 7.4, -3.2],
     [-5.4, 1, -8.2, -19],
   ],
-  isaret: [[-7, -4, -7, -24], CURLED[1], CURLED[2], CURLED[3], [-9, 4, -1, 3]],
-  iki: [[-7, -4, -10.5, -22.5], [-1, -4.6, 2, -24], CURLED[2], CURLED[3], [-9, 4, -1, 3]],
-  uc: [
+  point: [[-7, -4, -7, -24], CURLED[1], CURLED[2], CURLED[3], [-9, 4, -1, 3]],
+  two: [[-7, -4, -10.5, -22.5], [-1, -4.6, 2, -24], CURLED[2], CURLED[3], [-9, 4, -1, 3]],
+  three: [
     [-7, -4, -12, -20.5],
     [-1.4, -4.6, -1.4, -24.5],
     [4.4, -4.4, 9.4, -21],
@@ -68,35 +68,35 @@ function drawHandShape(c: CanvasRenderingContext2D, spec: HandPathSpec): void {
   for (const [d, k] of spec.p) strokePath(c, "#f47b2a", k, d);
 }
 
-const isFingerPose = (pose: HandPose | undefined): pose is Exclude<HandPose, "kalp"> =>
-  pose !== undefined && pose !== "kalp";
+const isFingerPose = (pose: HandPose | undefined): pose is Exclude<HandPose, "heart"> =>
+  pose !== undefined && pose !== "heart";
 
-const isOpenPose = (pose: HandPose): number => (pose === "acik" || pose === "dur" ? 1 : 0);
+const isOpenPose = (pose: HandPose): number => (pose === "open" || pose === "stop" ? 1 : 0);
 
 export function drawHand(c: CanvasRenderingContext2D, spec: HandSpec): void {
-  const { x, y, d, i, poz = "acik", pozE, pq = 1, b = 1 } = spec;
+  const { x, y, rot, side, pose = "open", prevPose, poseMix = 1, scale = 1 } = spec;
   c.save();
   c.translate(x, y);
-  c.rotate(d);
-  c.scale(i * 1.25 * b, 1.25 * b);
+  c.rotate(rot);
+  c.scale(side * 1.25 * scale, 1.25 * scale);
   strokePath(c, OUTLINE, 13, "M0 14V80");
   strokePath(c, "#fff6e6", 9.5, "M0 14V80");
 
-  const q0 = isFingerPose(pozE) ? pq : 1;
-  if (poz === "kalp") {
+  const q0 = isFingerPose(prevPose) ? poseMix : 1;
+  if (pose === "heart") {
     drawHandShape(c, HEART_HAND);
   } else {
-    const bp = poz === "basparmak" ? q0 : pozE === "basparmak" ? 1 - q0 : 0;
-    const target = HAND_POSES[poz];
-    const from = isFingerPose(pozE) ? HAND_POSES[pozE] : target;
-    const q = isFingerPose(pozE) ? pq * pq * (3 - 2 * pq) : 1;
+    const bp = pose === "thumb" ? q0 : prevPose === "thumb" ? 1 - q0 : 0;
+    const target = HAND_POSES[pose];
+    const from = isFingerPose(prevPose) ? HAND_POSES[prevPose] : target;
+    const q = isFingerPose(prevPose) ? poseMix * poseMix * (3 - 2 * poseMix) : 1;
     const fingers = target.map((f, n) => [
       lerp(from[n]?.[0] ?? f[0], f[0], q),
       lerp(from[n]?.[1] ?? f[1], f[1], q),
       lerp(from[n]?.[2] ?? f[2], f[2], q),
       lerp(from[n]?.[3] ?? f[3], f[3], q),
     ] as const);
-    const ac = lerp(isOpenPose(pozE ?? poz), isOpenPose(poz), q);
+    const openAmt = lerp(isOpenPose(prevPose ?? pose), isOpenPose(pose), q);
     const thumb = fingers[4];
     const thumbOver = thumb !== undefined && thumb[2] > -6 && thumb[3] > -6;
 
@@ -115,8 +115,8 @@ export function drawHand(c: CanvasRenderingContext2D, spec: HandSpec): void {
     fillPath(c, "#f47b2a", PALM_PATH);
     for (const f of fingers) if (f !== thumb || !thumbOver) strokeFinger(f, 6.4, "#f47b2a");
 
-    if (ac > 0.05) {
-      c.globalAlpha = ac;
+    if (openAmt > 0.05) {
+      c.globalAlpha = openAmt;
       fillEllipse(c, "#ffa65e", 0, 4.4, 6, 5);
       c.globalAlpha = 1;
     }
@@ -130,8 +130,8 @@ export function drawHand(c: CanvasRenderingContext2D, spec: HandSpec): void {
       }
       c.globalAlpha = 1;
     }
-    if (ac < 0.95 && bp < 0.5) {
-      c.globalAlpha = 1 - ac;
+    if (openAmt < 0.95 && bp < 0.5) {
+      c.globalAlpha = 1 - openAmt;
       for (let n = 0; n < 3; n++) {
         const curr = fingers[n];
         const next = fingers[n + 1];
@@ -158,17 +158,17 @@ const fingerSegment = (x: number, y: number, X: number, Y: number, k = 7.2): rea
 export interface GripSpec {
   x: number;
   y: number;
-  d: number;
-  o: number;
-  gen: number;
-  alt: number;
+  rot: number;
+  scale: number;
+  wide: number;
+  bottom: number;
 }
 
 export function drawGripHand(c: CanvasRenderingContext2D, e: GripSpec, front: boolean): void {
-  const w = e.gen * e.o;
+  const w = e.wide * e.scale;
   c.save();
-  c.translate(e.x, e.y + e.alt * e.o);
-  c.rotate(Math.sin(e.d || 0) * 0.6);
+  c.translate(e.x, e.y + e.bottom * e.scale);
+  c.rotate(Math.sin(e.rot || 0) * 0.6);
   c.scale(0.9, 0.9);
   if (!front) {
     strokePath(c, OUTLINE, 16, "M2 10L8 90");

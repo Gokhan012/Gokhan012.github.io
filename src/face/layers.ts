@@ -1,37 +1,37 @@
 import { clamp, lerp, TAU } from "./math";
 import type { HandPose, HandSpec, OpenBookSpec, Overlay, Pose } from "./types";
 
-type LayerKind = "sahneEsya" | "el" | "toz" | "sinek" | "kelebek" | "kelebek2" | "kedi";
+type LayerKind = "sceneItem" | "hand" | "duster" | "fly" | "butterfly" | "butterfly2" | "cat";
 
 const ENTER_EXIT: Record<
   LayerKind,
   readonly [readonly [number, number, number], readonly [number, number, number]]
 > = {
-  sahneEsya: [
+  sceneItem: [
     [0, 70, 0],
     [0, 90, 0],
   ],
-  el: [
+  hand: [
     [0, 85, 0],
     [0, 95, 0],
   ],
-  toz: [
+  duster: [
     [0, 100, 0],
     [0, 120, 0],
   ],
-  sinek: [
+  fly: [
     [190, -30, 0],
     [150, -60, 0],
   ],
-  kelebek: [
+  butterfly: [
     [-140, -20, 0],
     [150, -60, 0],
   ],
-  kelebek2: [
+  butterfly2: [
     [-150, -20, 0],
     [150, -60, 0],
   ],
-  kedi: [
+  cat: [
     [0, 0, 0],
     [0, 60, 0],
   ],
@@ -40,30 +40,30 @@ const ENTER_EXIT: Record<
 interface MovableProp {
   x: number;
   y?: number;
-  d?: number;
-  o?: number;
-  poz?: HandPose;
-  pozE?: HandPose;
-  pq?: number;
+  rot?: number;
+  scale?: number;
+  pose?: HandPose;
+  prevPose?: HandPose;
+  poseMix?: number;
 }
 
 const isOnScreen = (kind: LayerKind, e: MovableProp): boolean =>
-  (e.o ?? 1) > 0.05 &&
+  (e.scale ?? 1) > 0.05 &&
   Math.abs(e.x) < 135 &&
   (e.y ?? 41) > -80 &&
-  (e.y ?? 41) < (kind === "el" || kind === "toz" ? 100 : 75);
+  (e.y ?? 41) < (kind === "hand" || kind === "duster" ? 100 : 75);
 
 const FADING_KEYS = [
-  "kulaklik",
-  "yildizlar",
-  "numara",
-  "balonB",
-  "sakiz",
-  "yapis",
-  "jong",
-  "damla",
-  "kalpQ",
-  "disko",
+  "headphones",
+  "stars",
+  "showCard",
+  "thoughtBubble",
+  "bubblegum",
+  "gumSplat",
+  "juggle",
+  "rain",
+  "heartVis",
+  "disco",
 ] as const;
 
 type FadingKey = (typeof FADING_KEYS)[number];
@@ -71,8 +71,8 @@ type FadingKey = (typeof FADING_KEYS)[number];
 interface Vec4 {
   x: number;
   y: number;
-  d: number;
-  o: number;
+  rot: number;
+  scale: number;
 }
 
 interface LayerState {
@@ -80,18 +80,18 @@ interface LayerState {
   w: Vec4;
   h: Vec4;
   g?: { x: number; y: number; o: number };
-  veri?: MovableProp;
-  cik?: number;
-  poz?: HandPose;
-  pozE?: HandPose;
-  pq?: number;
+  data?: MovableProp;
+  exiting?: number;
+  pose?: HandPose;
+  prevPose?: HandPose;
+  poseMix?: number;
 }
 
 export interface OverlaySmoother {
   layers: Map<string, LayerState>;
   fading: Partial<Record<FadingKey, number>>;
-  jongT?: number;
-  damlaT: number;
+  juggleT?: number;
+  rainT: number;
   lastBook: OpenBookSpec | null;
   heartPos: [number, number] | null;
 }
@@ -100,7 +100,7 @@ export function createOverlaySmoother(): OverlaySmoother {
   return {
     layers: new Map(),
     fading: {},
-    damlaT: 0,
+    rainT: 0,
     lastBook: null,
     heartPos: null,
   };
@@ -108,27 +108,27 @@ export function createOverlaySmoother(): OverlaySmoother {
 
 /** Keeps non-overlay hands from blocking the eyes. */
 function avoidEyes(S: Overlay, p: Pose, halfWidth: number): void {
-  if (!S.eller) return;
-  const ol = p.boyut;
-  const by = p.by * 8;
-  const bx = p.bx * 14;
-  S.eller = S.eller.map((e) => {
-    if (e.ustte || e.poz === "kalp") return e;
-    const b = e.b ?? 1;
-    const yon = e.i;
-    const ex = bx + yon * (33 + Math.max(0, yon * p.gx) * 11) * ol;
-    const ust = e.y - 26 * b;
-    const alt = 40 + (15 - 40) * ol + by + p.gy * 8;
-    const dik = clamp((alt - ust - 3) / 12, 0, 1);
-    const sinir = ex * yon + (16.5 * p.en + 3) * ol + (19 * b + Math.abs(Math.sin(e.d || 0)) * 9);
-    const x = e.x * yon;
-    if (dik <= 0 || x >= sinir) return e;
-    if (x < 20 * ol) return { ...e, y: e.y + Math.max(0, (alt - ust - 3) * 0.6) };
-    return { ...e, x: yon * lerp(x, Math.min(sinir, halfWidth - 9), dik) };
+  if (!S.hands) return;
+  const scale = p.scale;
+  const bodyY = p.headY * 8;
+  const bodyX = p.headX * 14;
+  S.hands = S.hands.map((e) => {
+    if (e.above || e.pose === "heart") return e;
+    const b = e.scale ?? 1;
+    const dir = e.side;
+    const ex = bodyX + dir * (33 + Math.max(0, dir * p.gazeX) * 11) * scale;
+    const top = e.y - 26 * b;
+    const bottom = 40 + (15 - 40) * scale + bodyY + p.gazeY * 8;
+    const vert = clamp((bottom - top - 3) / 12, 0, 1);
+    const limit = ex * dir + (16.5 * p.eyeWidth + 3) * scale + (19 * b + Math.abs(Math.sin(e.rot || 0)) * 9);
+    const x = e.x * dir;
+    if (vert <= 0 || x >= limit) return e;
+    if (x < 20 * scale) return { ...e, y: e.y + Math.max(0, (bottom - top - 3) * 0.6) };
+    return { ...e, x: dir * lerp(x, Math.min(limit, halfWidth - 9), vert) };
   });
 }
 
-const MOVABLE_KEYS = ["sahneEsya", "toz", "sinek", "kedi", "kelebek", "kelebek2"] as const;
+const MOVABLE_KEYS = ["sceneItem", "duster", "fly", "cat", "butterfly", "butterfly2"] as const;
 
 export function smoothOverlays(
   smoother: OverlaySmoother,
@@ -145,33 +145,33 @@ export function smoothOverlays(
     const val = S[k];
     if (val) incoming[k] = val;
   }
-  for (const hand of S.eller || []) {
-    incoming[`el${hand.i}`] = hand;
+  for (const hand of S.hands || []) {
+    incoming[`hand${hand.side}`] = hand;
   }
 
   for (const name of Object.keys(incoming)) {
-    const kind = (name.startsWith("el") ? "el" : name) as LayerKind;
+    const kind = (name.startsWith("hand") ? "hand" : name) as LayerKind;
     const e = incoming[name];
     if (!e) continue;
-    const h: Vec4 = { x: e.x, y: e.y ?? 0, d: e.d || 0, o: e.o ?? 1 };
+    const h: Vec4 = { x: e.x, y: e.y ?? 0, rot: e.rot || 0, scale: e.scale ?? 1 };
     let L = K.get(name);
 
-    if (!L || L.cik !== undefined) {
+    if (!L || L.exiting !== undefined) {
       const isNew = !L;
       const prevG = L?.g;
-      L = { f: { x: 0, y: 0, d: 0, o: 0 }, w: { x: 0, y: 0, d: 0, o: 0 }, h, g: prevG };
+      L = { f: { x: 0, y: 0, rot: 0, scale: 0 }, w: { x: 0, y: 0, rot: 0, scale: 0 }, h, g: prevG };
       K.set(name, L);
       if (isNew) {
-        if (isOnScreen(kind, e) && kind !== "kedi") {
-          const [ix, iy, io] = ENTER_EXIT[kind][0];
+        if (isOnScreen(kind, e) && kind !== "cat") {
+          const [ix, iy, inOffset] = ENTER_EXIT[kind][0];
           L.f.x = ix;
           L.f.y = iy;
-          L.f.o = io * h.o;
+          L.f.scale = inOffset * h.scale;
         }
       } else if (prevG) {
         L.f.x = prevG.x - h.x;
         L.f.y = prevG.y - h.y;
-        L.f.o = prevG.o - h.o;
+        L.f.scale = prevG.o - h.scale;
       }
     } else {
       const prev = L.h;
@@ -179,26 +179,26 @@ export function smoothOverlays(
         L.f.x += prev.x - h.x;
         L.f.y += prev.y - h.y;
       }
-      let dd = prev.d - h.d;
-      if (Math.abs(dd) > 0.35) {
-        dd = (((dd + Math.PI * 3) % TAU) + TAU) % TAU - Math.PI;
-        L.f.d += dd;
+      let dRot = prev.rot - h.rot;
+      if (Math.abs(dRot) > 0.35) {
+        dRot = (((dRot + Math.PI * 3) % TAU) + TAU) % TAU - Math.PI;
+        L.f.rot += dRot;
       }
-      if (Math.abs(prev.o - h.o) > 0.2) L.f.o += prev.o - h.o;
+      if (Math.abs(prev.scale - h.scale) > 0.2) L.f.scale += prev.scale - h.scale;
     }
 
-    if (kind === "el") {
-      const pose: HandPose = e.poz || "acik";
-      if (pose !== L.poz) {
-        L.pozE = L.poz;
-        L.poz = pose;
-        L.pq = L.pozE ? 0 : 1;
+    if (kind === "hand") {
+      const pose: HandPose = e.pose || "open";
+      if (pose !== L.pose) {
+        L.prevPose = L.pose;
+        L.pose = pose;
+        L.poseMix = L.prevPose ? 0 : 1;
       }
-      L.pq = Math.min(1, (L.pq ?? 1) + dt / 0.17);
+      L.poseMix = Math.min(1, (L.poseMix ?? 1) + dt / 0.17);
     }
 
     L.h = h;
-    for (const k of ["x", "y", "d", "o"] as const) {
+    for (const k of ["x", "y", "rot", "scale"] as const) {
       if (!L.f[k] && !L.w[k]) continue;
       for (let i = 0; i < 2; i++) {
         L.w[k] += (-196 * L.f[k] - 28 * L.w[k]) * (dt / 2);
@@ -209,49 +209,49 @@ export function smoothOverlays(
 
     const merged: MovableProp = {
       ...e,
-      ...(kind === "el" ? { pozE: L.pozE, pq: L.pq } : {}),
+      ...(kind === "hand" ? { prevPose: L.prevPose, poseMix: L.poseMix } : {}),
       x: h.x + L.f.x,
-      d: h.d + L.f.d,
+      rot: h.rot + L.f.rot,
     };
     if (e.y !== undefined) merged.y = h.y + L.f.y;
-    if (e.o !== undefined) merged.o = Math.max(0, h.o + L.f.o);
-    L.veri = merged;
-    L.g = { x: h.x + L.f.x, y: h.y + L.f.y, o: h.o + L.f.o };
-    if (kind !== "el") {
+    if (e.scale !== undefined) merged.scale = Math.max(0, h.scale + L.f.scale);
+    L.data = merged;
+    L.g = { x: h.x + L.f.x, y: h.y + L.f.y, o: h.scale + L.f.scale };
+    if (kind !== "hand") {
       Object.assign(S, { [name]: merged });
     }
   }
 
   const hands: HandSpec[] = [];
   for (const [name, L] of K) {
-    if (!L.veri) continue;
-    const kind = (name.startsWith("el") ? "el" : name) as LayerKind;
+    if (!L.data) continue;
+    const kind = (name.startsWith("hand") ? "hand" : name) as LayerKind;
     if (!incoming[name]) {
-      L.cik = (L.cik ?? 0) + dt;
-      const [ex, ey, eo] = ENTER_EXIT[kind][1];
-      const q = (L.cik / 0.32) ** 2;
-      const v: MovableProp = { ...L.veri, x: L.veri.x + ex * q * (L.veri.x < 0 ? -1 : 1) };
+      L.exiting = (L.exiting ?? 0) + dt;
+      const [ex, ey, eyeX] = ENTER_EXIT[kind][1];
+      const q = (L.exiting / 0.32) ** 2;
+      const v: MovableProp = { ...L.data, x: L.data.x + ex * q * (L.data.x < 0 ? -1 : 1) };
       if (v.y !== undefined) v.y += ey * q;
-      if (eo) v.o = (v.o ?? 1) * Math.max(0, 1 - L.cik / 0.22);
-      if (q >= 1.2 || !isOnScreen(kind, L.veri) || (eo && (v.o ?? 0) <= 0)) {
+      if (eyeX) v.scale = (v.scale ?? 1) * Math.max(0, 1 - L.exiting / 0.22);
+      if (q >= 1.2 || !isOnScreen(kind, L.data) || (eyeX && (v.scale ?? 0) <= 0)) {
         K.delete(name);
         continue;
       }
-      L.g = { x: v.x, y: v.y ?? 0, o: v.o ?? 1 };
-      if (kind !== "el") Object.assign(S, { [name]: v });
+      L.g = { x: v.x, y: v.y ?? 0, o: v.scale ?? 1 };
+      if (kind !== "hand") Object.assign(S, { [name]: v });
       else {
         hands.push(v as HandSpec);
         continue;
       }
     }
-    if (kind === "el") hands.push(L.veri as HandSpec);
+    if (kind === "hand") hands.push(L.data as HandSpec);
   }
-  if (hands.length) S.eller = hands;
+  if (hands.length) S.hands = hands;
 
   const Q = smoother.fading;
   for (const k of FADING_KEYS) {
     const target = typeof S[k] === "number" ? S[k] : 0;
-    const scale = k === "balonB" ? 7 : k === "sakiz" ? 50 : 1;
+    const scale = k === "thoughtBubble" ? 7 : k === "bubblegum" ? 50 : 1;
     const prev = Q[k] ?? 0;
     const next = prev + clamp(target - prev, -dt * 6 * scale, dt * 6 * scale);
     Q[k] = next;
@@ -259,26 +259,26 @@ export function smoothOverlays(
     else S[k] = undefined;
   }
 
-  if (S.jong && S.jongT === undefined) S.jongT = smoother.jongT;
-  smoother.jongT = S.jongT;
-  if (S.damla && S.damlaT === undefined) S.damlaT = (smoother.damlaT += dt);
-  else smoother.damlaT = S.damlaT ?? 0;
+  if (S.juggle && S.juggleT === undefined) S.juggleT = smoother.juggleT;
+  smoother.juggleT = S.juggleT;
+  if (S.rain && S.rainT === undefined) S.rainT = (smoother.rainT += dt);
+  else smoother.rainT = S.rainT ?? 0;
 
-  if (S.acikKitap) {
-    smoother.lastBook = S.acikKitap;
+  if (S.openBook) {
+    smoother.lastBook = S.openBook;
   } else if (smoother.lastBook) {
     const q = smoother.lastBook.q - dt * 5;
     if (q > 0) {
-      smoother.lastBook = { q, cevir: 0 };
-      S.acikKitap = smoother.lastBook;
+      smoother.lastBook = { q, flip: 0 };
+      S.openBook = smoother.lastBook;
     } else {
       smoother.lastBook = null;
     }
   }
 
-  if (S.kalpX !== undefined && S.kalpY !== undefined) {
-    smoother.heartPos = [S.kalpX, S.kalpY];
-  } else if (S.kalpQ && smoother.heartPos) {
-    [S.kalpX, S.kalpY] = smoother.heartPos;
+  if (S.heartX !== undefined && S.heartY !== undefined) {
+    smoother.heartPos = [S.heartX, S.heartY];
+  } else if (S.heartVis && smoother.heartPos) {
+    [S.heartX, S.heartY] = smoother.heartPos;
   }
 }

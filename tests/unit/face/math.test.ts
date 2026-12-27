@@ -82,8 +82,8 @@ describe("computeFrameRate", () => {
   });
 
   it("returns 60 fps during active acts, blinks, transitions, or non-waiting states", () => {
-    expect(computeFrameRate({ ...idleBase, actId: "dans" })).toBe(60);
-    expect(computeFrameRate({ ...idleBase, actId: "oku", isSlowAct: true })).toBe(30);
+    expect(computeFrameRate({ ...idleBase, actId: "dance" })).toBe(60);
+    expect(computeFrameRate({ ...idleBase, actId: "read", isSlowAct: true })).toBe(30);
     expect(computeFrameRate({ ...idleBase, state: "found" })).toBe(60);
     expect(computeFrameRate({ ...idleBase, hasLookTarget: true })).toBe(60);
     expect(computeFrameRate({ ...idleBase, t: 10, blinkT: [9.9, 9.9] })).toBe(60);

@@ -1,0 +1,63 @@
+# Rules for every agent
+
+Personal website of Gökhan Arda. One continuous 3D scene turns a circuit board into a phone, then a robot, then a laptop; this animation fills only the first screen and scrolls away with it. Below it is a normal personal portfolio: about, projects with small demos, skills, education and experience, contact.
+
+`legacy/` holds the finished, working vanilla version. It is the reference for look, motion and text. Never edit it; delete it only when Gökhan says so.
+
+## Stack
+
+- React 19, TypeScript (strict), Vite, React Router in framework mode with `ssr: false` and `prerender`, so every route ships as static HTML
+- Three.js pinned to `0.128.0`. Do not upgrade it outside the dedicated task: shadow, colour and render-target code depends on this version
+- Plain Three.js inside one React component. No React Three Fiber
+- CSS Modules plus one `tokens.css`. No UI kit, no CSS framework
+- Playwright for screenshots and behaviour, Vitest for pure logic
+- Hosting: GitHub Pages at https://gokhan012.github.io/ through GitHub Actions
+- Node LTS on Windows; scripts must work in PowerShell
+
+Check the installed version's docs before using an API you are not sure about. Add a dependency only if the task says so.
+
+## Layout
+
+```
+src/
+  routes/        one file per route
+  components/    header, sections, quick view, contact
+  demos/         one folder per project demo
+  content/       projects/*.ts (typed data), site.ts, i18n/tr.ts, i18n/en.ts
+  scene/         3D engine, no React imports except SceneCanvas.tsx
+  audio/         sound effects
+  styles/        tokens.css, global.css
+public/          models, room images, icons
+tests/
+docs/
+legacy/
+```
+
+## Hard rules
+
+1. React never re-renders per frame. The scene owns its own loop and talks to React through a small typed event/API object.
+2. The page must be readable and usable when WebGL fails, and with `prefers-reduced-motion`.
+3. All visible text comes from `src/content`, in Turkish and English, with the same keys in both. Turkish is the default.
+4. Do not invent facts, numbers, dates, clients or roles. If something is missing, list it for Gökhan. Demos are labelled as small samples.
+5. This repo is public. Only add work history, people's names or contact details that are already in `legacy/` or that Gökhan gives as final text.
+6. No third-party logos, no one-to-one copies of real products. The board is "GÖKHAN KART", the devices carry a "GA" mark.
+7. Gökhan rejected these, do not bring them back: blue light waves, particle effects, parts flying apart, objects that grow or shrink into each other, visible swaps, a 3D scene that follows the visitor while scrolling the page, plain flat backgrounds, plastic-looking models.
+8. No secrets in the repo. No analytics or trackers.
+9. Reloading in the middle of the page, with night mode or English saved, must work. This broke once.
+
+## Performance budget (iPhone 16 Plus is the main device)
+
+- Transitions: at most 90 draw calls
+- No layout reads after style writes in the frame loop; no allocations per frame in hot paths
+- No render work while nothing changes, while the scene is off screen, or while a dialog covers it
+- JavaScript without Three.js: under 150 KB gzip on the first route
+- The scene chunk loads after the text is visible
+
+## Working method
+
+- One task, one branch (`task/<id>-<short-name>`), one worktree. Branch from `develop`.
+- Touch only the files your task lists. If you need another file, stop and ask the conductor.
+- Never leave `develop` broken. Run `npm run check` (typecheck, lint, unit tests, build, Playwright) before you say done.
+- Finish with a short report: what changed, which checks ran and their real result, what you could not verify. Never report a check you did not run.
+- Commit messages in English, imperative, small commits.
+- No agent can test on a real iPhone. Say so instead of claiming it works there.

@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: "tests/e2e",
   outputDir: "test-results",
   forbidOnly: !!process.env.CI,
+  fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
   reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   use: {

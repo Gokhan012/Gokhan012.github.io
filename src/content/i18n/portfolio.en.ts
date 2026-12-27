@@ -39,7 +39,7 @@ export const portfolioEn: PortfolioMessages = {
       prompt: "Who paid? Tap a name and the debts are worked out again.",
       whoPaid: "who paid?",
       perPerson: "Each person’s share:",
-      settled: "Ödeşildi",
+      settled: "All settled",
       currency: "TL",
       people: ["Ece", "Mert", "Gökhan"],
       expenses: [

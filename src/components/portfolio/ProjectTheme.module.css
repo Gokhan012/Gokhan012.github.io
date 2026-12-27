@@ -1,0 +1,50 @@
+.theme {
+  --p: #17302a;
+  --v: #f0c26a;
+  --vt: #211a08;
+}
+
+.tanikode {
+  --p: #12213a;
+  --v: #39c5ee;
+  --vt: #08131f;
+}
+
+.crewup {
+  --p: #3b1e17;
+  --v: #ffc36b;
+  --vt: #2a1406;
+}
+
+.robot,
+.hoparlor {
+  --p: #1c2c47;
+  --v: #ff8a3c;
+  --vt: #241003;
+}
+
+.fiksera {
+  --p: #4a2413;
+  --v: #ffb27d;
+  --vt: #2a1006;
+}
+
+.smart {
+  --p: #262b34;
+  --v: #ff9d5c;
+  --vt: #241003;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 22px;
+  margin-top: 22px;
+}
+
+@media (min-width: 960px) {
+  .photo {
+    margin-top: 0;
+  }
+}

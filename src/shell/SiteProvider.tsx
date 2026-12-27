@@ -16,10 +16,16 @@ import { initialState } from "./stage/state";
 import { StageContext } from "./stage/use-stage";
 import { readSetting, saveSetting } from "./storage";
 
+interface Props {
+  /** Set on pages that have their own address in each language. The saved language does not change them. */
+  fixedLanguage?: Language;
+  children: ReactNode;
+}
+
 /** Holds language, night mode and the state shared by the first screen and the sections. */
-export function SiteProvider({ children }: { children: ReactNode }) {
+export function SiteProvider({ fixedLanguage, children }: Props) {
   const [stage] = useState(() => new StageController());
-  const [language, setLanguageState] = useState<Language>(defaultLanguage);
+  const [language, setLanguageState] = useState<Language>(fixedLanguage ?? defaultLanguage);
   const [night, setNightState] = useState(false);
   const boxLocked = useSyncExternalStore(
     stage.subscribe,
@@ -30,9 +36,9 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   // The page is prerendered in Turkish by day, so saved settings are applied after hydration.
   useLayoutEffect(() => {
-    if (readSetting("dil") === "en") setLanguageState("en"); // eslint-disable-line react-hooks/set-state-in-effect
+    if (!fixedLanguage && readSetting("dil") === "en") setLanguageState("en"); // eslint-disable-line react-hooks/set-state-in-effect
     if (readSetting("gece")) setNightState(true);
-  }, []);
+  }, [fixedLanguage]);
   useLayoutEffect(() => {
     document.documentElement.lang = language;
     stage.setLanguage(language);

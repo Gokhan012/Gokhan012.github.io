@@ -17,9 +17,6 @@
 }
 
 .project {
-  --p: #17302a;
-  --v: #f0c26a;
-  --vt: #211a08;
   max-width: none;
   padding: 56px 0 0;
   scroll-margin-top: 24px;
@@ -31,6 +28,16 @@
 
 .copy h3 {
   font-size: 36px;
+}
+
+/* The way to the project's own page. */
+.copy h3 a {
+  text-decoration: none;
+}
+
+.copy h3 a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .copy p {
@@ -82,45 +89,6 @@
   border-radius: 14px;
 }
 
-.photo {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 22px;
-  margin-top: 22px;
-}
-
-.tanikode {
-  --p: #12213a;
-  --v: #39c5ee;
-  --vt: #08131f;
-}
-
-.crewup {
-  --p: #3b1e17;
-  --v: #ffc36b;
-  --vt: #2a1406;
-}
-
-.robot,
-.hoparlor {
-  --p: #1c2c47;
-  --v: #ff8a3c;
-  --vt: #241003;
-}
-
-.fiksera {
-  --p: #4a2413;
-  --v: #ffb27d;
-  --vt: #2a1006;
-}
-
-.smart {
-  --p: #262b34;
-  --v: #ff9d5c;
-  --vt: #241003;
-}
-
 @media (min-width: 960px) {
   .project {
     display: grid;
@@ -128,9 +96,5 @@
     gap: 0 64px;
     align-items: start;
     padding-top: 88px;
-  }
-
-  .photo {
-    margin-top: 0;
   }
 }

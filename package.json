@@ -1,0 +1,43 @@
+{
+  "name": "gokhan012.github.io",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "preview": "vite preview",
+    "typecheck": "react-router typegen && tsc",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:e2e",
+    "baseline": "node tests/baseline/capture.ts",
+    "baseline:compare": "node tests/baseline/compare-cli.ts"
+  },
+  "dependencies": {
+    "@react-router/node": "8.5.5",
+    "isbot": "5.2.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5",
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@react-router/dev": "8.5.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.128.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

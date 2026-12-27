@@ -1,0 +1,12 @@
+node_modules/
+build/
+.react-router/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Baseline images are recreated with `npm run baseline`, never committed
+/tests/baseline/images/
+/tests/baseline/runs/

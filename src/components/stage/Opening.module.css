@@ -1,0 +1,44 @@
+.opening {
+  position: absolute;
+  z-index: 1;
+  top: 27vh;
+  right: 0;
+  left: 0;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+.opening p {
+  font: 600 22px var(--font-head);
+}
+.opening div {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.opening i {
+  width: 15px;
+  height: 15px;
+  border: 4px solid #f0c26a;
+  border-radius: 50%;
+  transition: background 0.25s;
+}
+.opening .on {
+  background: #f0c26a;
+}
+.done {
+  opacity: 0;
+}
+@media (min-width: 960px) {
+  .opening {
+    top: 44vh;
+    left: 47%;
+  }
+}
+@media (scripting: none) {
+  .opening {
+    display: none;
+  }
+}

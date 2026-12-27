@@ -52,6 +52,11 @@ export class StageController {
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private face: RobotFace | undefined;
   private faceLoading: Promise<RobotFace> | undefined;
+  private canvasFound: (canvas: HTMLCanvasElement) => void = () => undefined;
+  /** The scene comes before the face's canvas in the page, so it has to wait for it. */
+  private readonly faceCanvas = new Promise<HTMLCanvasElement>((resolve) => {
+    this.canvasFound = resolve;
+  });
   private reactions: FaceReactions | undefined;
   private scene: SceneApi | undefined;
   private language: Language = "tr";
@@ -97,21 +102,56 @@ export class StageController {
     this.measure();
 
     for (const name of ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"]) {
-      addEventListener(name, () => { this.autoplay.touched(performance.now()); }, passive);
+      addEventListener(
+        name,
+        () => {
+          this.autoplay.touched(performance.now());
+        },
+        passive,
+      );
     }
     for (const name of ["pointerup", "keydown", "touchend"]) {
-      addEventListener(name, () => { this.effects.resume(); }, passive);
+      addEventListener(
+        name,
+        () => {
+          this.effects.resume();
+        },
+        passive,
+      );
     }
-    addEventListener("scroll", () => { this.measure(); }, passive);
-    addEventListener("resize", () => { this.measure(); this.scene?.wake(); }, passive);
+    addEventListener(
+      "scroll",
+      () => {
+        this.measure();
+      },
+      passive,
+    );
+    addEventListener(
+      "resize",
+      () => {
+        this.measure();
+        this.scene?.wake();
+      },
+      passive,
+    );
     for (const name of ["keydown", "keyup"] as const) {
-      addEventListener(name, (event) => { this.onKey(event); }, { signal });
+      addEventListener(
+        name,
+        (event) => {
+          this.onKey(event);
+        },
+        { signal },
+      );
     }
     // The page grows while its lower parts load.
-    const sizes = new ResizeObserver(() => { this.measure(); });
+    const sizes = new ResizeObserver(() => {
+      this.measure();
+    });
     sizes.observe(document.body);
     this.faceTouch.start(signal);
-    const stopFrames = runFrames((now) => { this.frame(now); });
+    const stopFrames = runFrames((now) => {
+      this.frame(now);
+    });
     return () => {
       stop.abort();
       sizes.disconnect();
@@ -133,6 +173,7 @@ export class StageController {
   attachFace(canvas: HTMLCanvasElement) {
     if (this.faceLoading) return;
     this.faceLoading = loadFace(canvas, matchMedia("(prefers-reduced-motion: reduce)").matches);
+    this.canvasFound(canvas);
     this.faceLoading.then(
       (face) => {
         this.face = face;
@@ -140,14 +181,17 @@ export class StageController {
         this.faceTouch.connect(canvas, face.engine);
         this.set({ faceReady: true });
       },
-      (error: unknown) => { this.sceneFailed(error); },
+      (error: unknown) => {
+        this.sceneFailed(error);
+      },
     );
   }
 
   /** What the scene needs, as soon as the face is there. */
   async sceneStart() {
-    if (!this.faceLoading) throw new Error("The page has no face canvas");
+    await this.faceCanvas;
     const face = await this.faceLoading;
+    if (!face) throw new Error("The robot has no face");
     const { language, night, calm } = this;
     return { face, events: this.events, language, night, reducedMotion: calm };
   }
@@ -212,7 +256,9 @@ export class StageController {
     this.effects.on = on;
     saveSetting("ses", on ? "1" : "");
     this.set({ sound: on });
-    this.later("sound", 60, () => { this.play("tik"); });
+    this.later("sound", 60, () => {
+      this.play("tik");
+    });
   }
 
   /** The quick view covers the page: the scene stands still. */
@@ -303,11 +349,15 @@ export class StageController {
   }
 
   tryOnLaptop() {
-    this.goAndThen(3, (scene) => { scene.ask(0); });
+    this.goAndThen(3, (scene) => {
+      scene.ask(0);
+    });
   }
 
   playSpeaker() {
-    this.goAndThen(3, (scene) => { scene.openCloseView("speaker"); });
+    this.goAndThen(3, (scene) => {
+      scene.openCloseView("speaker");
+    });
   }
 
   /** Goes to a stop and acts as soon as the scene stands there. */
@@ -366,7 +416,9 @@ export class StageController {
       // The button of the box demo makes its own sound.
       if (!this.lockedFromPage) this.play(action === "kilit" ? "kilit" : "bip");
       if (action === "kilit") this.set({ boxLocked: locked });
-      this.tellNews(action === "kilit" ? (locked ? "locked" : "unlocked") : action === "sifirla" ? "restarted" : "running");
+      this.tellNews(
+        action === "kilit" ? (locked ? "locked" : "unlocked") : action === "sifirla" ? "restarted" : "running",
+      );
     },
     onQuestion: (index, answered) => {
       if (answered) this.play("tik");
@@ -380,7 +432,9 @@ export class StageController {
 
   private tellNews(text: BoardNews) {
     this.set({ news: { text, shown: true } });
-    this.later("news", NEWS_MS, () => { this.set({ news: { text, shown: false } }); });
+    this.later("news", NEWS_MS, () => {
+      this.set({ news: { text, shown: false } });
+    });
   }
 
   private say(says: DriveText, busy = false) {
@@ -408,7 +462,9 @@ export class StageController {
       case "blocked":
         this.play("kapak");
         this.say("blocked");
-        this.later("blocked", BLOCKED_MS, () => { if (!this.state.drive.busy) this.say("start"); });
+        this.later("blocked", BLOCKED_MS, () => {
+          if (!this.state.drive.busy) this.say("start");
+        });
         return;
       case "returning":
         this.say("returning", true);

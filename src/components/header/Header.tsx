@@ -42,7 +42,7 @@ export function Header() {
           href="#kart"
           onClick={(event) => {
             event.preventDefault();
-            stage.go(0);
+            stage.scrollToSection("kart");
           }}
         >
           {text.shell.title}
@@ -87,7 +87,9 @@ export function Header() {
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" />
-              <path d={sound ? "M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2" : "M16.4 9.6l4.8 4.8M21.2 9.6l-4.8 4.8"} />
+              <path
+                d={sound ? "M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2" : "M16.4 9.6l4.8 4.8M21.2 9.6l-4.8 4.8"}
+              />
             </svg>
           </button>
         </div>

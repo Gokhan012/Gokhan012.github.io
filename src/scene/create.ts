@@ -1,3 +1,4 @@
+import type { Slide } from "../content/laptop-slides";
 import { loadAssets, roomImages } from "./assets";
 import type { CloseView, DriveEvent, FetchItem, SceneApi, SceneOptions } from "./contract";
 import { scene3d } from "./engine";
@@ -41,8 +42,7 @@ export async function createScene(
     null,
     face.canvas,
     calm,
-    (_: unknown, n: number, all: number) =>
-      events.onProject({ title: { tr: "", en: "" }, summary: { tr: "", en: "" } }, n, all),
+    (slide: Slide, n: number, all: number) => events.onProject({ title: slide.title, summary: slide.summary }, n, all),
     phone,
     (v: boolean | "next") => (v === "next" ? events.onFaceTap() : events.onCloseView("face", v)),
     assets.studio,

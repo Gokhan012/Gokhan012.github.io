@@ -3,11 +3,11 @@ import { lazy } from "react";
 import { projects } from "../../content/projects";
 import type { ProjectId, ProjectTag } from "../../content/types";
 import { LazyDemo } from "../../demos/LazyDemo";
+import TanikodeDemo from "../../demos/tanikode/TanikodeDemo";
 import { useSite } from "../../shell/site";
 import portfolioStyles from "./Portfolio.module.css";
 import styles from "./ProjectsSection.module.css";
 
-const TanikodeDemo = lazy(() => import("../../demos/tanikode/TanikodeDemo"));
 const CrewUpDemo = lazy(() => import("../../demos/crewup/CrewUpDemo"));
 const RobotFaceSlot = lazy(() => import("../../demos/robot-face/RobotFaceSlot"));
 const FikseraDemo = lazy(() => import("../../demos/fiksera/FikseraDemo"));
@@ -45,19 +45,19 @@ export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectio
   const renderMedia = (id: ProjectId) => {
     switch (id) {
       case "tanikode":
-        return <LazyDemo component={TanikodeDemo} minHeight={270} />;
+        return <TanikodeDemo />;
       case "crewup":
-        return <LazyDemo component={CrewUpDemo} minHeight={470} />;
+        return <LazyDemo demo="crewup" component={CrewUpDemo} />;
       case "robot":
-        return <LazyDemo component={RobotFaceSlot} minHeight={360} />;
+        return <LazyDemo demo="robot" component={RobotFaceSlot} />;
       case "fiksera":
-        return <LazyDemo component={FikseraDemo} minHeight={270} />;
+        return <LazyDemo demo="fiksera" component={FikseraDemo} />;
       case "kutu":
-        return <LazyDemo component={KutuDemo} minHeight={250} />;
+        return <LazyDemo demo="kutu" component={KutuDemo} />;
       case "turnike":
-        return <LazyDemo component={TurnikeDemo} minHeight={240} />;
+        return <LazyDemo demo="turnike" component={TurnikeDemo} />;
       case "smart":
-        return <LazyDemo component={SmartCaptureDemo} minHeight={340} />;
+        return <LazyDemo demo="smart" component={SmartCaptureDemo} />;
       case "hoparlor":
         return (
           <img

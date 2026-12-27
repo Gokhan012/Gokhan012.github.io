@@ -1,24 +1,56 @@
-import { Suspense, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
+import {
+  Component,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type LazyExoticComponent,
+  type ReactNode,
+} from "react";
 
 import demoStyles from "./demo.module.css";
+import styles from "./LazyDemo.module.css";
+
+export type LazyDemoKey = "crewup" | "robot" | "fiksera" | "kutu" | "turnike" | "smart";
+
+interface ErrorBoundaryProps {
+  fallback: ReactNode;
+  children: ReactNode;
+}
+
+interface ErrorBoundaryState {
+  failed: boolean;
+}
+
+class DemoErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { failed: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) return this.props.fallback;
+    return this.props.children;
+  }
+}
 
 interface LazyDemoProps {
+  demo: LazyDemoKey;
   component: LazyExoticComponent<ComponentType>;
-  minHeight: number;
 }
 
 /** Loads a demo chunk when its container approaches the viewport, keeping space reserved. */
-export function LazyDemo({ component: Component, minHeight }: LazyDemoProps) {
+export function LazyDemo({ demo, component: DemoComponent }: LazyDemoProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [shouldLoad, setShouldLoad] = useState(
-    () => typeof window !== "undefined" && typeof IntersectionObserver === "undefined",
-  );
+  const [shouldLoad, setShouldLoad] = useState(false);
 
   useEffect(() => {
     if (shouldLoad) return;
     if (typeof IntersectionObserver === "undefined") {
-      setShouldLoad(true); // eslint-disable-line react-hooks/set-state-in-effect
-      return;
+      const id = window.setTimeout(() => setShouldLoad(true), 0);
+      return () => window.clearTimeout(id);
     }
     const el = hostRef.current;
     if (!el) return;
@@ -35,15 +67,18 @@ export function LazyDemo({ component: Component, minHeight }: LazyDemoProps) {
     return () => observer.disconnect();
   }, [shouldLoad]);
 
-  const fallback = <div className={demoStyles.card} style={{ minHeight }} aria-hidden="true" />;
+  const placeholderClass = `${demoStyles.card} ${styles.placeholder} ${styles[demo] ?? ""}`;
+  const fallback = <div className={placeholderClass} aria-hidden="true" />;
 
   if (!shouldLoad) {
-    return <div ref={hostRef}>{fallback}</div>;
+    return <div ref={hostRef} className={placeholderClass} aria-hidden="true" />;
   }
 
   return (
-    <Suspense fallback={fallback}>
-      <Component />
-    </Suspense>
+    <DemoErrorBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <DemoComponent />
+      </Suspense>
+    </DemoErrorBoundary>
   );
 }

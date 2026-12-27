@@ -1,0 +1,30 @@
+.slot.slot {
+  margin-top: 36px;
+  max-width: 640px;
+}
+
+.slot h4 {
+  margin: 0;
+  font: 600 28px / 1.1 var(--font-head);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 20 / 9;
+  margin-top: 16px;
+  border-radius: 24px;
+  background: #f7ead2;
+  touch-action: pan-y;
+}
+
+.slot button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+@media (min-width: 960px) {
+  .slot.slot {
+    margin-top: 0;
+  }
+}

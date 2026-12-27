@@ -1,0 +1,153 @@
+.footer {
+  position: relative;
+  z-index: 2;
+  background: var(--contact);
+  color: #fff;
+  padding: 72px max(5vw, 18px) 40px;
+}
+
+.inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.footer h2 {
+  font-size: clamp(44px, 11vw, 104px);
+  max-width: 12ch;
+}
+
+.lead {
+  margin-top: 20px;
+  font-size: 19px;
+  max-width: 62ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+  align-items: center;
+}
+
+.actions button,
+.alt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+}
+
+.quickBtn {
+  margin: 0;
+  border-radius: 14px;
+}
+
+.card {
+  margin-top: 44px;
+  padding: 22px;
+  border-radius: 22px;
+  background: var(--contact-card);
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.email {
+  margin: 0;
+  font: 600 20px var(--font-text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subjects button[aria-pressed="true"] {
+  background: #fff;
+  color: #0d1c19;
+}
+
+.card label {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.card textarea {
+  font: 500 17px var(--font-text);
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid currentColor;
+  background: transparent;
+  color: inherit;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.card textarea::placeholder {
+  color: inherit;
+  opacity: 0.65;
+}
+
+.big {
+  display: inline-flex;
+  align-items: center;
+  min-height: 56px;
+  margin: 4px 0 0;
+  padding: 0 24px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.details {
+  margin-top: 48px;
+  font-size: 15px;
+}
+
+.details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.details p {
+  margin-top: 6px;
+  font-size: 14px;
+  max-width: 62ch;
+}
+
+@media (min-width: 960px) {
+  .inner {
+    display: grid;
+    grid-template-columns: 6fr 5fr;
+    gap: 0 72px;
+    align-items: start;
+  }
+
+  .card {
+    margin-top: 6px;
+  }
+
+  .details {
+    grid-column: 1 / 3;
+  }
+}

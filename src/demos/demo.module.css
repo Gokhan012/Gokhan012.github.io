@@ -1,0 +1,54 @@
+.card {
+  background: var(--p);
+  color: #fff;
+  border-radius: 22px;
+  padding: 20px;
+  margin-top: 22px;
+}
+
+.card p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.card button {
+  border-color: currentColor;
+  color: inherit;
+  min-height: 46px;
+}
+
+.card button[aria-pressed="true"] {
+  background: #fff;
+  color: #111c2e;
+}
+
+.primary {
+  background: var(--v);
+  color: var(--vt);
+  border-color: var(--v);
+}
+
+.card .primary {
+  background: var(--v);
+  color: var(--vt);
+  border-color: var(--v);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.card .prompt {
+  font-size: 16px;
+  opacity: 0.9;
+  margin-top: 6px;
+}
+
+@media (min-width: 960px) {
+  .card {
+    margin-top: 0;
+  }
+}

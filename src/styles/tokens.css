@@ -29,6 +29,9 @@
 }
 
 :root.night {
+  /* The ground of the board at night, as on the first screen. */
+  --bg: #09100e;
+
   --page: #10181c;
   --page-ink: #e9f0ee;
   --page-line: rgba(233, 240, 238, 0.2);

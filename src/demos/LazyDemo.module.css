@@ -1,0 +1,65 @@
+.placeholder {
+  width: 100%;
+}
+
+/* Reserved heights measured at 390, 430, 1280, and 1440px to prevent layout shift. */
+.crewup {
+  min-height: 540px;
+}
+
+.robot.robot {
+  margin-top: 36px;
+  max-width: 640px;
+  min-height: calc(285px + (100vw - 83px) * 9 / 20);
+}
+
+/* Three rows and the gaps of the list; the prompt above it is there, unseen */
+.fiksera::after {
+  content: "";
+  display: block;
+  height: 220px;
+}
+
+.unseen {
+  visibility: hidden;
+}
+
+.kutu {
+  min-height: 408px;
+}
+
+.turnike {
+  min-height: 263px;
+}
+
+.smart {
+  min-height: calc(100px + (100vw - 83px) * 10 / 16);
+}
+
+:global(html[lang="en"]) .robot.robot {
+  min-height: calc(231px + (100vw - 83px) * 9 / 20);
+}
+
+@media (min-width: 960px) {
+  .crewup {
+    min-height: 514px;
+  }
+
+  .robot.robot,
+  :global(html[lang="en"]) .robot.robot {
+    margin-top: 0;
+    min-height: calc(203px + min(600px, (min(90vw, 1240px) - 64px) * 6 / 11 - 40px) * 9 / 20);
+  }
+
+  .kutu {
+    min-height: 246px;
+  }
+
+  .turnike {
+    min-height: 274px;
+  }
+
+  .smart {
+    min-height: calc(101px + min(600px, (min(90vw, 1240px) - 64px) * 6 / 11 - 40px) * 10 / 16);
+  }
+}

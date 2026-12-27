@@ -1,0 +1,46 @@
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.list button {
+  width: 66px;
+  height: 62px;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  flex: none;
+}
+
+.list svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.list b {
+  font: 700 23px / 1 var(--font-head);
+}
+
+.list li button[aria-pressed="true"] {
+  background: #c2440f;
+  border-color: #c2440f;
+  color: #fff;
+}

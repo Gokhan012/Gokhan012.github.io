@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useSite } from "../../shell/site";
 import demoStyles from "../demo.module.css";
@@ -13,28 +13,33 @@ import styles from "./TurnikeDemo.module.css";
 
 type StatusKey = "idle" | "waiting" | "watching" | "liveOk" | "photoNo";
 
+const INITIAL_PATH = buildCurvePath(createBaselineSamples());
+
 export default function TurnikeDemo() {
   const { language, text, playSound } = useSite();
   const copy = text.portfolio.demos.turnike;
 
   const [photoMode, setPhotoMode] = useState(false);
-  const [statusKey, setStatusKey] = useState<StatusKey>(() =>
-    language === "en" ? "waiting" : "idle",
-  );
-  const [pathData, setPathData] = useState(() => buildCurvePath(createBaselineSamples()));
-  const [eyeScale, setEyeScale] = useState(1);
+  const [statusKey, setStatusKey] = useState<StatusKey>("idle");
+  const [seenOtherLanguage, setSeenOtherLanguage] = useState(false);
 
+  // Match legacy: initial Turkish load leaves #tdur empty, while English (or switching back) shows waiting.
+  if (language !== "tr" && !seenOtherLanguage) {
+    setSeenOtherLanguage(true);
+  }
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pathRef = useRef<SVGPathElement>(null);
   const rafRef = useRef<number>(0);
-
-  useEffect(() => {
-    if (language === "en" && statusKey === "idle") {
-      setStatusKey("waiting"); // eslint-disable-line react-hooks/set-state-in-effect
-    }
-  }, [language, statusKey]);
 
   useEffect(() => {
     return () => cancelAnimationFrame(rafRef.current);
   }, []);
+
+  const setVisuals = (path: string, eyeScale: number) => {
+    pathRef.current?.setAttribute("d", path);
+    rootRef.current?.style.setProperty("--goz", String(eyeScale));
+  };
 
   const start = (mode: TurnikeMode) => {
     cancelAnimationFrame(rafRef.current);
@@ -45,8 +50,7 @@ export default function TurnikeDemo() {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (reducedMotion) {
-      setEyeScale(1);
-      setPathData(buildCurvePath(buildFinalSamples(mode)));
+      setVisuals(buildCurvePath(buildFinalSamples(mode)), 1);
       setStatusKey(mode === "canli" ? "liveOk" : "photoNo");
       playSound(mode === "canli" ? "bip" : "kapak");
       return;
@@ -58,18 +62,16 @@ export default function TurnikeDemo() {
     let decided = false;
 
     setStatusKey("watching");
-    setEyeScale(1);
-    setPathData(buildCurvePath(samples));
+    setVisuals(buildCurvePath(samples), 1);
 
     const step = (now: number) => {
       const elapsed = now - startTime;
       if (now - lastSample >= 33) {
         lastSample = now;
-        const { openness, eyeScale: nextScale } = sampleEyeOpenness(mode, elapsed);
+        const { openness, eyeScale } = sampleEyeOpenness(mode, elapsed);
         samples.push(openness);
         samples.shift();
-        setPathData(buildCurvePath(samples));
-        if (mode === "canli") setEyeScale(nextScale);
+        setVisuals(buildCurvePath(samples), mode === "canli" ? eyeScale : 1);
 
         if (!decided && mode === "canli" && elapsed > 1000) {
           decided = true;
@@ -85,22 +87,25 @@ export default function TurnikeDemo() {
       if (elapsed < (mode === "canli" ? 1700 : 2200)) {
         rafRef.current = requestAnimationFrame(step);
       } else {
-        setEyeScale(1);
+        rootRef.current?.style.setProperty("--goz", "1");
       }
     };
 
     rafRef.current = requestAnimationFrame(step);
   };
 
-  const stateAttr = statusKey === "liveOk" ? "ok" : statusKey === "photoNo" ? "no" : "";
-  const stateClass = statusKey === "liveOk" ? styles.ok : statusKey === "photoNo" ? styles.no : "";
+  const displayStatus: StatusKey =
+    statusKey === "idle" && (language === "en" || seenOtherLanguage) ? "waiting" : statusKey;
+  const stateAttr = displayStatus === "liveOk" ? "ok" : displayStatus === "photoNo" ? "no" : "";
+  const stateClass =
+    displayStatus === "liveOk" ? styles.ok : displayStatus === "photoNo" ? styles.no : "";
 
   return (
     <div
       id="turnike"
+      ref={rootRef}
       className={`${demoStyles.card} ${photoMode ? styles.photo : ""} ${stateClass}`}
       data-s={stateAttr}
-      style={{ "--goz": eyeScale } as CSSProperties}
     >
       <div className={styles.row}>
         <svg className={styles.face} viewBox="0 0 120 132" aria-hidden="true">
@@ -136,10 +141,10 @@ export default function TurnikeDemo() {
             aria-hidden="true"
           >
             <line x1="0" x2="300" y1="46" y2="46" />
-            <path d={pathData} />
+            <path ref={pathRef} d={INITIAL_PATH} />
           </svg>
           <p id="tdur" className={styles.status} aria-live="polite">
-            {statusKey === "idle" ? "" : copy[statusKey]}
+            {displayStatus === "idle" ? "" : copy[displayStatus]}
           </p>
         </div>
       </div>

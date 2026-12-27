@@ -23,7 +23,7 @@ The plan runs through in this order without stopping: shared ground, 1.3 and 1.6
 
 | ID | Task | Owner | Files | Status |
 |---|---|---|---|---|
-| 2.1 | A page per project at `/projeler/<slug>` and `/en/projects/<slug>`, prerendered, with its own title, description and share image. Only text that is already in `src/content` | Conductor | `src/routes/project*`, `src/components/project/**`, `src/routes.ts`, `src/content/**` | doing |
+| 2.1 | A page per project at `/projeler/<slug>` and `/en/projects/<slug>`, prerendered, with its own title, description and share image. Only text that is already in `src/content` | Conductor | `src/routes/project*`, `src/components/project/**`, `src/routes.ts`, `src/content/**` | done |
 | 2.2 | Behaviour tests and accessibility audit. Brief: `docs/handoff/2.2-tests-accessibility.md` | Antigravity | `tests/e2e/a11y/**`, `tests/unit/**` | doing |
 | 2.3 | Loading speed: compress models and images, preload order, measure on throttled mobile | Conductor | `public/**`, `src/scene/**` | open |
 

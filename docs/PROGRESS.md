@@ -13,9 +13,9 @@ Standing orders from Gökhan (2026-12-27): go through the whole plan without ask
 - 1.4a merged (Antigravity): the robot's face, 46 scenes compared with legacy, 0 pixels off. Sent back once: many names were still Turkish.
 - 1.4b and 1.5 (branch `task/1.4b-phone`): phone, question demo, sounds, header, first screen, opening, 404. Nothing is loaded from `legacy/` any more, except by the dev-only face comparison.
 - 1.7: whole page `set=main` 162 images, 0 failed, worst 0.0081%; `set=scene` 230 images, 0 failed, worst 0.0010%, most draw calls in a transition 85 (legacy 108). First route 141.9 KB gzip (budget 150). Script time per frame in transitions, processor slowed 4x, measured twice in both orders: median 4-24 ms, legacy 15-39 ms. At rest and scrolled away: 0 draw calls.
+- 2.1 merged: 16 project pages (`/projeler/<slug>/`, `/en/projects/<slug>/`), 68 browser tests green here and on GitHub (four machines).
 
 ## In progress
-- 2.1 conductor, branch `task/2.1-project-pages`
 - 2.2 Antigravity, branch `task/2.2-tests`, brief `docs/handoff/2.2-tests-accessibility.md`
 
 ## Next
@@ -25,4 +25,6 @@ Standing orders from Gökhan (2026-12-27): go through the whole plan without ask
 - Turning the board by hand draws up to 95 calls on wide screens and driving the robot 91, as in legacy (the budget of 90 is for transitions).
 
 ## Missing content, for the final report
-- English for "Ödeşildi" (CrewUp settled). New short English texts written by the conductor: "Home screen" on the phone and the 404 line.
+- New short English texts written by the conductor, to be read by Gökhan: "All settled" (CrewUp), "Home screen" (phone, screen readers only) and the 404 line.
+- Own share pictures for the project pages: only the speaker has one, the others use the picture of the site.
+- Longer texts for TanıKode, Fiksera, the turnstile, SmartCapture and the speaker; screenshots and dates of all projects; his role in each.

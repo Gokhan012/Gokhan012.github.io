@@ -165,17 +165,18 @@ export class Picture {
     if (this.hide(this.parts.lamps, draw)) this.lampsOn = true;
   }
 
-  /** One quick picture. `still` also prepares it as the first step of a refined one. */
-  drawQuick(still: boolean, live: boolean) {
-    if (still) {
+  /** One quick picture. Without lamps if a refined one follows, because `present` draws those on top. */
+  drawQuick(refined: boolean) {
+    if (refined) {
       this.withoutLamps(() => {
         this.renderQuick();
       });
-      if (this.quick) {
-        this.passes = 0;
-        this.present(live);
-      }
     } else this.renderQuick();
+  }
+
+  /** The next `present` also draws screens and lamps. */
+  showLive() {
+    this.lampsOn = true;
   }
 
   private renderQuick() {

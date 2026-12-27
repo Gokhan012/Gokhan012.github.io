@@ -61,23 +61,28 @@ export function FirstScreen() {
             <AppText />
             <DrivePanel />
             <BoardNews />
-            <PlayButton />
-            <a
-              id="inis"
-              className={styles.down}
-              href="#hak"
-              onClick={(event) => {
-                event.preventDefault();
-                stage.scrollToSection("hak");
-              }}
-            >
-              <span>{copy.down}</span>
-              <Icon name="scroll" />
-            </a>
           </SceneCanvas>
         </>
       )}
       <StopTexts />
+      {/* After the texts, so the Tab key follows what the eye sees. */}
+      {scene !== "failed" && (
+        <>
+          <PlayButton />
+          <a
+            id="inis"
+            className={styles.down}
+            href="#hak"
+            onClick={(event) => {
+              event.preventDefault();
+              stage.scrollToSection("hak");
+            }}
+          >
+            <span>{copy.down}</span>
+            <Icon name="scroll" />
+          </a>
+        </>
+      )}
     </div>
   );
 }

@@ -32,3 +32,4 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2026-12-28 | Project pages use only texts that already exist, the longer ones come from the apps on the phone of the first screen | no invented facts |
 | 2026-12-28 | CrewUp "Ödeşildi" is "All settled" in English | the only word without an English text |
 | 2026-12-28 | On devices where every frame is slow, transitions keep to real time and the picture gets smaller sooner | legacy went into slow motion for minutes there; normal devices do not change |
+| 2026-12-28 | In the Tab order the pause button and "Aşağı in" come after the texts of the first screen | that is the order on the screen; the picture is the same |

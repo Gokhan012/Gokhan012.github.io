@@ -53,6 +53,7 @@
 
 .play {
   position: absolute;
+  z-index: 1;
   top: calc(var(--s) * 100 - 72px);
   right: max(4vw, 14px);
   width: 48px;
@@ -95,6 +96,7 @@
 
 .down {
   position: absolute;
+  z-index: 1;
   top: calc(var(--s) * 100 - 58px);
   left: max(5vw, 18px);
   display: flex;

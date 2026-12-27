@@ -1,0 +1,83 @@
+.row {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+.face {
+  width: 112px;
+  display: block;
+  border-radius: 10px;
+  background: #0c1b18;
+}
+
+.paper {
+  fill: none;
+}
+
+.shoulder {
+  fill: #4f8f7d;
+}
+
+.photo .paper {
+  fill: #f4f1e6;
+}
+
+.photo .face {
+  background: none;
+  transform: rotate(-5deg);
+}
+
+.photo .face > ellipse,
+.photo .face > path {
+  opacity: 0.86;
+}
+
+.eyes {
+  fill: #22160f;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transform: scaleY(var(--goz, 1));
+}
+
+.meter span {
+  font-size: 14px;
+}
+
+.graph {
+  display: block;
+  width: 100%;
+  height: 78px;
+  margin: 4px 0 8px;
+  overflow: visible;
+}
+
+.graph path {
+  fill: none;
+  stroke: #f0c26a;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+.graph line {
+  stroke: currentColor;
+  opacity: 0.35;
+  stroke-dasharray: 4 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.status {
+  font-weight: 600;
+  line-height: 1.3;
+  min-height: 2.6em;
+}
+
+.ok .status {
+  color: #8ff0c0;
+}
+
+.no .status {
+  color: #ffb3a1;
+}

@@ -10,6 +10,7 @@
     "dev": "react-router dev",
     "build": "react-router build",
     "preview": "vite preview",
+    "wifi": "react-router build && vite preview --host --port 4180 --strictPort",
     "typecheck": "react-router typegen && tsc",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",

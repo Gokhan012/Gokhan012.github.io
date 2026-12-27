@@ -13,10 +13,13 @@ Standing orders from Gökhan (2026-12-27): go through the whole plan without ask
 - 1.4a merged (Antigravity): the robot's face, 46 scenes compared with legacy, 0 pixels off. Sent back once: many names were still Turkish.
 - 1.4b and 1.5 (branch `task/1.4b-phone`): phone, question demo, sounds, header, first screen, opening, 404. Nothing is loaded from `legacy/` any more, except by the dev-only face comparison.
 - 1.7: whole page `set=main` 162 images, 0 failed, worst 0.0081%; `set=scene` 230 images, 0 failed, worst 0.0010%, most draw calls in a transition 85 (legacy 108). First route 141.9 KB gzip (budget 150). Script time per frame in transitions, processor slowed 4x, measured twice in both orders: median 4-24 ms, legacy 15-39 ms. At rest and scrolled away: 0 draw calls.
-- 2.1 merged: 16 project pages (`/projeler/<slug>/`, `/en/projects/<slug>/`), 68 browser tests green here and on GitHub (four machines).
+- 2.1 merged: 16 project pages (`/projeler/<slug>/`, `/en/projects/<slug>/`), 70 browser tests green here and on GitHub (four machines).
 
 ## In progress
-- 2.2 Antigravity, branch `task/2.2-tests`, brief `docs/handoff/2.2-tests-accessibility.md`
+- 2.2 Antigravity, branch `task/2.2-tests`, brief `docs/handoff/2.2-tests-accessibility.md`. Reviewed once and sent back with six gaps (unreadable colours skipped, opacity ignored, no test that Tab reaches everything, project texts not covered, quick view not covered, unclear canvas exception)
+
+## For the iPhone
+- `npm run wifi` builds and serves on the local network; open the first "Network" address it prints (2026-12-28: http://192.168.1.229:4180). Windows Firewall blocks Node on networks marked "Public", and the network here is marked so; changing that is up to Gökhan.
 
 ## Next
 - Merge both, final `main`, `scene`, `portfolio` comparison, final report. Then stop: 1.8 belongs to Gökhan.

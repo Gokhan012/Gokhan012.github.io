@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],L=q
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 /* Kutu: kilit ve LCD ekran */
 let kilitli=false,mesaj='';const kutuYaz=()=>{$('#kutu').classList.toggle('kilitli',kilitli);$('#lcd1').textContent=L(kilitli?'KUTU KİLİTLİ':'KUTU AÇIK');$('#lcd2').textContent=mesaj||L('Merhaba');$('#kilitle').textContent=L(kilitli?'Kilidi aç':'Kilitle')};
-const kilit=v=>{kilitli=!!v;kutuYaz()};$('#kilitle').onclick=()=>{const g=self.__gl;g?g.board('kilit'):kilit(!kilitli)};$('#lcdin').oninput=e=>{mesaj=e.target.value.slice(0,16);kutuYaz()};yenile.push(kutuYaz);
+const kilit=v=>{kilitli=!!v;kutuYaz()};$('#kilitle').onclick=()=>{const g=self.__gl;g?g.board('kilit'):kilit(!kilitli)};$('#lcdin').oninput=e=>{mesaj=e.target.value.slice(0,16);kutuYaz()};yenile.push(kutuYaz);kutuYaz();
 /* Turnike: göz açıklığı grafiği */
 {const yol=$('#ear path'),kap=$('#turnike');let dz=Array(60).fill(.3),mod='',t0=0,kare=0,son=0,durum=['Kırpma bekleniyor',''];
  const ciz=()=>yol.setAttribute('d',dz.map((v,i)=>(i?'L':'M')+(i/59*300).toFixed(1)+' '+(94-v*240).toFixed(1)).join('')),yaz=()=>{$('#tdur').textContent=L(durum[0]);kap.dataset.s=durum[1]};

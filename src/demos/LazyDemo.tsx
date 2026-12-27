@@ -29,7 +29,7 @@ export function LazyDemo({ component: Component, minHeight }: LazyDemoProps) {
           observer.disconnect();
         }
       },
-      { rootMargin: "300px 0px" },
+      { rootMargin: "800px 0px" },
     );
     observer.observe(el);
     return () => observer.disconnect();

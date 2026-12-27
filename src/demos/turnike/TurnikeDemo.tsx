@@ -11,18 +11,26 @@ import {
 } from "./blink";
 import styles from "./TurnikeDemo.module.css";
 
-type StatusKey = "waiting" | "watching" | "liveOk" | "photoNo";
+type StatusKey = "idle" | "waiting" | "watching" | "liveOk" | "photoNo";
 
 export default function TurnikeDemo() {
-  const { text, playSound } = useSite();
+  const { language, text, playSound } = useSite();
   const copy = text.portfolio.demos.turnike;
 
   const [photoMode, setPhotoMode] = useState(false);
-  const [statusKey, setStatusKey] = useState<StatusKey>("waiting");
+  const [statusKey, setStatusKey] = useState<StatusKey>(() =>
+    language === "en" ? "waiting" : "idle",
+  );
   const [pathData, setPathData] = useState(() => buildCurvePath(createBaselineSamples()));
   const [eyeScale, setEyeScale] = useState(1);
 
   const rafRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (language === "en" && statusKey === "idle") {
+      setStatusKey("waiting"); // eslint-disable-line react-hooks/set-state-in-effect
+    }
+  }, [language, statusKey]);
 
   useEffect(() => {
     return () => cancelAnimationFrame(rafRef.current);
@@ -131,7 +139,7 @@ export default function TurnikeDemo() {
             <path d={pathData} />
           </svg>
           <p id="tdur" className={styles.status} aria-live="polite">
-            {copy[statusKey]}
+            {statusKey === "idle" ? "" : copy[statusKey]}
           </p>
         </div>
       </div>

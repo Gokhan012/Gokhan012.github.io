@@ -1,10 +1,10 @@
-.steps {
+.steps.steps {
   list-style: none;
   counter-reset: a;
   display: grid;
   gap: 0;
   padding: 8px 20px;
-  margin: 22px 0 0;
+  margin: 22px 0 1em;
 }
 
 .steps li {
@@ -31,7 +31,7 @@
 }
 
 @media (min-width: 960px) {
-  .steps {
+  .steps.steps {
     margin-top: 0;
   }
 }

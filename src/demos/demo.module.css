@@ -41,9 +41,10 @@
   margin-top: 16px;
 }
 
-.prompt {
+.card .prompt {
   font-size: 16px;
   opacity: 0.9;
+  margin-top: 6px;
 }
 
 @media (min-width: 960px) {

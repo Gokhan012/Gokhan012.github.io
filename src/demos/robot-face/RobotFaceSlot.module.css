@@ -1,4 +1,4 @@
-.slot {
+.slot.slot {
   margin-top: 36px;
   max-width: 640px;
 }
@@ -24,7 +24,7 @@
 }
 
 @media (min-width: 960px) {
-  .slot {
+  .slot.slot {
     margin-top: 0;
   }
 }

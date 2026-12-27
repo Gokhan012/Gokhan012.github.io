@@ -103,7 +103,7 @@ export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectio
               data-t={project.tags.join(" ")}
               hidden={hidden}
             >
-              <div>
+              <div className={styles.copy}>
                 <h3>{pick(project.name)}</h3>
                 {project.inProgress && <span className={styles.badge}>{copy.inProgress}</span>}
                 <p>{pick(project.description)}</p>

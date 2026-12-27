@@ -3,6 +3,12 @@
   z-index: 2;
 }
 
+@media (max-width: 959px) {
+  .wrapper {
+    will-change: transform;
+  }
+}
+
 .section {
   background: var(--page);
   color: var(--page-ink);

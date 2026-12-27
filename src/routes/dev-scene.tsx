@@ -47,7 +47,7 @@ function Stage() {
   const english = readSetting("dil") === "en";
 
   useEffect(() => {
-    if (canvas.current) setFace(new RobotFace(canvas.current));  
+    if (canvas.current) setFace(new RobotFace(canvas.current));
   }, []);
   useEffect(() => {
     if (!scene || !face) return;
@@ -84,7 +84,7 @@ function Stage() {
         <SceneCanvas
           start={{
             face,
-            events: events(face),  
+            events: events(face),
             language: english ? "en" : "tr",
             night,
             reducedMotion: false,

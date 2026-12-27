@@ -52,11 +52,7 @@ export interface LegacyFace {
 interface Bridge {
   LANG: Language;
   L(text: string): string;
-  phoneOS(options: {
-    logo: HTMLImageElement;
-    calm: boolean;
-    onChange(app: LegacyApp | null): void;
-  }): LegacyPhone;
+  phoneOS(options: { logo: HTMLImageElement; calm: boolean; onChange(app: LegacyApp | null): void }): LegacyPhone;
   DENE: LegacyQuestions;
   RobotYuzu: new (canvas: HTMLCanvasElement) => LegacyFace;
 }

@@ -10,6 +10,14 @@ async function openScene(page: Page, path = "/") {
   await expect(page.locator("#gl")).toHaveClass(/ready/, { timeout: 60_000 });
 }
 
+/** The scene answers only when it stands still, which takes long without a graphics card: press until `result` is there. */
+async function pressUntil(page: Page, button: string, result: string) {
+  await expect(async () => {
+    if (!(await page.locator(result).isVisible())) await page.locator(button).click({ timeout: 1000 });
+    await expect(page.locator(result)).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 120_000 });
+}
+
 const noErrors = (page: Page) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -39,10 +47,7 @@ test.describe("first screen", () => {
   test("an app opens on the phone, is read out and closes with Escape", async ({ page }) => {
     await openScene(page);
     await page.locator("#duraklar a").nth(1).click();
-    await expect(async () => {
-      await page.locator("#app-crewup").click({ timeout: 1000 });
-      await expect(page.locator("#appx")).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 120_000 });
+    await pressUntil(page, "#app-crewup", "#appx");
     await expect(page.locator("#appsay")).toContainText("CrewUp");
     await expect(page.locator("#play")).toBeHidden();
     await page.keyboard.press("Escape");
@@ -53,11 +58,7 @@ test.describe("first screen", () => {
   test("the laptop answers a sample question in both languages", async ({ page }) => {
     await openScene(page);
     await page.locator("#duraklar a").nth(3).click();
-    // The laptop answers as soon as it stands on the table.
-    await expect(async () => {
-      await page.locator("#totry").click({ timeout: 1000 });
-      await expect(page.locator("#ask")).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 120_000 });
+    await pressUntil(page, "#totry", "#ask");
     await expect(page.locator("#asay")).toHaveText(tr.shell.laptop.gathering);
     await expect(page.locator("#asay")).not.toHaveText(tr.shell.laptop.gathering, { timeout: 40_000 });
     await expect(page.locator("#asay")).not.toBeEmpty();

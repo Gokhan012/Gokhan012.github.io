@@ -116,6 +116,106 @@ test.describe("portfolio sections and interactions", () => {
     await expect(page.locator("#fikir")).toBeVisible();
     await expect(page.locator("#scap")).toBeVisible();
   });
+
+  test("keeps the page and contact form working when demo chunks fail to load", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+
+    await page.route("**/assets/*{Demo,RobotFaceSlot}*.js", (route) => route.abort());
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    for (const id of ["#hak", "#projeler", "#yetenek", "#deneyim", "#iletisim"]) {
+      await page.locator(id).scrollIntoViewIfNeeded();
+      await expect(page.locator(id)).toBeVisible();
+    }
+
+    await expect(page.locator("#p-tanikode ol li")).toHaveCount(4);
+    await page.locator("#notum").fill("Test notu");
+    await expect(page.locator("#gonder")).toHaveAttribute(
+      "href",
+      "mailto:gokhan28012arda@gmail.com?subject=Proje%20fikri&body=Test%20notu",
+    );
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("reserved demo heights stay close to final heights before and after loading", async ({
+    page,
+  }) => {
+    const ids = ["tanikode", "crewup", "robot", "fiksera", "kutu", "turnike", "smart"];
+    const width = page.viewportSize()?.width ?? 430;
+    const cases =
+      width < 960
+        ? [
+            { w: 390, lang: "tr", limit: 10 },
+            { w: 430, lang: "tr", limit: 10 },
+            { w: 430, lang: "en", limit: 30 },
+          ]
+        : [
+            { w: 1280, lang: "tr", limit: 10 },
+            { w: 1280, lang: "en", limit: 30 },
+          ];
+
+    for (const { w, lang, limit } of cases) {
+      await page.setViewportSize({ width: w, height: width < 960 ? 860 : 810 });
+      let released = false;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      const handler = async (route: import("@playwright/test").Route) => {
+        if (!released) await gate;
+        await route.continue();
+      };
+      await page.route("**/assets/*{Demo,RobotFaceSlot}*.js", handler);
+      await page.addInitScript((l: string) => {
+        if (l === "en") localStorage.setItem("dil", "en");
+        else localStorage.removeItem("dil");
+      }, lang);
+
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("#p-smart");
+      await page.evaluate(() => document.fonts.ready);
+
+      const measure = () =>
+        page.evaluate((projectIds) => {
+          const out: Record<string, number> = {};
+          for (const id of projectIds) {
+            const el = document.getElementById(`p-${id}`);
+            out[id] = el ? Math.round(el.getBoundingClientRect().height) : 0;
+          }
+          return out;
+        }, ids);
+
+      const before = await measure();
+      released = true;
+      release();
+
+      for (const id of ids) {
+        await page.locator(`#p-${id}`).scrollIntoViewIfNeeded();
+      }
+      await expect(page.locator("#crew")).toBeVisible();
+      await expect(page.locator("#face")).toBeVisible();
+      await expect(page.locator("#fikir")).toBeVisible();
+      await expect(page.locator("#kutu")).toBeVisible();
+      await expect(page.locator("#turnike")).toBeVisible();
+      await expect(page.locator("#scap")).toBeVisible();
+
+      const after = await measure();
+      const diffs = Object.fromEntries(ids.map((id) => [id, (after[id] ?? 0) - (before[id] ?? 0)]));
+      console.log(`height diffs (${w}px ${lang}):`, diffs);
+
+      for (const id of ids) {
+        expect(
+          Math.abs((after[id] ?? 0) - (before[id] ?? 0)),
+          `article #p-${id} at ${w}px ${lang}`,
+        ).toBeLessThanOrEqual(limit);
+      }
+      await page.unroute("**/assets/*{Demo,RobotFaceSlot}*.js", handler);
+    }
+  });
 });
 
 test.describe("without JavaScript", () => {
@@ -125,6 +225,7 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
     await expect(page.locator("#hak h2")).toHaveText("Hakkımda");
     await expect(page.locator("#p-tanikode h3")).toHaveText("TanıKode");
+    await expect(page.locator("#p-tanikode ol li")).toHaveCount(4);
     await expect(page.locator("#p-crewup h3")).toHaveText("CrewUp");
     await expect(page.locator("#yetenek h2")).toHaveText("Yetenekler");
     await expect(page.locator("#deneyim h2")).toHaveText("Eğitim ve deneyim");

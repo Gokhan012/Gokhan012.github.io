@@ -34,13 +34,44 @@ export function freeze(date: number): void {
   });
   performance.now = () => now;
 
-  let seed = 1;
-  Math.random = () => {
+  const stream = (seed: number) => () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  Math.random = stream(1);
+
+  // The robot face blinks at random moments. Three.js draws from Math.random too, for object ids, so without
+  // its own stream the face would depend on how many objects a scene creates.
+  const faceRandom = stream(2);
+  const withFaceRandom = <T>(run: () => T): T => {
+    const before = Math.random;
+    Math.random = faceRandom;
+    try {
+      return run();
+    } finally {
+      Math.random = before;
+    }
+  };
+  type FaceClass = new (...args: unknown[]) => object;
+  let face: FaceClass | undefined;
+  Object.defineProperty(window, "RobotYuzu", {
+    get: () => face,
+    set(engine: FaceClass) {
+      const methods = engine.prototype as Record<string, unknown>;
+      for (const name of Object.getOwnPropertyNames(methods)) {
+        const method = Object.getOwnPropertyDescriptor(methods, name)?.value as unknown;
+        if (name === "constructor" || typeof method !== "function") continue;
+        methods[name] = function (this: unknown, ...args: unknown[]) {
+          return withFaceRandom(() => method.apply(this, args) as unknown);
+        };
+      }
+      face = new Proxy(engine, {
+        construct: (target, args, self) => withFaceRandom(() => Reflect.construct(target, args, self) as object),
+      });
+    },
+  });
 
   window.requestAnimationFrame = (run) => {
     frames.set(++ids, run);

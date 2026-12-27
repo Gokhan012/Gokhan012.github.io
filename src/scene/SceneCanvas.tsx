@@ -1,0 +1,87 @@
+import { useEffect, useRef, type ReactNode } from "react";
+
+import type { FaceScreen, SceneApi, SceneEvents } from "./contract";
+import type { Language } from "../content/types";
+import styles from "./SceneCanvas.module.css";
+
+interface Props {
+  /** Read once, when the scene is built. */
+  start: { face: FaceScreen; events: SceneEvents; language: Language; night: boolean; reducedMotion: boolean };
+  hint: string;
+  padLabel: string;
+  canvasClass?: string;
+  /** Another arriving part of the scene, for the opening. */
+  onPart?(): void;
+  onReady(scene: SceneApi): void;
+  onFail(error: unknown): void;
+  /** Buttons and texts that lie on top of the model. */
+  children?: ReactNode;
+}
+
+const complete = <T extends object>(elements: T): elements is { [K in keyof T]: NonNullable<T[K]> } =>
+  !Object.values(elements).includes(null);
+
+/** Holds the elements of the 3D scene and loads its engine after the page is readable. */
+export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onReady, onFail, children }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const pad = useRef<HTMLDivElement>(null);
+  const lines = useRef<SVGSVGElement>(null);
+  const first = useRef<HTMLParagraphElement>(null);
+  const second = useRef<HTMLParagraphElement>(null);
+  const hintBox = useRef<HTMLParagraphElement>(null);
+  const callbacks = useRef({ start, onPart, onReady, onFail });
+
+  useEffect(() => {
+    const { start, onPart, onReady, onFail } = callbacks.current;
+    const stop = new AbortController();
+    let scene: SceneApi | undefined;
+    const load = async () => {
+      const { createScene } = await import("./create");
+      const elements = {
+        canvas: canvas.current,
+        pad: pad.current,
+        lines: lines.current,
+        hint: hintBox.current,
+      };
+      if (stop.signal.aborted || !first.current || !second.current || !complete(elements)) return;
+      scene = await createScene(
+        { ...start, elements: { ...elements, labels: [first.current, second.current] } },
+        stop.signal,
+        () => onPart?.(),
+      );
+      if (scene) onReady(scene);
+    };
+    load().catch((error: unknown) => {
+      if (!stop.signal.aborted) onFail(error);
+    });
+    return () => {
+      stop.abort();
+      scene?.dispose();
+    };
+  }, []);
+
+  return (
+    <>
+      <canvas ref={canvas} id="gl" className={`${styles.canvas} ${canvasClass ?? ""}`} aria-hidden="true" />
+      <div className={styles.stage}>
+        <div ref={pad} id="turn" className={styles.pad} tabIndex={0} role="group" aria-label={padLabel} />
+        {children}
+        <svg ref={lines} id="lines" className={styles.lines} aria-hidden="true" />
+        <p ref={first} className={`tag ${styles.label}`}>
+          <b />
+          <span />
+        </p>
+        <p ref={second} className={`tag ${styles.label}`}>
+          <b />
+          <span />
+        </p>
+        <p ref={hintBox} id="hint" className={styles.hint}>
+          {hint}
+          <svg viewBox="0 0 44 14" aria-hidden="true">
+            <path d="M7 2L2 7l5 5M2 7h40M37 2l5 5-5 5" />
+          </svg>
+        </p>
+      </div>
+    </>
+  );
+}

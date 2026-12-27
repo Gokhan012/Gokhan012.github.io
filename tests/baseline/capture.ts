@@ -234,7 +234,12 @@ async function open(browser: Browser, url: string, view: View, set: SetName, set
 
   await page.goto(target === "app" ? url + APP_PATH[set] : url, { waitUntil: "networkidle" });
   if (set !== "portfolio" || target === "legacy") {
-    await page.waitForFunction(() => window.__gl !== undefined, undefined, { polling: 100 });
+    // Asked from here: timers inside the page stand still.
+    const end = Date.now() + 15_000;
+    while (!(await page.evaluate(() => window.__gl !== undefined))) {
+      if (Date.now() > end) throw new Error("the scene did not start");
+      await page.waitForTimeout(100);
+    }
   }
   await page.evaluate(() => window.__test.settle());
   return { context, page, problems };

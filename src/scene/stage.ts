@@ -10,6 +10,7 @@ import {
   type WebGLRenderer,
 } from "three";
 
+import { FrameTime } from "./frame-time";
 import { Aim } from "./aim";
 import type { SceneAssets } from "./assets";
 import { CloseUp } from "./close-up";
@@ -78,7 +79,7 @@ export class Stage {
   private faceSeen = false;
   private placed = { from: -1, to: -1, progress: -1, mug: 0 };
   private faceFrame = -1;
-  private lastFrame = 0;
+  private readonly time = new FrameTime();
   private nextWarmUp: 1 | 2 | 3 | undefined = 1;
   private touch: { side: -1 | 1; share: number } | undefined;
   private seen = "";
@@ -303,8 +304,7 @@ export class Stage {
     const { from, to, progress } = motion;
     const arrived = progress >= 1 || from === to;
     this.resize();
-    const elapsed = Math.min(50, now - this.lastFrame);
-    this.lastFrame = now;
+    const elapsed = this.time.next(now);
     if (this.laptop.tick(elapsed)) this.showLive();
     if (this.closeUp.tick(elapsed, to)) this.dirty = true;
     if ((to === 1 || (from === 1 && !arrived)) && this.phone.tick(elapsed)) {

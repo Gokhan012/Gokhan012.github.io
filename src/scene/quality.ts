@@ -3,6 +3,8 @@ import { mix } from "./math";
 /** Lowest and highest size of the moving picture; coarse screens need more. */
 const RANGE = { coarse: { low: 0.72, high: 0.95 }, fine: { low: 0.5, high: 0.8 } };
 
+const PAUSE_MS = 400;
+
 /** Watches how long the frames take and chooses the size of the moving picture. */
 export class Quality {
   /** Share of the full size, 0-1. */
@@ -12,6 +14,7 @@ export class Quality {
   private average = 0;
   private row = 0;
   private last = 0;
+  private longFrames = 0;
 
   rest() {
     this.row = 0;
@@ -21,7 +24,9 @@ export class Quality {
   frame(now: number, ratio: number, mirroring: boolean) {
     const gap = now - this.last;
     this.last = now;
-    if (this.row++ <= 3 || gap <= 0 || gap >= 400) return;
+    // One very long gap is a pause; several in a row are a very slow device.
+    this.longFrames = gap >= PAUSE_MS ? this.longFrames + 1 : 0;
+    if (this.row++ <= 3 || gap <= 0 || (gap >= PAUSE_MS && this.longFrames < 3)) return;
     const { low, high } = RANGE[ratio < 1.5 ? "coarse" : "fine"];
     this.average = mix(this.average, gap, 0.08);
     if (gap > 20.5) this.resolution = Math.max(low, this.resolution - (gap > 30 ? 0.08 : 0.04));

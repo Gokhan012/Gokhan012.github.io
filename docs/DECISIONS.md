@@ -31,3 +31,4 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2026-12-28 | Project pages are reached by a full page load; the project titles on the home page are the links and look as before | no 3D scene has to be taken down and built again on the phone, and the approved look stays |
 | 2026-12-28 | Project pages use only texts that already exist, the longer ones come from the apps on the phone of the first screen | no invented facts |
 | 2026-12-28 | CrewUp "Ödeşildi" is "All settled" in English | the only word without an English text |
+| 2026-12-28 | On devices where every frame is slow, transitions keep to real time and the picture gets smaller sooner | legacy went into slow motion for minutes there; normal devices do not change |

@@ -111,6 +111,11 @@ export class Room {
     }
   }
 
+  dispose() {
+    this.wide = undefined;
+    for (const picture of this.pictures) picture.dispose();
+  }
+
   update({ from, to, progress }: Motion, rig: CameraRig) {
     const { uniforms: u } = this;
     const { wide, zoom } = rig;

@@ -89,6 +89,10 @@ export class Floor {
     };
   }
 
+  dispose() {
+    this.mirror.dispose();
+  }
+
   /** Runs `draw` without floor, dark spot and room. */
   without(draw: () => void) {
     for (const object of this.hidden) object.visible = false;

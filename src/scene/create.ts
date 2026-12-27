@@ -1,114 +1,84 @@
-import type { Slide } from "../content/laptop-slides";
-import { loadAssets, roomImages } from "./assets";
-import type { CloseView, DriveEvent, FetchItem, SceneApi, SceneOptions } from "./contract";
-import { scene3d } from "./engine";
+import { loadAssets } from "./assets";
+import type { SceneApi, SceneOptions } from "./contract";
 import { legacy } from "./legacy";
-import { buildBoard } from "./models/board";
-import { buildLaptop } from "./models/laptop";
-import { buildPhone } from "./models/phone";
-import { buildRobot } from "./models/robot";
+import { Stage } from "./stage";
 
-/* eslint-disable */
+/** Loads everything and builds the scene. Resolves to nothing when `signal` has stopped it meanwhile. */
 export async function createScene(
   options: SceneOptions,
   signal: AbortSignal,
   onPart: () => void,
 ): Promise<SceneApi | undefined> {
-  const wide = innerWidth >= 960;
-  const assets = await loadAssets(wide, onPart);
+  const assets = await loadAssets(innerWidth >= 960, onPart);
   if (signal.aborted) return undefined;
-  const { events, reducedMotion: calm, face } = options;
+  const { events, reducedMotion } = options;
   const old = legacy();
-  old.LANG = options.language;
+  let { language } = options;
+  old.LANG = language;
   const phone = old.phoneOS({
     logo: assets.appLogo,
-    calm,
+    calm: reducedMotion,
     onChange: (app) => {
       events.onPhoneApp(app?.id ?? null, app?.page ?? "home");
-      events.onCloseView("phone", !!app);
+      events.onCloseView("phone", app !== null);
     },
   });
-  const drive: Record<string, DriveEvent["type"]> = {
-    ariyor: "approaching",
-    tuttu: "grabbed",
-    bitti: "done",
-    engel: "blocked",
-    geri: "returning",
-    hazir: "ready",
+  const demo = {
+    draw: (context: CanvasRenderingContext2D, question: number, time: number) => {
+      old.DENE.draw(context, question, time);
+    },
+    duration: (question: number) => old.DENE.son(question),
   };
-  const gl = scene3d(
-    [buildBoard(), buildPhone(), buildRobot(assets.robot), buildLaptop(assets.speaker)],
-    () => old.LANG,
-    null,
-    face.canvas,
-    calm,
-    (slide: Slide, n: number, all: number) => events.onProject({ title: slide.title, summary: slide.summary }, n, all),
-    phone,
-    (v: boolean | "next") => (v === "next" ? events.onFaceTap() : events.onCloseView("face", v)),
-    assets.studio,
-    assets.grain,
-    (form: string, night: boolean) => roomImages(form === "d", night),
-    (open: boolean) => events.onCloseView("laptop", open),
-    (k: number, ev: string, x: unknown) => {
-      if (ev === "gor") {
-        const [item, cm] = (x as [string, number] | null) ?? [];
-        events.onDrive({ type: "sees", item: (item || undefined) as FetchItem, distanceCm: item ? cm : undefined });
-        return;
-      }
-      if (ev === "ac" || ev === "kapat") {
-        const v = ev === "ac" ? k : (x as number);
-        if (v === 4 || v === 5) events.onCloseView(v === 4 ? "drive" : "speaker", ev === "ac");
-        return;
-      }
-      events.onDrive({ type: drive[ev]!, item: typeof x === "string" ? x : undefined } as DriveEvent);
-    },
-    (action: "kilit", locked: boolean) => events.onBoard(action, locked),
-    (n: number, done: boolean) => events.onQuestion(n, !!done),
-  );
-  if (options.night) gl.night(true);
-  const closeView = (): CloseView | null =>
-    phone.open()
-      ? "phone"
-      : gl.faceOpen()
-        ? "face"
-        : gl.pcOpen()
-          ? "laptop"
-          : gl.auxOpen() === 4
-            ? "drive"
-            : gl.auxOpen() === 5
-              ? "speaker"
-              : null;
+  const stage = new Stage(options, assets, phone, demo, (text) => text[language]);
+  const { closeUp, world } = stage;
   return {
-    render: (m, now) => gl.render({ a: m.from, b: m.to, t: m.progress }, face.frame, now),
-    state: () => ({ busy: !!gl.busy(), refined: gl.fine(), closeView: closeView() }),
-    wake: () => gl.wake(),
-    setNight: (night) => gl.night(night),
-    setLanguage: (language) => {
-      old.LANG = language;
-      gl.relabel();
+    render: (motion, now) => {
+      stage.render(motion, now);
     },
-    welcome: () => gl.isik(),
+    state: () => ({ busy: stage.busy, refined: stage.picture.passes, closeView: closeUp.view }),
+    wake: () => {
+      stage.wake();
+    },
+    setNight: (night) => {
+      stage.setNight(night);
+    },
+    setLanguage: (next) => {
+      old.LANG = language = next;
+      stage.relabel();
+    },
+    welcome: () => {
+      stage.welcome();
+    },
     openCloseView: (view) => {
-      if (view === "face") gl.face(true);
-      else if (view === "laptop") gl.pc(true);
-      else gl.aux(view === "drive" ? 4 : 5);
+      closeUp.open(view);
     },
     closeCloseView: () => {
-      gl.app(null);
-      gl.face(false);
-      gl.pc(false);
-      gl.aux(0);
+      phone.home();
+      closeUp.close();
     },
-    openApp: (app) => gl.app(app),
-    stepProject: (d) => gl.step(d),
-    ask: (n) => gl.ask(n),
-    board: (a) => gl.board(a),
-    fetch: (item) => gl.fetch(item),
-    itemsLeft: () => (Object.keys(gl.items()) as FetchItem[]).filter((k) => gl.items()[k].st === "yer"),
+    openApp: (app) => {
+      if (app) phone.to("intro", app);
+      else phone.home();
+    },
+    stepProject: (direction) => {
+      stage.step(direction);
+    },
+    ask: (question) => {
+      stage.ask(question);
+    },
+    board: (action) => {
+      stage.board(action);
+    },
+    fetch: (item) => {
+      stage.fetch(item);
+    },
+    itemsLeft: () => world.drive.itemsLeft(),
     drive: (key, pressed) => {
-      gl.keys[key[0]!] = pressed ? 1 : 0;
+      world.drive.press(key, pressed);
     },
-    driveSpeed: () => gl.hiz(),
-    dispose: () => undefined,
+    driveSpeed: () => world.drive.effort,
+    dispose: () => {
+      stage.dispose();
+    },
   };
 }

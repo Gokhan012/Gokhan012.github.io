@@ -1,4 +1,4 @@
-import type { SceneApi, Stop } from "./contract";
+import type { BoardAction, DriveKey, FetchItem, SceneApi, Stop } from "./contract";
 
 /** The screenshot tests stop the clock with `__still` and then draw frame by frame through these. */
 interface TestWindow {
@@ -12,6 +12,9 @@ interface TestWindow {
     pc(open: boolean): void;
     aux(view: number): void;
     ask(question: number): void;
+    fetch(item?: FetchItem): void;
+    board(action: BoardAction): void;
+    press(key: DriveKey, pressed: boolean): void;
   };
 }
 
@@ -58,6 +61,15 @@ export function exposeScene(scene: SceneApi, go: (stop: Stop) => void) {
     },
     ask: (question) => {
       scene.ask(question);
+    },
+    fetch: (item) => {
+      scene.fetch(item);
+    },
+    board: (action) => {
+      scene.board(action);
+    },
+    press: (key, pressed) => {
+      scene.drive(key, pressed);
     },
   };
 }

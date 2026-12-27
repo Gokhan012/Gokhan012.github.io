@@ -1,0 +1,220 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { messages } from "../../../src/content/site";
+import { collectExclusiveStrings } from "../../unit/a11y/texts";
+
+const { trOnly, enOnly } = collectExclusiveStrings(messages.tr, messages.en);
+
+interface StructureAudit {
+  lang: string;
+  h1Count: number;
+  skippedHeadings: string[];
+  duplicateIds: string[];
+  brokenRefs: string[];
+  unnamedControls: string[];
+}
+
+async function auditStructure(page: Page): Promise<StructureAudit> {
+  return page.evaluate(() => {
+    const isVisible = (el: Element): boolean => {
+      if (el.closest("[hidden], [aria-hidden='true']")) return false;
+      const dialog = el.closest("dialog");
+      if (dialog && !dialog.hasAttribute("open")) return false;
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) {
+        return false;
+      }
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 || rect.height > 0;
+    };
+
+    const accessibleName = (el: Element): string => {
+      const ariaLabel = el.getAttribute("aria-label")?.trim();
+      if (ariaLabel) return ariaLabel;
+      const labelledBy = el.getAttribute("aria-labelledby")?.trim();
+      if (labelledBy) {
+        const parts = labelledBy
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
+          .filter(Boolean);
+        if (parts.length) return parts.join(" ");
+      }
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+        if (el.id) {
+          const label = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+          if (label?.textContent?.trim()) return label.textContent.trim();
+        }
+        const wrapping = el.closest("label");
+        if (wrapping?.textContent?.trim()) return wrapping.textContent.trim();
+        const titleAttr = el.getAttribute("title")?.trim();
+        if (titleAttr) return titleAttr;
+        return "";
+      }
+      const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (text) return text;
+      const imgAlt = el.querySelector("img[alt]")?.getAttribute("alt")?.trim();
+      if (imgAlt) return imgAlt;
+      const title = el.getAttribute("title")?.trim();
+      if (title) return title;
+      return "";
+    };
+
+    // Unique IDs across the whole DOM.
+    const idCounts = new Map<string, number>();
+    for (const el of document.querySelectorAll("[id]")) {
+      const id = el.id;
+      if (!id) continue;
+      idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
+    }
+    const duplicateIds = [...idCounts.entries()]
+      .filter(([, count]) => count > 1)
+      .map(([id, count]) => `#${id} (${count}x)`);
+
+    // Every aria-controls and label[for] must point to an existing id.
+    const brokenRefs: string[] = [];
+    for (const el of document.querySelectorAll("[aria-controls]")) {
+      const ids = (el.getAttribute("aria-controls") ?? "").trim().split(/\s+/).filter(Boolean);
+      for (const id of ids) {
+        if (!document.getElementById(id)) {
+          brokenRefs.push(`aria-controls="${id}" on <${el.tagName.toLowerCase()}#${el.id}>`);
+        }
+      }
+    }
+    for (const label of document.querySelectorAll("label[for]")) {
+      const target = label.getAttribute("for")?.trim();
+      if (target && !document.getElementById(target)) {
+        brokenRefs.push(`label[for="${target}"]`);
+      }
+    }
+
+    // Visible headings: one h1, no skipped levels.
+    const headings = [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")].filter(isVisible);
+    const h1Count = headings.filter((h) => h.tagName === "H1").length;
+    const skippedHeadings: string[] = [];
+    let prevLevel = 0;
+    for (const h of headings) {
+      const level = Number(h.tagName.slice(1));
+      if (prevLevel > 0 && level > prevLevel + 1) {
+        skippedHeadings.push(
+          `h${prevLevel} -> h${level} ("${(h.textContent ?? "").trim().slice(0, 30)}")`,
+        );
+      }
+      prevLevel = level;
+    }
+
+    // Accessible names on visible buttons, links, inputs, textareas, selects, and canvases with a role.
+    const unnamedControls: string[] = [];
+    const controls = document.querySelectorAll(
+      "button, a[href], input, textarea, select, canvas[role]",
+    );
+    for (const el of controls) {
+      if (!isVisible(el)) continue;
+      const name = accessibleName(el);
+      if (!name) {
+        unnamedControls.push(
+          `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${el.getAttribute("role") ? `[role=${el.getAttribute("role")}]` : ""}>`,
+        );
+      }
+    }
+
+    return {
+      lang: document.documentElement.lang,
+      h1Count,
+      skippedHeadings,
+      duplicateIds,
+      brokenRefs,
+      unnamedControls,
+    };
+  });
+}
+
+async function getVisiblePageText(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const chunks: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      const el = node.parentElement;
+      if (!el) continue;
+      if (el.closest("[hidden], [aria-hidden='true']")) continue;
+      const dialog = el.closest("dialog");
+      if (dialog && !dialog.hasAttribute("open")) continue;
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) {
+        continue;
+      }
+      const txt = (node.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (txt) chunks.push(txt);
+    }
+    return chunks.join("\n");
+  });
+}
+
+function findLeakedStrings(visibleText: string, forbidden: readonly string[]): string[] {
+  const leaks: string[] = [];
+  for (const phrase of forbidden) {
+    // Match whole phrase (bounded by start/end/whitespace/punctuation) so substrings inside words don't false-positive.
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`(^|[\\s.,;:!?()\\[\\]"'“”‘’/\\-])${escaped}($|[\\s.,;:!?()\\[\\]"'“”‘’/\\-])`);
+    if (re.test(visibleText)) leaks.push(phrase);
+  }
+  return leaks;
+}
+
+const projectAuditPages = [
+  { path: "/projeler/kutu/", lang: "tr" as const },
+  { path: "/en/projects/kutu/", lang: "en" as const },
+  { path: "/projeler/fiksera/", lang: "tr" as const },
+  { path: "/en/projects/fiksera/", lang: "en" as const },
+];
+
+test.describe("names, structure and language purity", () => {
+  test("home page has valid headings, unique ids, accessible names and no mixed-language text", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#hak h2")).toBeVisible();
+    for (const id of ["#hak", "#projeler", "#p-kutu", "#yetenek", "#deneyim", "#iletisim"]) {
+      await page.locator(id).scrollIntoViewIfNeeded();
+    }
+    await expect(page.locator("#kutu")).toBeVisible();
+
+    for (const lang of ["tr", "en"] as const) {
+      if (lang === "en") await page.locator("#lang").click();
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+
+      const audit = await auditStructure(page);
+      expect(audit.lang).toBe(lang);
+      expect(audit.h1Count, `Expected exactly one visible h1 on / (${lang})`).toBe(1);
+      expect(audit.skippedHeadings, `Skipped heading levels on / (${lang})`).toEqual([]);
+      expect(audit.duplicateIds, `Duplicate IDs on / (${lang})`).toEqual([]);
+      expect(audit.brokenRefs, `Broken aria-controls/for on / (${lang})`).toEqual([]);
+      expect(audit.unnamedControls, `Unnamed controls on / (${lang})`).toEqual([]);
+
+      const visibleText = await getVisiblePageText(page);
+      const leaks = findLeakedStrings(visibleText, lang === "en" ? trOnly : enOnly);
+      expect(leaks, `Wrong-language strings visible on / (${lang})`).toEqual([]);
+    }
+  });
+
+  test("project pages have valid structure, accessible names and no mixed-language text", async ({
+    page,
+  }) => {
+    for (const { path, lang } of projectAuditPages) {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+      const audit = await auditStructure(page);
+      expect(audit.lang).toBe(lang);
+      expect(audit.h1Count, `Expected exactly one visible h1 on ${path}`).toBe(1);
+      expect(audit.skippedHeadings, `Skipped heading levels on ${path}`).toEqual([]);
+      expect(audit.duplicateIds, `Duplicate IDs on ${path}`).toEqual([]);
+      expect(audit.brokenRefs, `Broken aria-controls/for on ${path}`).toEqual([]);
+      expect(audit.unnamedControls, `Unnamed controls on ${path}`).toEqual([]);
+
+      const visibleText = await getVisiblePageText(page);
+      const leaks = findLeakedStrings(visibleText, lang === "en" ? trOnly : enOnly);
+      expect(leaks, `Wrong-language strings visible on ${path}`).toEqual([]);
+    }
+  });
+});

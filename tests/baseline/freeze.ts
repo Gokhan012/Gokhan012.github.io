@@ -4,6 +4,8 @@ export interface Frozen {
   advance(frames: number, step: number): void;
   /** Waits for real browser frames, so observers and compositing catch up. The page clock stands still. */
   settle(): Promise<void>;
+  /** WebGL draw calls of the last frame. */
+  drawCalls(): number;
 }
 
 /**
@@ -13,7 +15,7 @@ export interface Frozen {
 export function freeze(date: number): void {
   const page = window as unknown as Window & {
     __still: number;
-    __frame: (now: number) => void;
+    __frame?: (now: number) => void;
     __test: Frozen;
   };
   page.__still = 1;
@@ -58,7 +60,21 @@ export function freeze(date: number): void {
   window.clearTimeout = stop as typeof window.clearTimeout;
   window.clearInterval = stop as typeof window.clearInterval;
 
+  let calls = 0;
+  for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"] as const) {
+    const draw = WebGL2RenderingContext.prototype[name] as (...args: unknown[]) => void;
+    Object.defineProperty(WebGL2RenderingContext.prototype, name, {
+      value(this: WebGL2RenderingContext, ...args: unknown[]) {
+        calls++;
+        draw.apply(this, args);
+      },
+    });
+  }
+  // Sound runs on its own real clock; without it the speaker view uses the page clock.
+  for (const name of ["AudioContext", "webkitAudioContext"]) Reflect.deleteProperty(window, name);
+
   page.__test = {
+    drawCalls: () => calls,
     advance(count, step) {
       for (let i = 0; i < count; i++) {
         now += step;
@@ -72,7 +88,9 @@ export function freeze(date: number): void {
         const waiting = [...frames.values()];
         frames.clear();
         for (const run of waiting) run(now);
-        page.__frame(now);
+        calls = 0;
+        // The portfolio alone has no frame loop.
+        page.__frame?.(now);
       }
     },
     settle: () => new Promise((done) => realFrame(() => realFrame(() => realFrame(() => done())))),

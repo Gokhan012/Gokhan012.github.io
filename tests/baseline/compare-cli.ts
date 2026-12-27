@@ -1,4 +1,6 @@
 // npm run baseline:compare <expected folder> <actual folder>
+// Compares the images and, when both folders have it, draw-calls.txt.
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { compareFolders, defaultLimits } from "./compare.ts";
@@ -32,6 +34,19 @@ console.log(
     `largest single channel difference: ${Math.max(0, ...measured.map((d) => d.max))}/255`,
   ].join("\n"),
 );
+
+const calls = async (dir: string) =>
+  readFile(join(dir, "draw-calls.txt"), "utf8").then(
+    (text) => text.trim().split("\n"),
+    () => undefined,
+  );
+const [before, after] = await Promise.all([calls(expected), calls(actual)]);
+if (before && after) {
+  const changed = before.map((line, i) => [line, after[i] ?? "missing"] as const).filter(([a, b]) => a !== b);
+  for (const [a, b] of changed) console.log(`FAIL draw calls: ${a.trim()} -> ${b.trim()}`);
+  console.log(`draw calls: ${before.length - changed.length} of ${before.length} images equal`);
+  if (changed.length || before.length !== after.length) process.exitCode = 1;
+}
 if (failed > 0) {
   console.log(`diff images: ${diffDir}`);
   process.exitCode = 1;

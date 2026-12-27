@@ -5,23 +5,47 @@ export interface Rgba {
   a: number;
 }
 
-/** Parses CSS rgb()/rgba() strings produced by getComputedStyle. */
+function parseAlpha(rawAlpha: string | undefined): number {
+  if (rawAlpha === undefined) return 1;
+  const parsed = rawAlpha.endsWith("%") ? Number(rawAlpha.slice(0, -1)) / 100 : Number(rawAlpha);
+  return Number.isNaN(parsed) ? Number.NaN : Math.min(1, Math.max(0, parsed));
+}
+
+/**
+ * Parses CSS computed colour strings:
+ * - rgb()/rgba() in comma or space syntax
+ * - color(srgb r g b) and color(srgb r g b / a) returned by Chromium for color-mix()
+ */
 export function parseCssColor(raw: string): Rgba | null {
-  const match =
+  const trimmed = raw.trim();
+
+  const rgbMatch =
     /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(
-      raw.trim(),
+      trimmed,
     );
-  if (!match) return null;
-  const r = Number(match[1]);
-  const g = Number(match[2]);
-  const b = Number(match[3]);
-  const rawAlpha = match[4];
-  let a = 1;
-  if (rawAlpha !== undefined) {
-    a = rawAlpha.endsWith("%") ? Number(rawAlpha.slice(0, -1)) / 100 : Number(rawAlpha);
+  if (rgbMatch) {
+    const r = Number(rgbMatch[1]);
+    const g = Number(rgbMatch[2]);
+    const b = Number(rgbMatch[3]);
+    const a = parseAlpha(rgbMatch[4]);
+    if ([r, g, b, a].some((n) => Number.isNaN(n))) return null;
+    return { r, g, b, a };
   }
-  if ([r, g, b, a].some((n) => Number.isNaN(n))) return null;
-  return { r, g, b, a: Math.min(1, Math.max(0, a)) };
+
+  const srgbMatch =
+    /^color\(\s*srgb\s+([+-]?[\d.]+)\s+([+-]?[\d.]+)\s+([+-]?[\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(
+      trimmed,
+    );
+  if (srgbMatch) {
+    const r = Math.min(1, Math.max(0, Number(srgbMatch[1]))) * 255;
+    const g = Math.min(1, Math.max(0, Number(srgbMatch[2]))) * 255;
+    const b = Math.min(1, Math.max(0, Number(srgbMatch[3]))) * 255;
+    const a = parseAlpha(srgbMatch[4]);
+    if ([r, g, b, a].some((n) => Number.isNaN(n))) return null;
+    return { r, g, b, a };
+  }
+
+  return null;
 }
 
 /** Alpha-composites foreground `fg` over opaque or semi-transparent `bg`. */

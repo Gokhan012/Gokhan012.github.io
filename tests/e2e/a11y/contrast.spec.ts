@@ -12,6 +12,7 @@ interface TextSample {
   text: string;
   selector: string;
   color: string;
+  opacity: number;
   bgChain: string[];
   rootBg: string;
   fontSize: number;
@@ -19,8 +20,14 @@ interface TextSample {
 }
 
 /**
- * Collects visible text elements outside the first screen (#ust, which sits over the 3D WebGL canvas
- * whose pixels cannot be computed from CSS backgrounds alone).
+ * Collects visible text elements for WCAG AA contrast checking.
+ *
+ * Explicitly skipped:
+ * - Text lying on top of the 3D WebGL canvas (`#ust`, the stage overlay `:has(> #turn)`
+ *   holding `#hint`, `#play`, `#inis`, `.tag` labels and spoken/toast overlays, and `#acilis`),
+ *   because its real background is rendered in WebGL rather than CSS.
+ * - Visually hidden (`.sr-only`), hidden (`[hidden]`, `[aria-hidden='true']`), or closed `<dialog>` text.
+ * - Disabled controls (`:disabled`, `[aria-disabled='true']`), which are exempt under WCAG 2.1 SC 1.4.3.
  */
 async function collectTextSamples(page: Page, rootSelector = "body"): Promise<TextSample[]> {
   return page.evaluate((selector) => {
@@ -38,34 +45,40 @@ async function collectTextSamples(page: Page, rootSelector = "body"): Promise<Te
       if (!el || seenElements.has(el)) continue;
       seenElements.add(el);
 
-      // Skip elements inside the first screen (#ust) and fixed header over the 3D canvas,
-      // and skip visually hidden screen-reader-only text.
-      if (el.closest("#ust, .sr-only, [hidden], [aria-hidden='true']")) continue;
+      // Skip text lying on the 3D canvas (#ust, stage overlay :has(> #turn), #acilis),
+      // visually hidden text, and WCAG-exempt disabled controls.
+      if (
+        el.closest(
+          "#ust, :has(> #turn), #acilis, .sr-only, [hidden], [aria-hidden='true'], :disabled, [aria-disabled='true']",
+        )
+      ) {
+        continue;
+      }
+
       // Skip closed dialog contents.
       const dialog = el.closest("dialog");
       if (dialog && !dialog.hasAttribute("open")) continue;
 
       const style = getComputedStyle(el);
-      if (
-        style.display === "none" ||
-        style.visibility === "hidden" ||
-        Number(style.opacity) === 0
-      ) {
-        continue;
-      }
+      if (style.display === "none" || style.visibility === "hidden") continue;
 
       const rect = el.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) continue;
 
+      // Multiply opacity of the element and all its ancestors into the effective text opacity.
+      let effectiveOpacity = 1;
       const bgChain: string[] = [];
       let cur: Element | null = el;
       while (cur && cur !== document.documentElement) {
-        const bg = getComputedStyle(cur).backgroundColor;
+        const curStyle = getComputedStyle(cur);
+        effectiveOpacity *= parseFloat(curStyle.opacity || "1");
+        const bg = curStyle.backgroundColor;
         if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
           bgChain.push(bg);
         }
         cur = cur.parentElement;
       }
+      if (effectiveOpacity <= 0) continue;
 
       const tag = el.tagName.toLowerCase();
       const id = el.id ? `#${el.id}` : "";
@@ -78,6 +91,7 @@ async function collectTextSamples(page: Page, rootSelector = "body"): Promise<Te
         text: text.slice(0, 40),
         selector: `${tag}${id}${cls}`,
         color: style.color,
+        opacity: effectiveOpacity,
         bgChain,
         rootBg,
         fontSize: parseFloat(style.fontSize || "16"),
@@ -91,21 +105,37 @@ async function collectTextSamples(page: Page, rootSelector = "body"): Promise<Te
 function findContrastFailures(samples: TextSample[]): string[] {
   const failures: string[] = [];
   for (const sample of samples) {
-    const fg = parseCssColor(sample.color);
-    const root = parseCssColor(sample.rootBg) ?? { r: 13, g: 28, b: 25, a: 1 };
-    if (!fg) continue;
+    const parsedFg = parseCssColor(sample.color);
+    if (!parsedFg) {
+      failures.push(`${sample.selector} "${sample.text}" unreadable foreground colour: ${sample.color}`);
+      continue;
+    }
+    const root = parseCssColor(sample.rootBg);
+    if (!root) {
+      failures.push(`${sample.selector} "${sample.text}" unreadable root background colour: ${sample.rootBg}`);
+      continue;
+    }
 
     const layers: Rgba[] = [];
+    let unreadableBg = false;
     for (const rawBg of sample.bgChain) {
       const parsed = parseCssColor(rawBg);
-      if (parsed) layers.push(parsed);
+      if (!parsed) {
+        failures.push(`${sample.selector} "${sample.text}" unreadable background colour: ${rawBg}`);
+        unreadableBg = true;
+        break;
+      }
+      layers.push(parsed);
     }
+    if (unreadableBg) continue;
+
+    const fg: Rgba = { ...parsedFg, a: parsedFg.a * sample.opacity };
     const bg = compositeStack(layers, root);
     const ratio = contrastRatio(fg, bg);
     const min = requiredContrast(sample.fontSize, sample.fontWeight);
     if (ratio + 0.01 < min) {
       failures.push(
-        `${sample.selector} "${sample.text}" ratio=${ratio.toFixed(2)} < ${min} (fg=${sample.color}, bg=rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)}), size=${sample.fontSize}px, weight=${sample.fontWeight})`,
+        `${sample.selector} "${sample.text}" ratio=${ratio.toFixed(2)} < ${min} (fg=${sample.color}, opacity=${sample.opacity.toFixed(2)}, bg=rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)}), size=${sample.fontSize}px, weight=${sample.fontWeight})`,
       );
     }
   }
@@ -120,7 +150,7 @@ const projectCases = [
 ] as const;
 
 test.describe("WCAG AA colour contrast", () => {
-  test("home page sections meet WCAG AA contrast by day and night in both languages", async ({
+  test("home page sections and quick view meet WCAG AA contrast by day and night in both languages", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -171,15 +201,24 @@ test.describe("WCAG AA colour contrast", () => {
       expect(samples.length).toBeGreaterThan(20);
       const failures = findContrastFailures(samples);
       expect(failures, `Contrast failures on / (${lang}, ${night ? "night" : "day"})`).toEqual([]);
-    }
 
-    // Also audit the open Quick View dialog (#ozet).
-    await page.locator("#iletisim .ozetac").click();
-    await expect(page.locator("#ozet")).toHaveAttribute("open", "");
-    const dialogSamples = await collectTextSamples(page, "#ozet");
-    expect(dialogSamples.length).toBeGreaterThan(10);
-    expect(findContrastFailures(dialogSamples), "Contrast failures with #ozet open").toEqual([]);
-    await page.locator("#ozx").click();
+      // Audit the open Quick View dialog (#ozet) in every language and day/night combination.
+      await page.locator("#iletisim .ozetac").click();
+      await expect(page.locator("#ozet")).toHaveAttribute("open", "");
+      const dialogSamples = await collectTextSamples(page, "#ozet");
+      expect(dialogSamples.length).toBeGreaterThan(10);
+      expect(
+        findContrastFailures(dialogSamples),
+        `Contrast failures in #ozet (${lang}, ${night ? "night" : "day"})`,
+      ).toEqual([]);
+      await page.locator("#ozx").click();
+      await expect(page.locator("#ozet")).not.toHaveAttribute("open", "");
+      // Return to #projeler so header stays over section surfaces for the next mode.
+      await page.evaluate(() => {
+        const target = document.getElementById("projeler");
+        if (target) window.scrollTo(0, target.offsetTop);
+      });
+    }
   });
 
   test("project pages meet WCAG AA contrast by day and night in both languages", async ({

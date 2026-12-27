@@ -1,9 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { codeQuestions } from "../../../src/content/code-questions";
+import { slides } from "../../../src/content/laptop-slides";
+import { phoneApps, phoneTexts } from "../../../src/content/phone-apps";
+import { projects, skills } from "../../../src/content/projects";
 import { messages } from "../../../src/content/site";
 import { collectExclusiveStrings } from "../../unit/a11y/texts";
 
-const { trOnly, enOnly } = collectExclusiveStrings(messages.tr, messages.en);
+const { trOnly, enOnly } = collectExclusiveStrings(messages.tr, messages.en, [
+  projects,
+  skills,
+  phoneApps,
+  phoneTexts,
+  codeQuestions,
+  slides,
+]);
 
 interface StructureAudit {
   lang: string;
@@ -14,8 +25,9 @@ interface StructureAudit {
   unnamedControls: string[];
 }
 
-async function auditStructure(page: Page): Promise<StructureAudit> {
-  return page.evaluate(() => {
+async function auditStructure(page: Page, rootSelector = "body"): Promise<StructureAudit> {
+  return page.evaluate((selector) => {
+    const rootNode = document.querySelector(selector) ?? document.body;
     const isVisible = (el: Element): boolean => {
       if (el.closest("[hidden], [aria-hidden='true']")) return false;
       const dialog = el.closest("dialog");
@@ -72,7 +84,7 @@ async function auditStructure(page: Page): Promise<StructureAudit> {
 
     // Every aria-controls and label[for] must point to an existing id.
     const brokenRefs: string[] = [];
-    for (const el of document.querySelectorAll("[aria-controls]")) {
+    for (const el of rootNode.querySelectorAll("[aria-controls]")) {
       const ids = (el.getAttribute("aria-controls") ?? "").trim().split(/\s+/).filter(Boolean);
       for (const id of ids) {
         if (!document.getElementById(id)) {
@@ -80,15 +92,15 @@ async function auditStructure(page: Page): Promise<StructureAudit> {
         }
       }
     }
-    for (const label of document.querySelectorAll("label[for]")) {
+    for (const label of rootNode.querySelectorAll("label[for]")) {
       const target = label.getAttribute("for")?.trim();
       if (target && !document.getElementById(target)) {
         brokenRefs.push(`label[for="${target}"]`);
       }
     }
 
-    // Visible headings: one h1, no skipped levels.
-    const headings = [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")].filter(isVisible);
+    // Visible headings: one h1 (on full document), no skipped levels.
+    const headings = [...rootNode.querySelectorAll("h1, h2, h3, h4, h5, h6")].filter(isVisible);
     const h1Count = headings.filter((h) => h.tagName === "H1").length;
     const skippedHeadings: string[] = [];
     let prevLevel = 0;
@@ -104,7 +116,7 @@ async function auditStructure(page: Page): Promise<StructureAudit> {
 
     // Accessible names on visible buttons, links, inputs, textareas, selects, and canvases with a role.
     const unnamedControls: string[] = [];
-    const controls = document.querySelectorAll(
+    const controls = rootNode.querySelectorAll(
       "button, a[href], input, textarea, select, canvas[role]",
     );
     for (const el of controls) {
@@ -125,29 +137,45 @@ async function auditStructure(page: Page): Promise<StructureAudit> {
       brokenRefs,
       unnamedControls,
     };
-  });
+  }, rootSelector);
 }
 
-async function getVisiblePageText(page: Page): Promise<string> {
-  return page.evaluate(() => {
+/** Collects visible text nodes plus visible aria-label, alt and placeholder attributes. */
+async function getVisiblePageText(page: Page, rootSelector = "body"): Promise<string> {
+  return page.evaluate((selector) => {
+    const rootNode = document.querySelector(selector) ?? document.body;
+    const isVisibleEl = (el: Element): boolean => {
+      if (el.closest("[hidden], [aria-hidden='true']")) return false;
+      const dialog = el.closest("dialog");
+      if (dialog && !dialog.hasAttribute("open")) return false;
+      const style = getComputedStyle(el);
+      return (
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        Number(style.opacity) !== 0
+      );
+    };
+
     const chunks: string[] = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT);
     let node: Node | null;
     while ((node = walker.nextNode())) {
       const el = node.parentElement;
-      if (!el) continue;
-      if (el.closest("[hidden], [aria-hidden='true']")) continue;
-      const dialog = el.closest("dialog");
-      if (dialog && !dialog.hasAttribute("open")) continue;
-      const style = getComputedStyle(el);
-      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) {
-        continue;
-      }
+      if (!el || !isVisibleEl(el)) continue;
       const txt = (node.textContent ?? "").replace(/\s+/g, " ").trim();
       if (txt) chunks.push(txt);
     }
+
+    for (const el of rootNode.querySelectorAll("[aria-label], [alt], [placeholder]")) {
+      if (!isVisibleEl(el)) continue;
+      for (const attr of ["aria-label", "alt", "placeholder"] as const) {
+        const val = el.getAttribute(attr)?.replace(/\s+/g, " ").trim();
+        if (val) chunks.push(val);
+      }
+    }
+
     return chunks.join("\n");
-  });
+  }, rootSelector);
 }
 
 function findLeakedStrings(visibleText: string, forbidden: readonly string[]): string[] {
@@ -169,12 +197,23 @@ const projectAuditPages = [
 ];
 
 test.describe("names, structure and language purity", () => {
-  test("home page has valid headings, unique ids, accessible names and no mixed-language text", async ({
+  test("home page and quick view have valid headings, unique ids, accessible names and no mixed-language text", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#hak h2")).toBeVisible();
-    for (const id of ["#hak", "#projeler", "#p-kutu", "#yetenek", "#deneyim", "#iletisim"]) {
+    for (const id of [
+      "#hak",
+      "#p-crewup",
+      "#p-robot",
+      "#p-fiksera",
+      "#p-kutu",
+      "#p-turnike",
+      "#p-smart",
+      "#yetenek",
+      "#deneyim",
+      "#iletisim",
+    ]) {
       await page.locator(id).scrollIntoViewIfNeeded();
     }
     await expect(page.locator("#kutu")).toBeVisible();
@@ -194,6 +233,20 @@ test.describe("names, structure and language purity", () => {
       const visibleText = await getVisiblePageText(page);
       const leaks = findLeakedStrings(visibleText, lang === "en" ? trOnly : enOnly);
       expect(leaks, `Wrong-language strings visible on / (${lang})`).toEqual([]);
+
+      // Also audit open Quick View (#ozet) structure and language purity in both languages.
+      await page.locator("#iletisim .ozetac").click();
+      await expect(page.locator("#ozet")).toHaveAttribute("open", "");
+      const dialogAudit = await auditStructure(page, "#ozet");
+      expect(dialogAudit.skippedHeadings, `Skipped heading levels in #ozet (${lang})`).toEqual([]);
+      expect(dialogAudit.brokenRefs, `Broken aria-controls/for in #ozet (${lang})`).toEqual([]);
+      expect(dialogAudit.unnamedControls, `Unnamed controls in #ozet (${lang})`).toEqual([]);
+
+      const dialogText = await getVisiblePageText(page, "#ozet");
+      const dialogLeaks = findLeakedStrings(dialogText, lang === "en" ? trOnly : enOnly);
+      expect(dialogLeaks, `Wrong-language strings visible in #ozet (${lang})`).toEqual([]);
+      await page.locator("#ozx").click();
+      await expect(page.locator("#ozet")).not.toHaveAttribute("open", "");
     }
   });
 

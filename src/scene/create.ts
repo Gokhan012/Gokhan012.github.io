@@ -1,6 +1,8 @@
 import { loadAssets } from "./assets";
+import type { Localized } from "../content/types";
 import type { SceneApi, SceneOptions } from "./contract";
-import { legacy } from "./legacy";
+import { drawQuestion, questionDuration } from "./laptop/question";
+import { PhoneScreen } from "./phone/screen";
 import { Stage } from "./stage";
 
 /** Loads everything and builds the scene. Resolves to nothing when `signal` has stopped it meanwhile. */
@@ -12,24 +14,20 @@ export async function createScene(
   const assets = await loadAssets(innerWidth >= 960, onPart);
   if (signal.aborted) return undefined;
   const { events, reducedMotion } = options;
-  const old = legacy();
   let { language } = options;
-  old.LANG = language;
-  const phone = old.phoneOS({
-    logo: assets.appLogo,
-    calm: reducedMotion,
-    onChange: (app) => {
-      events.onPhoneApp(app?.id ?? null, app?.page ?? "home");
-      events.onCloseView("phone", app !== null);
-    },
+  const say = (text: Localized) => text[language];
+  const locale = () => (language === "en" ? "en-GB" : "tr-TR");
+  const phone = new PhoneScreen({ say, locale, crewUpLogo: assets.appLogo }, reducedMotion, (app, page) => {
+    events.onPhoneApp(app, page);
+    events.onCloseView("phone", app !== null);
   });
   const demo = {
     draw: (context: CanvasRenderingContext2D, question: number, time: number) => {
-      old.DENE.draw(context, question, time);
+      drawQuestion(context, question, time, say);
     },
-    duration: (question: number) => old.DENE.son(question),
+    duration: questionDuration,
   };
-  const stage = new Stage(options, assets, phone, demo, (text) => text[language]);
+  const stage = new Stage(options, assets, phone, demo, say);
   const { closeUp, world } = stage;
   return {
     render: (motion, now) => {
@@ -43,7 +41,7 @@ export async function createScene(
       stage.setNight(night);
     },
     setLanguage: (next) => {
-      old.LANG = language = next;
+      language = next;
       stage.relabel();
     },
     welcome: () => {
@@ -53,12 +51,12 @@ export async function createScene(
       closeUp.open(view);
     },
     closeCloseView: () => {
-      phone.home();
+      phone.showHome();
       closeUp.close();
     },
     openApp: (app) => {
-      if (app) phone.to("intro", app);
-      else phone.home();
+      if (app) phone.showApp(app);
+      else phone.showHome();
     },
     stepProject: (direction) => {
       stage.step(direction);

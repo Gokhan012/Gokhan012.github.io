@@ -1,5 +1,5 @@
 import type { FaceScreen, FetchItem, Motion } from "./contract";
-import { legacy, type LegacyFace } from "./legacy";
+import { legacyFace, type LegacyFace } from "./legacy";
 
 /** The animations shown one after the other while the face is close: name, engine command, seconds. */
 const SHOW = [
@@ -32,7 +32,7 @@ export class RobotFace implements FaceScreen {
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    this.engine = new (legacy().RobotYuzu)(canvas);
+    this.engine = new (legacyFace())(canvas);
     cancelAnimationFrame(this.engine.raf);
     this.engine.nitelik = 1.5;
     this.engine.olcu();

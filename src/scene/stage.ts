@@ -19,12 +19,12 @@ import { Floor } from "./floor";
 import { Labels } from "./labels";
 import { LaptopScreen, type QuestionDemo } from "./laptop/screen";
 import { SpeakerScreen } from "./laptop/speaker";
-import type { LegacyPhone } from "./legacy";
 import { Lights } from "./lights";
 import { PI } from "./math";
 import { buildBoard } from "./models/board";
 import { buildLaptop } from "./models/laptop";
 import { buildPhone } from "./models/phone";
+import type { PhoneScreen } from "./phone/screen";
 import { buildRobot } from "./models/robot";
 import { PASSES, Picture } from "./picture";
 import { listen } from "./pointer";
@@ -54,7 +54,7 @@ export class Stage {
   readonly table: Turntable;
   readonly picture: Picture;
   private readonly options: SceneOptions;
-  private readonly phone: LegacyPhone;
+  private readonly phone: PhoneScreen;
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly model = new Group();
@@ -85,7 +85,7 @@ export class Stage {
   /** Sideways way of the model when a stop is skipped. */
   private slide = 0;
 
-  constructor(options: SceneOptions, assets: SceneAssets, phone: LegacyPhone, demo: QuestionDemo, say: Say) {
+  constructor(options: SceneOptions, assets: SceneAssets, phone: PhoneScreen, demo: QuestionDemo, say: Say) {
     this.options = options;
     this.phone = phone;
     const { elements, events, reducedMotion, face } = options;
@@ -100,7 +100,7 @@ export class Stage {
     scene.add(this.room.mesh);
     this.floor = new Floor(scene, model, this.room.mesh);
 
-    this.laptop = new LaptopScreen(say, { crewUp: phone.crew, face: face.canvas }, demo, reducedMotion, {
+    this.laptop = new LaptopScreen(say, { crewUp: phone.crewUpSample, face: face.canvas }, demo, reducedMotion, {
       onProject: (slide, index) => {
         events.onProject({ title: slide.title, summary: slide.summary }, index, slides.length);
       },
@@ -121,9 +121,9 @@ export class Stage {
 
     this.table = new Turntable(reducedMotion);
     this.closeUp = new CloseUp(rig, this.table, reducedMotion, {
-      phoneOpen: () => phone.open(),
+      phoneOpen: () => phone.open,
       closePhone: () => {
-        phone.home();
+        phone.showHome();
       },
       onChange: (view, open) => {
         this.closeViewChanged(view, open);
@@ -241,7 +241,7 @@ export class Stage {
     const spot = aim.onScreen(event, this.world.glass);
     if (to === 1) {
       if (spot) phone.tap(spot.y * 640, (1 - spot.x) * 1430);
-      else if (phone.open()) phone.home();
+      else if (phone.open) phone.showHome();
     } else if (to === 2) {
       if (!spot) closeUp.close();
       else if (current === "face") this.options.events.onFaceTap();
@@ -270,9 +270,9 @@ export class Stage {
       if (to === 0 && aim.boardPart(event)) return "pointer";
       if (to === 3 && (aim.palmRest(event) || aim.onSpeaker(event))) return "pointer";
       const spot = to > 0 ? aim.onScreen(event, this.world.glass) : undefined;
-      if (spot && (to > 1 || phone.tap(spot.y * 640, (1 - spot.x) * 1430, true))) return "pointer";
+      if (spot && (to > 1 || phone.canTap(spot.y * 640, (1 - spot.x) * 1430))) return "pointer";
     }
-    return phone.open() ? "default" : "";
+    return phone.open ? "default" : "";
   }
 
   private resize() {

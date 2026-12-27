@@ -12,15 +12,15 @@ export function spawnParticle(
 ): void {
   if (calm || list.length > 60) return;
   list.push({
-    tur: kind,
+    kind: kind,
     x,
     y,
     vx: (random() - 0.5) * 14,
     vy: -16 - random() * 24,
     r: 3 + random() * 4,
-    d: random() * 3,
-    o: 1.1 + random() * 0.6,
-    g: 14,
+    rot: random() * 3,
+    life: 1.1 + random() * 0.6,
+    gravity: 14,
     ...extra,
   });
 }
@@ -45,11 +45,11 @@ export function burstParticles(
       y + (random() - 0.5) * 22,
       kind === "confetti"
         ? {
-            renk: CONFETTI_COLORS[i % 6],
+            color: CONFETTI_COLORS[i % 6],
             vy: -20 - random() * 45,
             vx: (random() - 0.5) * 50,
-            g: 62,
-            o: 2.2 + random(),
+            gravity: 62,
+            life: 2.2 + random(),
           }
         : {},
     );
@@ -60,10 +60,10 @@ export function stepParticles(list: Particle[], dt: number): Particle[] {
   for (const q of list) {
     q.x += q.vx * dt;
     q.y += q.vy * dt;
-    q.vy += (q.tur === "z" ? 0 : q.g) * dt;
-    q.vx *= q.tur === "confetti" ? 1 - dt * 1.2 : 1;
-    q.d += dt * 2;
-    q.o -= dt;
+    q.vy += (q.kind === "z" ? 0 : q.gravity) * dt;
+    q.vx *= q.kind === "confetti" ? 1 - dt * 1.2 : 1;
+    q.rot += dt * 2;
+    q.life -= dt;
   }
-  return list.filter((q) => q.o > 0);
+  return list.filter((q) => q.life > 0);
 }

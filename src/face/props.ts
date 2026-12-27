@@ -61,7 +61,7 @@ export function drawCounterEye(
   S: Overlay,
   ink: string,
 ): void {
-  if (S.yil) {
+  if (S.year) {
     c.fillStyle = ink;
     c.beginPath();
     c.ellipse(0, 0, 19, 23, 0, 0, TAU);
@@ -70,10 +70,10 @@ export function drawCounterEye(
     c.font = '800 27px "Baloo 2",sans-serif';
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(String(S.yil).slice(s < 0 ? 0 : 2, s < 0 ? 2 : 4), 0, 2.5);
+    c.fillText(String(S.year).slice(s < 0 ? 0 : 2, s < 0 ? 2 : 4), 0, 2.5);
     return;
   }
-  const n = S.sayi || 0;
+  const n = S.countdown || 0;
   const long = n > 99;
   const val = long ? (s < 0 ? Math.floor(n / 60) : n % 60) : s < 0 ? Math.floor(n / 10) : n % 10;
   const text = long && s > 0 ? String(val).padStart(2, "0") : String(val);
@@ -88,10 +88,10 @@ export function drawCounterEye(
   c.fillText(text, 0, 2.5);
 }
 
-function drawCat(c: CanvasRenderingContext2D, { x, y, dur, s }: CatSpec): void {
+function drawCat(c: CanvasRenderingContext2D, { x, y, stopped, s }: CatSpec): void {
   c.save();
   c.translate(x, y);
-  const a = dur ? 0 : Math.sin(s * 10);
+  const a = stopped ? 0 : Math.sin(s * 10);
   const k = "#3a3346";
   strokePath(c, k, 3.4, `M-15-7Q-24-10-22-${18 + Math.sin(s * 4) * 4}`);
   for (const [px, f] of [
@@ -106,33 +106,33 @@ function drawCat(c: CanvasRenderingContext2D, { x, y, dur, s }: CatSpec): void {
   c.beginPath();
   c.ellipse(0, -6, 16, 7.5, 0, 0, TAU);
   c.fill();
-  const hy = dur ? -17 - Math.sin(s * 3) : -14;
-  fillEllipse(c, k, 15, hy, 8, 7.4);
-  fillPath(c, k, `M8 ${hy - 3}L9 ${hy - 13}L15 ${hy - 6}zM15 ${hy - 6}L21 ${hy - 13}L22 ${hy - 3}z`);
-  if (dur && s > 3.3) {
-    strokePath(c, "#ffd033", 1.3, `M10 ${hy - 1}q2-2 4 0M17 ${hy - 1}q2-2 4 0`);
+  const headY = stopped ? -17 - Math.sin(s * 3) : -14;
+  fillEllipse(c, k, 15, headY, 8, 7.4);
+  fillPath(c, k, `M8 ${headY - 3}L9 ${headY - 13}L15 ${headY - 6}zM15 ${headY - 6}L21 ${headY - 13}L22 ${headY - 3}z`);
+  if (stopped && s > 3.3) {
+    strokePath(c, "#ffd033", 1.3, `M10 ${headY - 1}q2-2 4 0M17 ${headY - 1}q2-2 4 0`);
   } else {
-    fillEllipse(c, "#ffd033", 12.5, hy - 1, 1.7, 2);
-    fillEllipse(c, "#ffd033", 19, hy - 1, 1.7, 2);
-    fillEllipse(c, "#1d1926", 13, hy - 1, 0.7, 1.6);
-    fillEllipse(c, "#1d1926", 19.5, hy - 1, 0.7, 1.6);
+    fillEllipse(c, "#ffd033", 12.5, headY - 1, 1.7, 2);
+    fillEllipse(c, "#ffd033", 19, headY - 1, 1.7, 2);
+    fillEllipse(c, "#1d1926", 13, headY - 1, 0.7, 1.6);
+    fillEllipse(c, "#1d1926", 19.5, headY - 1, 0.7, 1.6);
   }
-  fillEllipse(c, "#ff9aa8", 15.8, hy + 2, 1.1, 0.8);
+  fillEllipse(c, "#ff9aa8", 15.8, headY + 2, 1.1, 0.8);
   c.restore();
 }
 
 export function drawEnvironment(
   c: CanvasRenderingContext2D,
-  ad: FaceState,
-  vakit: TimeOfDay,
+  state: FaceState,
+  dayPeriod: TimeOfDay,
   t: number,
   halfW: number,
   p: Pose,
   S: Overlay,
 ): void {
-  if (S.fisek !== undefined) {
+  if (S.fireworks !== undefined) {
     for (const [T, x, y, color] of FIREWORKS) {
-      const q = S.fisek - T;
+      const q = S.fireworks - T;
       if (q < -0.25 || q > 1.5) continue;
       if (q < 0) {
         strokePath(c, color, 1.6, `M${x} ${y + -q * 220}V${y + -q * 220 + 9}`);
@@ -157,9 +157,9 @@ export function drawEnvironment(
     return;
   }
 
-  if (ad === "waiting") {
-    if ((S.disko ?? 0) > 0.02) {
-      const q = S.disko ?? 0;
+  if (state === "waiting") {
+    if ((S.disco ?? 0) > 0.02) {
+      const q = S.disco ?? 0;
       const y = -50 + 12 * q;
       for (let i = 0; i < 9; i++) {
         const a = t * 0.7 + (i * TAU) / 9;
@@ -179,8 +179,8 @@ export function drawEnvironment(
         }
       }
     }
-    if (S.zemin) return;
-    if (vakit === "morning") {
+    if (S.ground) return;
+    if (dayPeriod === "morning") {
       const x = -halfW + 8;
       const y = -46;
       for (let i = 0; i < 9; i++) {
@@ -194,7 +194,7 @@ export function drawEnvironment(
       }
       fillEllipse(c, "rgba(255,208,51,.35)", x, y, 33);
       fillEllipse(c, "#ffd45c", x, y, 24);
-    } else if (vakit === "day") {
+    } else if (dayPeriod === "day") {
       const k = Math.sin(t * 0.06) * 4;
       c.fillStyle = "rgba(255,255,255,.3)";
       for (const [x, w] of [
@@ -208,7 +208,7 @@ export function drawEnvironment(
         c.lineTo(x - 34 + k, 50);
         c.fill();
       }
-    } else if (vakit === "evening") {
+    } else if (dayPeriod === "evening") {
       const g = c.createLinearGradient(0, 8, 0, 50);
       g.addColorStop(0, "rgba(240,110,60,0)");
       g.addColorStop(1, "rgba(240,110,60,.32)");
@@ -240,8 +240,8 @@ export function drawEnvironment(
     }
   }
 
-  if (ad === "searching" || ad === "found") {
-    const k = -p.bx * 7;
+  if (state === "searching" || state === "found") {
+    const k = -p.headX * 7;
     c.fillStyle = "rgba(29,25,38,.13)";
     c.beginPath();
     c.roundRect(-halfW - 8 + k, 20, 36, 34, 8);
@@ -264,14 +264,14 @@ export function drawEnvironment(
 }
 
 export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawContextState): void {
-  const { p, t, esya, S } = state;
+  const { pose, t, item, overlay } = state;
 
-  if (p.balon > 0.02) {
+  if (pose.puff > 0.02) {
     c.save();
     c.translate(72, -17);
-    c.scale(p.balon, p.balon);
+    c.scale(pose.puff, pose.puff);
     c.fillStyle = "#fff";
-    const q = S.balonEsya || 0;
+    const q = overlay.thoughtItemVis || 0;
     c.beginPath();
     for (const [x, y, r] of [
       [-9, 2, 12],
@@ -290,30 +290,30 @@ export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawCont
         fillEllipse(c, rgba(DARK_INK, 1 - q), -8 + i * 8, 1 - Math.max(0, Math.sin(t * 4 - i * 0.8)) * 4, 2.4);
       }
     }
-    if (q > 0) drawItem(c, S.balonAd || esya, 0, 0, 1.05 * q);
+    if (q > 0) drawItem(c, overlay.thoughtItem || item, 0, 0, 1.05 * q);
     c.restore();
   }
 
-  if ((S.yildizlar ?? 0) > 0) {
+  if ((overlay.stars ?? 0) > 0) {
     for (let i = 0; i < 5; i++) {
       const a = t * 3.4 + (i * TAU) / 5;
-      c.fillStyle = `rgba(255,208,51,${S.yildizlar})`;
-      drawStar(c, p.bx * 14 + Math.cos(a) * 50, -39 + Math.sin(a) * 6, 4.6 + Math.sin(a) * 1.4, t * 2 + i);
+      c.fillStyle = `rgba(255,208,51,${overlay.stars})`;
+      drawStar(c, pose.headX * 14 + Math.cos(a) * 50, -39 + Math.sin(a) * 6, 4.6 + Math.sin(a) * 1.4, t * 2 + i);
     }
   }
 
-  if (S.sahneEsya) {
-    const e = S.sahneEsya;
+  if (overlay.sceneItem) {
+    const e = overlay.sceneItem;
     const drawProp = () => {
       c.save();
       c.translate(e.x, e.y);
-      c.rotate(e.d);
-      drawItem(c, e.ad, 0, 0, e.o);
+      c.rotate(e.rot);
+      drawItem(c, e.item, 0, 0, e.scale);
       c.restore();
     };
-    if (e.tut) {
-      const [gen, alt] = GRIP_SIZE[e.ad];
-      const grip = { x: e.x, y: e.y, d: e.d, o: e.o, gen, alt };
+    if (e.grip) {
+      const [wide, bottom] = GRIP_SIZE[e.item];
+      const grip = { x: e.x, y: e.y, rot: e.rot, scale: e.scale, wide, bottom };
       drawGripHand(c, grip, false);
       drawProp();
       drawGripHand(c, grip, true);
@@ -322,10 +322,10 @@ export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawCont
     }
   }
 
-  if (S.toz) {
+  if (overlay.duster) {
     c.save();
-    c.translate(S.toz.x, S.toz.y);
-    c.rotate(S.toz.d);
+    c.translate(overlay.duster.x, overlay.duster.y);
+    c.rotate(overlay.duster.rot);
     strokePath(c, OUTLINE, 7, "M0 8V70");
     strokePath(c, "#a8683a", 4, "M0 8V70");
     const puffs: readonly (readonly [number, number, number])[] = [
@@ -341,24 +341,24 @@ export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawCont
     c.restore();
   }
 
-  if ((S.jong ?? 0) > 0.02) {
-    const jongItems: readonly DrawItemId[] = ["apple", "orange", "ball"];
-    const jongT = S.jongT ?? 0;
-    const jongScale = S.jong ?? 0;
-    jongItems.forEach((ad, i) => {
-      const u = (jongT / 1.5 + i / 3) % 1;
+  if ((overlay.juggle ?? 0) > 0.02) {
+    const juggleItems: readonly DrawItemId[] = ["apple", "orange", "ball"];
+    const juggleT = overlay.juggleT ?? 0;
+    const juggleScale = overlay.juggle ?? 0;
+    juggleItems.forEach((itemId, i) => {
+      const u = (juggleT / 1.5 + i / 3) % 1;
       const k = u < 0.5 ? u * 2 : u * 2 - 1;
       const x = (u < 0.5 ? -1 : 1) * (-42 + 84 * k);
       c.save();
       c.translate(x, 28 - 4 * 66 * k * (1 - k));
-      c.rotate(jongT * 5 + i);
-      drawItem(c, ad, 0, 0, 0.95 * jongScale);
+      c.rotate(juggleT * 5 + i);
+      drawItem(c, itemId, 0, 0, 0.95 * juggleScale);
       c.restore();
     });
   }
 
-  if (S.acikKitap && S.acikKitap.q > 0) {
-    const { q, cevir } = S.acikKitap;
+  if (overlay.openBook && overlay.openBook.q > 0) {
+    const { q, flip } = overlay.openBook;
     c.save();
     c.translate(0, lerp(95, 44, q));
     const d = "M0-13C-10-19-28-18-36-14V14C-28 10-10 9 0 15C10 9 28 10 36 14V-14C28-18 10-19 0-13z";
@@ -376,19 +376,19 @@ export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawCont
         );
       }
     }
-    if (cevir > 0) {
-      const x = 36 * Math.cos(cevir * Math.PI);
-      const e = `M0-13Q${x * 0.5} ${-20 - 10 * Math.sin(cevir * Math.PI)} ${x} ${-14 - 9 * Math.sin(cevir * Math.PI)}V${14 - 9 * Math.sin(cevir * Math.PI)}Q${x * 0.5} ${8 - 6 * Math.sin(cevir * Math.PI)} 0 15z`;
+    if (flip > 0) {
+      const x = 36 * Math.cos(flip * Math.PI);
+      const e = `M0-13Q${x * 0.5} ${-20 - 10 * Math.sin(flip * Math.PI)} ${x} ${-14 - 9 * Math.sin(flip * Math.PI)}V${14 - 9 * Math.sin(flip * Math.PI)}Q${x * 0.5} ${8 - 6 * Math.sin(flip * Math.PI)} 0 15z`;
       strokePath(c, OUTLINE, 1.6, e);
       fillPath(c, "#fffdf5", e);
     }
     c.restore();
   }
 
-  if (S.tane) {
+  if (overlay.snowflake) {
     c.save();
-    c.translate(S.tane.x, S.tane.y);
-    c.rotate(S.tane.d);
+    c.translate(overlay.snowflake.x, overlay.snowflake.y);
+    c.rotate(overlay.snowflake.rot);
     for (let i = 0; i < 3; i++) {
       c.rotate(Math.PI / 3);
       strokePath(c, "#8fc4e8", 4, "M0-8V8");
@@ -397,30 +397,30 @@ export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawCont
     c.restore();
   }
 
-  if ((S.damla ?? 0) > 0.02) {
-    const damla = S.damla ?? 0;
-    const damlaT = S.damlaT ?? 0;
+  if ((overlay.rain ?? 0) > 0.02) {
+    const rain = overlay.rain ?? 0;
+    const rainT = overlay.rainT ?? 0;
     for (let i = 0; i < 7; i++) {
-      const { x, y } = dropPosition(i, damlaT);
-      strokePath(c, `rgba(120,185,230,${0.3 * damla})`, 3.4, `M${x} ${Math.max(-54, y - 34)}Q${x + 1.6} ${y - 14} ${x} ${y}`);
-      fillEllipse(c, `rgba(95,165,220,${0.8 * damla})`, x, y, 3.6, 4.8);
-      fillEllipse(c, `rgba(255,255,255,${0.9 * damla})`, x - 1.1, y - 1.6, 1.1, 1.5);
+      const { x, y } = dropPosition(i, rainT);
+      strokePath(c, `rgba(120,185,230,${0.3 * rain})`, 3.4, `M${x} ${Math.max(-54, y - 34)}Q${x + 1.6} ${y - 14} ${x} ${y}`);
+      fillEllipse(c, `rgba(95,165,220,${0.8 * rain})`, x, y, 3.6, 4.8);
+      fillEllipse(c, `rgba(255,255,255,${0.9 * rain})`, x - 1.1, y - 1.6, 1.1, 1.5);
     }
   }
 
-  for (const K of [S.kelebek2, S.kelebek]) {
+  for (const K of [overlay.butterfly2, overlay.butterfly]) {
     if (!K) continue;
-    const { x, y, kon } = K;
-    const f = kon ? 0.55 + 0.45 * Math.sin(t * 3.4) : Math.abs(Math.sin(t * 15)) * 0.85 + 0.15;
+    const { x, y, landed } = K;
+    const f = landed ? 0.55 + 0.45 * Math.sin(t * 3.4) : Math.abs(Math.sin(t * 15)) * 0.85 + 0.15;
     c.save();
     c.translate(x, y);
-    c.rotate(kon ? 0 : 0.25 * Math.sin(t * 2));
+    c.rotate(landed ? 0 : 0.25 * Math.sin(t * 2));
     for (const s of [-1, 1]) {
       c.save();
       c.scale(s * f, 1);
       for (const [r, k] of [
         [OUTLINE, 1.6],
-        [K.renk || "#8a5bd6", 0],
+        [K.color || "#8a5bd6", 0],
       ] as const) {
         fillEllipse(c, r, 8, -5, 7.4 + k, 6.4 + k);
         fillEllipse(c, r, 6.4, 5, 5.2 + k, 4.6 + k);
@@ -434,21 +434,21 @@ export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawCont
     c.restore();
   }
 
-  if (S.kedi) {
-    for (let i = S.kedi.yavru || 0; i > 0; i--) {
+  if (overlay.cat) {
+    for (let i = overlay.cat.kitten || 0; i > 0; i--) {
       c.save();
-      c.translate(S.kedi.x - 16 - i * 17, S.kedi.y + 4);
+      c.translate(overlay.cat.x - 16 - i * 17, overlay.cat.y + 4);
       c.scale(0.5, 0.5);
-      drawCat(c, { ...S.kedi, x: 0, y: 0, s: S.kedi.s + i * 0.4 });
+      drawCat(c, { ...overlay.cat, x: 0, y: 0, s: overlay.cat.s + i * 0.4 });
       c.restore();
     }
-    drawCat(c, S.kedi);
+    drawCat(c, overlay.cat);
   }
 
-  for (const hand of S.eller || []) drawHand(c, hand);
+  for (const hand of overlay.hands || []) drawHand(c, hand);
 
-  if (S.mendil && S.mendil.q > 0.05) {
-    const { x, y, w } = S.mendil;
+  if (overlay.handkerchief && overlay.handkerchief.q > 0.05) {
+    const { x, y, w } = overlay.handkerchief;
     const a = Math.sin(w * 7.85);
     const b = Math.sin(w * 7.85 - 1);
     const d = `M${x - 2} ${y}Q${x + 10 + a * 6} ${y - 14} ${x + 22 + a * 9} ${y - 10 + b * 7}L${x + 26 + b * 8} ${y + 8 + b * 8}Q${x + 14 + a * 4} ${y + 3} ${x + 7} ${y + 14 + a * 4}z`;
@@ -457,19 +457,19 @@ export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawCont
     strokePath(c, "#fff", 1.4, `M${x + 9 + a * 3} ${y - 3}L${x + 20 + b * 6} ${y - 2 + b * 5}`);
   }
 
-  if ((S.kalpQ ?? 0) > 0.02) {
-    const b = (S.kalpQ ?? 0) * (1 + 0.09 * Math.sin(t * 7));
+  if ((overlay.heartVis ?? 0) > 0.02) {
+    const b = (overlay.heartVis ?? 0) * (1 + 0.09 * Math.sin(t * 7));
     c.fillStyle = "#e83052";
-    drawHeart(c, S.kalpX || 0, (S.kalpY || 0) + 1, 9.5 * b);
-    fillEllipse(c, "rgba(255,255,255,.7)", (S.kalpX || 0) - 4 * b, (S.kalpY || 0) - 4 * b, 1.8 * b, 1.4 * b);
+    drawHeart(c, overlay.heartX || 0, (overlay.heartY || 0) + 1, 9.5 * b);
+    fillEllipse(c, "rgba(255,255,255,.7)", (overlay.heartX || 0) - 4 * b, (overlay.heartY || 0) - 4 * b, 1.8 * b, 1.4 * b);
   }
 
-  if (S.sinek) {
-    const { kon } = S.sinek;
-    const f = kon ? 0.5 : Math.sin(t * 90) * 0.6;
+  if (overlay.fly) {
+    const { landed } = overlay.fly;
+    const f = landed ? 0.5 : Math.sin(t * 90) * 0.6;
     c.save();
-    c.translate(S.sinek.x, S.sinek.y);
-    c.scale(S.sinek.suslu ? 2 : 1.6, S.sinek.suslu ? 2 : 1.6);
+    c.translate(overlay.fly.x, overlay.fly.y);
+    c.scale(overlay.fly.fancy ? 2 : 1.6, overlay.fly.fancy ? 2 : 1.6);
     c.fillStyle = "#cfe6f5";
     for (const s of [-1, 1]) {
       c.beginPath();
@@ -479,7 +479,7 @@ export function drawForegroundProps(c: CanvasRenderingContext2D, state: DrawCont
     fillEllipse(c, "#1d1926", 0, 0, 2.2, 2.7);
     fillEllipse(c, "#e23b3b", -1, -1.9, 0.8);
     fillEllipse(c, "#e23b3b", 1, -1.9, 0.8);
-    if (S.sinek.suslu) {
+    if (overlay.fly.fancy) {
       fillPath(c, OUTLINE, "M-2.6-2.6L.4-9.4L3-2.6z");
       fillPath(c, "#ffd033", "M-1.7-3.1L.4-7.8L2.1-3.1z");
       fillEllipse(c, "#e23b3b", 0.4, -8.8, 1);

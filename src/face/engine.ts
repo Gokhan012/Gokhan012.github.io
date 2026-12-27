@@ -61,7 +61,7 @@ interface ActiveAct {
   id: InternalActId;
   def: ActDef;
   t: number;
-  sure: number;
+  duration: number;
 }
 
 export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {}): FaceEngine {
@@ -75,13 +75,13 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
   let item: DrawItemId = "can";
   const p: Pose = { ...NORMAL };
   const v: Pose = makeZeroPose();
-  let h0: Pose = { ...NORMAL };
+  let prevPose: Pose = { ...NORMAL };
   let overlay: Overlay = {};
   let halfWidth = 111;
 
   let ground: Rgb = hexToRgb(STATES.waiting.ground);
   let ink: Rgb = [...DARK_INK];
-  let vakit: TimeOfDay = timeOfDay(new Date().getHours());
+  let dayPeriod: TimeOfDay = timeOfDay(new Date().getHours());
   let clockCheckAt = -Infinity;
 
   let t = 0;
@@ -111,10 +111,10 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
   const lastVariant: Partial<Record<FaceState, number>> = {};
 
   let mood = 0;
-  const episodes: Record<"sinek" | "kelebek" | "kedi", number> = {
-    sinek: 0,
-    kelebek: 0,
-    kedi: 0,
+  const episodes: Record<"fly" | "butterfly" | "cat", number> = {
+    fly: 0,
+    butterfly: 0,
+    cat: 0,
   };
   let episode = 0;
   let daydreamOffset = 0;
@@ -122,7 +122,7 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
   let activeAct: ActiveAct | null = null;
   let activeEmotion: ActiveEmotion | null = null;
   let transition: Transition | null = null;
-  let activeCounterEye: "sayac" | undefined;
+  let activeCounterEye: "counter" | undefined;
   let zNext = 0;
   const shakeState = createShake();
 
@@ -130,7 +130,7 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
   const idlePicker: IdlePickerState = { recent: [], smallCount: 0 };
 
   const groundHex = (s: FaceState): string =>
-    s === "waiting" ? TIME_GROUND[vakit] : STATES[s].ground;
+    s === "waiting" ? TIME_GROUND[dayPeriod] : STATES[s].ground;
 
   const adjustMood = (delta: number): void => {
     mood = clamp(mood + delta, -1, 1);
@@ -152,19 +152,19 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
     const { next, level } = buildEmotion(activeEmotion, id, strength, opts);
     activeEmotion = next;
     if (level === 2 && !calm) {
-      if (id === "sevinc") burst("heart", 4, 0, -6, 130);
-      if (id === "kizgin") v.esne -= 1.6;
+      if (id === "joy") burst("heart", 4, 0, -6, 130);
+      if (id === "anger") v.stretch -= 1.6;
     }
   };
 
   const startAct = (id: InternalActId): void => {
     const def = ALL_ACTS[id];
-    episode = id === "sinek" || id === "kelebek" || id === "kedi" ? episodes[id] : 0;
-    if (activeEmotion && id !== "huysuz") activeEmotion.hold = 0;
-    activeAct = { id, def, t, sure: def.sure };
-    if (def.sure < 8) blinkState.nextBlink = Math.max(blinkState.nextBlink, t + Math.min(2.4, def.sure));
+    episode = id === "fly" || id === "butterfly" || id === "cat" ? episodes[id] : 0;
+    if (activeEmotion && id !== "grumpy") activeEmotion.hold = 0;
+    activeAct = { id, def, t, duration: def.duration };
+    if (def.duration < 8) blinkState.nextBlink = Math.max(blinkState.nextBlink, t + Math.min(2.4, def.duration));
     love = 0;
-    nextActAt = t + def.sure + (def.sure < 3.9 ? 2.5 + random() * 4 : 5 + random() * 6);
+    nextActAt = t + def.duration + (def.duration < 3.9 ? 2.5 + random() * 4 : 5 + random() * 6);
   };
 
   const wake = (): void => {
@@ -174,7 +174,7 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
 
   const show = (next: FaceState): void => {
     if (state === "found" && t - stateStart > 1 && next === "waiting") {
-      setEmotion("sevinc", 0.3, { hold: 0.8, decay: 3.5 });
+      setEmotion("joy", 0.3, { hold: 0.8, decay: 3.5 });
     } else if (next !== state && next !== "waiting") {
       activeEmotion = null;
     }
@@ -184,18 +184,18 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
         t,
         x: 0,
         y: 20,
-        prev: { zemin: [...ground], murekkep: [...ink], ad: state },
+        prev: { ground: [...ground], ink: [...ink], state },
       };
       ground = hexToRgb(groundHex(next));
       ink = [...(next === "sleeping" ? LIGHT_INK : DARK_INK)];
     }
 
     power = 1 + mood * 0.6;
-    let ce: number;
-    do ce = Math.floor(random() * 3);
-    while (ce === lastVariant[next]);
-    lastVariant[next] = ce;
-    variant = ce;
+    let pick: number;
+    do pick = Math.floor(random() * 3);
+    while (pick === lastVariant[next]);
+    lastVariant[next] = pick;
+    variant = pick;
 
     state = next;
     stateStart = t;
@@ -266,10 +266,10 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
     if (!(clockCheckAt > t)) {
       clockCheckAt = t + 1;
       const now = new Date();
-      vakit = timeOfDay(now.getHours());
-      if (isNewYearWindow(now) && activeAct?.id !== "yilbasi") {
+      dayPeriod = timeOfDay(now.getHours());
+      if (isNewYearWindow(now) && activeAct?.id !== "newYear") {
         show("waiting");
-        startAct("yilbasi");
+        startAct("newYear");
       }
     }
 
@@ -279,7 +279,7 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
     const s = t - stateStart;
     const stateCfg = STATES[state];
     let h: Pose = { ...stateCfg.pose };
-    const an = (q: number) => (at: number, fn: () => void) => {
+    const at = (q: number) => (at: number, fn: () => void) => {
       if (q - dt < at && q >= at) fn();
     };
     const S: Overlay = {};
@@ -294,11 +294,11 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
         wander = { x: (random() - 0.5) * g, y: (random() - 0.5) * 0.6 * g, next: t + 0.9 + random() * 2.4 };
       }
       if (state === "waiting") {
-        h.gx += wander.x * 1.1;
-        h.gy += wander.y * 1.1;
-        h.bx += wander.x * 1.1 * 0.35;
+        h.gazeX += wander.x * 1.1;
+        h.gazeY += wander.y * 1.1;
+        h.headX += wander.x * 1.1 * 0.35;
       }
-      runStateScene(stateHost, s, h, S, an(s));
+      runStateScene(stateHost, s, h, S, at(s));
       if (state === "waiting") applyWaitingMood(h, t, mood, new Date().getHours());
       mood *= 1 - dt / 600;
       if (state === "waiting" && !activeAct && !lookTarget && love <= 0 && t > nextActAt) {
@@ -314,16 +314,16 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
 
     if (activeAct) {
       const q = t - activeAct.t;
-      if (q >= activeAct.sure) {
+      if (q >= activeAct.duration) {
         const finished = activeAct.id;
         activeAct = null;
         const after = ACT_AFTER_EMOTION[finished];
         if (after) setEmotion(after[0], after[1], { hold: 0.4, decay: 2.4 });
-        if (finished === "sinek" || finished === "kelebek" || finished === "kedi") episodes[finished]++;
+        if (finished === "fly" || finished === "butterfly" || finished === "cat") episodes[finished]++;
       } else if (calm) {
-        activeAct.def.f(Math.min(1.3, activeAct.def.sure / 2), h, S, () => undefined, actHost);
+        activeAct.def.run(Math.min(1.3, activeAct.def.duration / 2), h, S, () => undefined, actHost);
       } else {
-        activeAct.def.f(q, h, S, an(q), actHost);
+        activeAct.def.run(q, h, S, at(q), actHost);
       }
     }
 
@@ -333,24 +333,24 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
     }
 
     if (lookTarget && (state === "waiting" || state === "searching")) {
-      h.gx = lookTarget.x;
-      h.gy = lookTarget.y;
-      h.bx = lookTarget.x * 0.35;
-      h.sasi = 0;
+      h.gazeX = lookTarget.x;
+      h.gazeY = lookTarget.y;
+      h.headX = lookTarget.x * 0.35;
+      h.crossEye = 0;
     }
 
-    if (S.kulaklik) {
-      h.boyut *= 0.92;
-      h.by += 0.3;
+    if (S.headphones) {
+      h.scale *= 0.92;
+      h.headY += 0.3;
     }
-    if (S.gozTur) activeCounterEye = S.gozTur;
-    h.gece = state === "sleeping" ? 0.25 : 0;
+    if (S.eyeMode) activeCounterEye = S.eyeMode;
+    h.night = state === "sleeping" ? 0.25 : 0;
 
     if (!calm && s < 0.1 && state !== "waiting") {
-      const g = h.gece;
-      h = { ...h0, esne: 0.86, gece: g };
+      const g = h.night;
+      h = { ...prevPose, stretch: 0.86, night: g };
     } else {
-      h0 = { ...h };
+      prevPose = { ...h };
     }
 
     stepPoseSprings(p, v, h, calm, dt);
@@ -360,10 +360,10 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
     }
 
     overlay = S;
-    ox = p.bx * 14;
-    oy = p.by * 8;
+    ox = p.headX * 14;
+    oy = p.headY * 8;
 
-    stepColors(ground, ink, S.zemin || groundHex(state), state === "sleeping", calm, dt);
+    stepColors(ground, ink, S.ground || groundHex(state), state === "sleeping", calm, dt);
     stepBlink(blinkState, p, state, activeAct?.id ?? null, t, calm, random);
     particles = stepParticles(particles, dt);
   };
@@ -374,20 +374,20 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
       canvas.width,
       canvas.height,
       {
-        p,
-        zemin: ground,
-        murekkep: ink,
+        pose: p,
+        ground,
+        ink,
         t,
-        kirp: blinkState.blink,
-        parca: particles,
-        esya: item,
-        S: overlay,
-        gozTur: activeCounterEye,
-        ad: state,
-        sal: inertia.sal,
-        zip: inertia.zip,
-        vakit,
-        sarsinti: shakeState.offset,
+        blink: blinkState.blink,
+        particles,
+        item,
+        overlay,
+        eyeMode: activeCounterEye,
+        state,
+        sway: inertia.sway,
+        bounce: inertia.bounce,
+        dayPeriod,
+        shakeOffset: shakeState.offset,
       },
       transition,
       t,
@@ -433,10 +433,10 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
       wake();
       if (state === "sleeping") {
         show("waiting");
-        startAct("esne");
+        startAct("yawn");
         return;
       }
-      if (activeAct && activeAct.id !== "huysuz") activeAct = null;
+      if (activeAct && activeAct.id !== "grumpy") activeAct = null;
       if (Math.abs(y + 0.1) < 0.5 && Math.abs(Math.abs(x) - 0.3) < 0.18) {
         const eyeIdx = x < 0 ? 0 : 1;
         blinkState.blinkT[eyeIdx] = t + 0.02;
@@ -446,25 +446,25 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
         adjustMood(-0.05);
         if (pokes.length >= Math.min(mood < -0.4 ? 2 : 9, 4) && state === "waiting") {
           pokes = [];
-          startAct("huysuz");
+          startAct("grumpy");
         } else if (pokes.length > 1 && state === "waiting") {
-          setEmotion("kizgin", 0.25, { add: true });
+          setEmotion("anger", 0.25, { add: true });
         }
       }
     },
     stroke(distance: number) {
       wake();
       strokeAccum += distance;
-      if (strokeAccum > (activeAct?.id === "huysuz" ? 3.6 : 2.2)) {
+      if (strokeAccum > (activeAct?.id === "grumpy" ? 3.6 : 2.2)) {
         strokeAccum = 0;
         activeAct = null;
         adjustMood(0.14);
-        if (activeEmotion?.id === "kizgin" || activeEmotion?.id === "uzuntu") {
+        if (activeEmotion?.id === "anger" || activeEmotion?.id === "sadness") {
           activeEmotion.s -= 0.45;
           activeEmotion.hold = 0;
-          if (activeEmotion.s < 0.1) setEmotion("sevinc", 0.3);
+          if (activeEmotion.s < 0.1) setEmotion("joy", 0.3);
         } else {
-          setEmotion("sevinc", 0.36, { add: true });
+          setEmotion("joy", 0.36, { add: true });
         }
         burst("heart", (activeEmotion?.s ?? 0) > 0.6 ? 4 : 2, 0, -8, 120);
       }
@@ -483,7 +483,7 @@ export function createFace(canvas: HTMLCanvasElement, options: FaceOptions = {})
         hasLookTarget: lookTarget !== null,
         blinkT: blinkState.blinkT,
         nextBlink: blinkState.nextBlink,
-        hasActiveParticle: particles.some((q) => q.tur !== "z"),
+        hasActiveParticle: particles.some((q) => q.kind !== "z"),
         hasLayers: smoother.layers.size > 0,
       });
     },

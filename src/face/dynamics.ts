@@ -21,10 +21,10 @@ export interface ActiveEmotion {
 }
 
 export interface InertiaState {
-  sal: number;
-  salV: number;
-  zip: number;
-  zipV: number;
+  sway: number;
+  swayV: number;
+  bounce: number;
+  bounceV: number;
   prevX: number | undefined;
   prevY: number | undefined;
   prevVx: number;
@@ -42,7 +42,7 @@ export interface Transition {
   t: number;
   x: number;
   y: number;
-  prev: { zemin: Rgb; murekkep: Rgb; ad: FaceState };
+  prev: { ground: Rgb; ink: Rgb; state: FaceState };
 }
 
 export const makeZeroPose = (): Pose => {
@@ -52,10 +52,10 @@ export const makeZeroPose = (): Pose => {
 };
 
 export const createInertia = (): InertiaState => ({
-  sal: 0,
-  salV: 0,
-  zip: 0,
-  zipV: 0,
+  sway: 0,
+  swayV: 0,
+  bounce: 0,
+  bounceV: 0,
   prevX: undefined,
   prevY: undefined,
   prevVx: 0,
@@ -77,18 +77,18 @@ export function stepPoseSprings(p: Pose, v: Pose, h: Pose, calm: boolean, dt: nu
 }
 
 export function stepInertia(st: InertiaState, p: Pose, dt: number): void {
-  const X = p.bx * 14 + p.egim * -40;
-  const Y = p.by * 8 - p.esne * 30;
+  const X = p.headX * 14 + p.tilt * -40;
+  const Y = p.headY * 8 - p.stretch * 30;
   const vx = (X - (st.prevX ?? X)) / Math.max(dt, 0.004);
   const vy = (Y - (st.prevY ?? Y)) / Math.max(dt, 0.004);
   st.prevX = X;
   st.prevY = Y;
-  st.salV += -(vx - st.prevVx) * 0.028 - (st.sal * 95 + st.salV * 4.6) * dt;
-  st.zipV += -(vy - st.prevVy) * 0.02 - (st.zip * 150 + st.zipV * 7) * dt;
+  st.swayV += -(vx - st.prevVx) * 0.028 - (st.sway * 95 + st.swayV * 4.6) * dt;
+  st.bounceV += -(vy - st.prevVy) * 0.02 - (st.bounce * 150 + st.bounceV * 7) * dt;
   st.prevVx = vx;
   st.prevVy = vy;
-  st.sal = clamp(st.sal + st.salV * dt, -1.3, 1.3);
-  st.zip = clamp(st.zip + st.zipV * dt, -1.4, 1.4);
+  st.sway = clamp(st.sway + st.swayV * dt, -1.3, 1.3);
+  st.bounce = clamp(st.bounce + st.bounceV * dt, -1.4, 1.4);
 }
 
 export function stepColors(
@@ -121,13 +121,13 @@ export function stepBlink(
     b.blinkT = [t, t];
     b.nextBlink = t + (random() < 0.18 ? 0.32 : 2 + random() * 3.4) * (BLINK_PROFILE[state]?.[0] ?? 1);
   }
-  const openFactor = 1 - Math.max(p.mutlu, p.uyku);
+  const openFactor = 1 - Math.max(p.happy, p.sleep);
   for (const i of [0, 1] as const) {
-    const slow = actId === "sikil" ? 2.4 : (BLINK_PROFILE[state]?.[1] ?? 1);
+    const slow = actId === "bored" ? 2.4 : (BLINK_PROFILE[state]?.[1] ?? 1);
     const q = (t - b.blinkT[i]) / slow;
-    const uz = b.longBlinkEye === i ? 0.5 : 0;
-    const val = q < 0 ? 0 : q < 0.07 ? q / 0.07 : q < 0.09 + uz ? 1 : clamp(1 - (q - 0.09 - uz) / 0.13, 0, 1);
-    if (q > 1 && uz) b.longBlinkEye = null;
+    const holdExtra = b.longBlinkEye === i ? 0.5 : 0;
+    const val = q < 0 ? 0 : q < 0.07 ? q / 0.07 : q < 0.09 + holdExtra ? 1 : clamp(1 - (q - 0.09 - holdExtra) / 0.13, 0, 1);
+    if (q > 1 && holdExtra) b.longBlinkEye = null;
     b.blink[i] = val * 0.94 * clamp(openFactor, 0, 1);
   }
 }
@@ -171,23 +171,23 @@ export function isNewYearWindow(now: Date): boolean {
 }
 
 export function applyWaitingMood(h: Pose, t: number, mood: number, hour: number): void {
-  h.bx += Math.sin(t * 0.37) * 0.1 + Math.sin(t * 0.23 + 2) * 0.09;
-  h.egim += Math.sin(t * 0.29 + 1) * 0.022;
-  h.by += Math.sin(t * 0.41) * 0.05;
-  h.agizK += mood * 2.6;
+  h.headX += Math.sin(t * 0.37) * 0.1 + Math.sin(t * 0.23 + 2) * 0.09;
+  h.tilt += Math.sin(t * 0.29 + 1) * 0.022;
+  h.headY += Math.sin(t * 0.41) * 0.05;
+  h.mouthCurve += mood * 2.6;
   if (mood > 0.35) {
-    h.yanak += 0.35;
-    h.parilti += 0.15;
-    h.by += -0.15 * Math.abs(Math.sin(t * 2.4));
+    h.cheek += 0.35;
+    h.shine += 0.15;
+    h.headY += -0.15 * Math.abs(Math.sin(t * 2.4));
   }
   if (mood < -0.35) {
-    h.aci = 0.1;
-    h.kapak += 0.1;
-    h.kasY -= 2;
-    h.kasA = 0.12;
+    h.eyeAngle = 0.1;
+    h.lid += 0.1;
+    h.browY -= 2;
+    h.browAngle = 0.12;
   }
-  if (hour < 9) h.kapak += 0.14;
-  else if (hour >= 21) h.kapak += 0.08;
+  if (hour < 9) h.lid += 0.14;
+  else if (hour >= 21) h.lid += 0.08;
 }
 
 export function stepEmotion(
@@ -205,11 +205,11 @@ export function stepEmotion(
     D.g = Math.min(1, D.g + dt * 5);
     applyEmotion(h, D.id, D.s * D.g);
     if (!calm && D.s > 0.7) {
-      if (D.id === "sevinc") {
-        h.by -= Math.abs(Math.sin(t * 7.5)) * 0.5 * (D.s - 0.4);
-        h.egim += Math.sin(t * 7.5) * 0.05;
-      } else if (D.id === "kizgin") {
-        h.bx += Math.sin(t * 47) * 0.025;
+      if (D.id === "joy") {
+        h.headY -= Math.abs(Math.sin(t * 7.5)) * 0.5 * (D.s - 0.4);
+        h.tilt += Math.sin(t * 7.5) * 0.05;
+      } else if (D.id === "anger") {
+        h.headX += Math.sin(t * 47) * 0.025;
       }
     }
   }
@@ -277,17 +277,17 @@ export function buildEmotion(
 
 export function applyLovePose(h: Pose, t: number, calm: boolean): void {
   Object.assign(h, {
-    mutlu: 1,
-    kapak: 0,
-    kapakR: 0,
-    aci: 0,
-    yanak: 1,
-    agizEn: 9,
-    agizK: 5,
-    agizA: 0,
-    kasA: 0,
-    kasY: 2,
-    ter: 0,
+    happy: 1,
+    lid: 0,
+    lidRight: 0,
+    eyeAngle: 0,
+    cheek: 1,
+    mouthWidth: 9,
+    mouthCurve: 5,
+    mouthOpen: 0,
+    browAngle: 0,
+    browY: 2,
+    sweat: 0,
   });
-  if (!calm) h.egim += Math.sin(t * 7) * 0.06;
+  if (!calm) h.tilt += Math.sin(t * 7) * 0.06;
 }

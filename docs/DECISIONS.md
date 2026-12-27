@@ -27,3 +27,7 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2026-12-28 | WebGL is probed before the engine and the models are downloaded | visitors without it save about 2 MB |
 | 2026-12-28 | The browser tests use the full Chromium instead of the headless shell | it draws with the graphics card, so the check takes 2.5 instead of 5 minutes |
 | 2026-12-28 | 2.1 is done by the conductor, 2.2 by Antigravity | 2.1 needs routes and shared content, which only the conductor may change |
+| 2026-12-28 | GitHub runs the browser tests on four machines, at one pixel density and with longer waits | they have no graphics card; the job ran into its limit of 15 minutes |
+| 2026-12-28 | Project pages are reached by a full page load; the project titles on the home page are the links and look as before | no 3D scene has to be taken down and built again on the phone, and the approved look stays |
+| 2026-12-28 | Project pages use only texts that already exist, the longer ones come from the apps on the phone of the first screen | no invented facts |
+| 2026-12-28 | CrewUp "Ödeşildi" is "All settled" in English | the only word without an English text |

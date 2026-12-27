@@ -20,7 +20,7 @@ const noErrors = (page: Page) => {
 };
 
 test.describe("first screen", () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
 
   test("every stop shows its own text and is marked in the header", async ({ page }) => {
     const errors = noErrors(page);
@@ -42,7 +42,7 @@ test.describe("first screen", () => {
     await expect(async () => {
       await page.locator("#app-crewup").click({ timeout: 1000 });
       await expect(page.locator("#appx")).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 60_000 });
+    }).toPass({ timeout: 120_000 });
     await expect(page.locator("#appsay")).toContainText("CrewUp");
     await expect(page.locator("#play")).toBeHidden();
     await page.keyboard.press("Escape");
@@ -57,7 +57,7 @@ test.describe("first screen", () => {
     await expect(async () => {
       await page.locator("#totry").click({ timeout: 1000 });
       await expect(page.locator("#ask")).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 60_000 });
+    }).toPass({ timeout: 120_000 });
     await expect(page.locator("#asay")).toHaveText(tr.shell.laptop.gathering);
     await expect(page.locator("#asay")).not.toHaveText(tr.shell.laptop.gathering, { timeout: 40_000 });
     await expect(page.locator("#asay")).not.toBeEmpty();

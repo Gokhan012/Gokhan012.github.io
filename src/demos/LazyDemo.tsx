@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { useSite } from "../shell/site";
 import demoStyles from "./demo.module.css";
 import styles from "./LazyDemo.module.css";
 
@@ -45,6 +46,7 @@ interface LazyDemoProps {
 export function LazyDemo({ demo, component: DemoComponent }: LazyDemoProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [shouldLoad, setShouldLoad] = useState(false);
+  const { text } = useSite();
 
   useEffect(() => {
     if (shouldLoad) return;
@@ -68,10 +70,22 @@ export function LazyDemo({ demo, component: DemoComponent }: LazyDemoProps) {
   }, [shouldLoad]);
 
   const placeholderClass = `${demoStyles.card} ${styles.placeholder} ${styles[demo] ?? ""}`;
-  const fallback = <div className={placeholderClass} aria-hidden="true" />;
+  // This prompt takes one or two lines depending on the system's text rendering, so it holds its own place.
+  const prompt = demo === "fiksera" && (
+    <p className={`${demoStyles.prompt} ${styles.unseen}`}>{text.portfolio.demos.fiksera.prompt}</p>
+  );
+  const fallback = (
+    <div className={placeholderClass} aria-hidden="true">
+      {prompt}
+    </div>
+  );
 
   if (!shouldLoad) {
-    return <div ref={hostRef} className={placeholderClass} aria-hidden="true" />;
+    return (
+      <div ref={hostRef} className={placeholderClass} aria-hidden="true">
+        {prompt}
+      </div>
+    );
   }
 
   return (

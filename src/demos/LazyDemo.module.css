@@ -13,8 +13,15 @@
   min-height: calc(285px + (100vw - 83px) * 9 / 20);
 }
 
-.fiksera {
-  min-height: 292px;
+/* Three rows and the gaps of the list; the prompt above it is there, unseen */
+.fiksera::after {
+  content: "";
+  display: block;
+  height: 220px;
+}
+
+.unseen {
+  visibility: hidden;
 }
 
 .kutu {
@@ -33,10 +40,6 @@
   min-height: calc(231px + (100vw - 83px) * 9 / 20);
 }
 
-:global(html[lang="en"]) .fiksera {
-  min-height: 317px;
-}
-
 @media (min-width: 960px) {
   .crewup {
     min-height: 514px;
@@ -46,11 +49,6 @@
   :global(html[lang="en"]) .robot.robot {
     margin-top: 0;
     min-height: calc(203px + min(600px, (min(90vw, 1240px) - 64px) * 6 / 11 - 40px) * 9 / 20);
-  }
-
-  .fiksera,
-  :global(html[lang="en"]) .fiksera {
-    min-height: 292px;
   }
 
   .kutu {

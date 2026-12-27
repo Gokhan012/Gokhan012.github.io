@@ -13,7 +13,9 @@ import { browserLock } from "../baseline/lock.ts";
 import { serve } from "../baseline/serve.ts";
 
 const DAY = "2026-01-15T10:24:00+03:00";
+// Every frame is played, but reading the pixels is slow; an earlier mistake stays visible in the later frames.
 const EVERY = 7;
+const EVERY_WHEN_LONG = 40;
 
 interface Scene {
   name: string;
@@ -62,11 +64,11 @@ const scenes: Scene[] = [
     ],
   })),
   // Left alone it plays by itself, gets bored and falls asleep
-  ...[3, 4, 5, 6, 7, 8].map((seed) => ({ name: `alone-${seed}`, seed, steps: [{ frames: 10800 }] })),
-  { name: "alone-evening", seed: 9, date: "2026-07-15T22:10:00+03:00", steps: [{ frames: 6000 }] },
-  { name: "alone-night", seed: 10, date: "2026-07-15T03:10:00+03:00", steps: [{ frames: 6000 }] },
-  { name: "alone-summer", seed: 11, date: "2026-07-15T14:10:00+03:00", steps: [{ frames: 6000 }] },
-  { name: "new-year", seed: 12, date: "2026-12-31T23:59:48+03:00", steps: [{ frames: 1500 }] },
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 23, 26, 35].map((seed) => ({ name: `alone-${seed}`, seed, steps: [{ frames: 10800 }] })),
+  { name: "alone-evening", seed: 11, date: "2026-07-15T22:10:00+03:00", steps: [{ frames: 10800 }] },
+  { name: "alone-night", seed: 12, date: "2026-07-15T03:10:00+03:00", steps: [{ frames: 6000 }] },
+  { name: "alone-summer", seed: 14, date: "2026-07-15T14:10:00+03:00", steps: [{ frames: 6000 }] },
+  { name: "new-year", seed: 13, date: "2026-12-31T23:59:48+03:00", steps: [{ frames: 1500 }] },
   {
     name: "look",
     steps: [
@@ -174,7 +176,7 @@ async function play(browser: Browser, url: string, scene: Scene): Promise<FaceRe
           seed,
           every,
         ),
-      [scene.steps, scene.seed ?? 1, EVERY] as const,
+      [scene.steps, scene.seed ?? 1, length(scene) > 3000 ? EVERY_WHEN_LONG : EVERY] as const,
     );
   } finally {
     await context.close();

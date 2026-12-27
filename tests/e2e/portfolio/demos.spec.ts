@@ -38,8 +38,7 @@ test.describe("portfolio demos", () => {
     await expect(transfers).toHaveCount(1);
     await expect(transfers.first()).toHaveAttribute("aria-label", "Mert, Gökhan: 480 TL");
 
-    // Change Kamp yeri (row 2) payer from Gökhan to Ece -> Mert owes Ece 120, Mert owes Gökhan 360? No:
-    // Market(480)->Ece, Benzin(360)->Gökhan, Kamp yeri(600)->Mert -> Ece: 0, Mert: +120, Gökhan: -120 -> Gökhan owes Mert 120 TL
+    // Now Ece has paid 480, Gökhan 360 and Mert 600; the share is 480 each
     const row2Mert = page.locator("#masraf > div").nth(2).getByRole("button", { name: "Mert" });
     await row2Mert.click();
     await expect(transfers).toHaveCount(1);

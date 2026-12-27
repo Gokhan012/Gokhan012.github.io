@@ -1,0 +1,65 @@
+.prompt {
+  font-size: 16px;
+  opacity: 0.9;
+  margin-top: 6px;
+}
+
+.grid {
+  display: grid;
+  gap: 26px;
+  margin-top: 20px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-content: start;
+}
+
+.tools button {
+  color: var(--page-ink);
+  border-color: var(--page-ink);
+}
+
+.tools button[aria-pressed="true"] {
+  background: var(--page-button);
+  color: var(--page-button-ink);
+}
+
+.links {
+  display: grid;
+}
+
+.links a {
+  font: 600 clamp(28px, 7.4vw, 40px) / 1.1 var(--font-head);
+  padding: 9px 0;
+  text-decoration: none;
+  transition: opacity 0.25s;
+  overflow-wrap: anywhere;
+}
+
+.links a:hover {
+  text-decoration: underline;
+}
+
+.dimmed {
+  opacity: 0.22;
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: 5fr 6fr;
+    gap: 64px;
+  }
+
+  .links {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 32px;
+    align-content: start;
+  }
+
+  .links a {
+    font-size: 34px;
+  }
+}

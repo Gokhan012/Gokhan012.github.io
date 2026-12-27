@@ -77,8 +77,9 @@ export function listen(pad: HTMLElement, table: Turntable, hooks: Hooks): () => 
     if (!drag) return;
     const { far, startTime, time } = drag;
     drag = undefined;
-    table.release(event.timeStamp - time > 90);
+    // The tap comes first: while the model is held, a change on a screen draws the whole picture again.
     if (event.type === "pointerup" && !far && event.timeStamp - startTime < 450) hooks.onTap(event);
+    table.release(event.timeStamp - time > 90);
   };
   pad.addEventListener("pointerup", release, { signal });
   pad.addEventListener("pointercancel", release, { signal });

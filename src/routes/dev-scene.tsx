@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SceneClock } from "../scene/clock";
 import type { SceneApi, SceneEvents } from "../scene/contract";
 import { RobotFace } from "../scene/face";
+import { FaceReactions } from "../scene/face-reactions";
 import { SceneCanvas } from "../scene/SceneCanvas";
 import { exposeScene, runFrames } from "../scene/test-hooks";
 import { toneOf } from "../scene/tone";
@@ -11,30 +12,21 @@ import { readSetting } from "../shell/storage";
 const nothing = () => undefined;
 
 function events(face: RobotFace): SceneEvents {
-  let driving = false;
-  let seen: string | undefined;
-  let working = false;
+  const reactions = new FaceReactions(face);
   return {
     onProject: nothing,
     onPhoneApp: nothing,
     onBoard: nothing,
     onQuestion: nothing,
     onCloseView(view, open) {
-      if (view === "drive") driving = open;
       if (view === "face" && open) face.play(0, performance.now());
-      else if (!open && view !== "laptop" && view !== "phone") face.calm();
+      reactions.onCloseView(view, open);
     },
     onFaceTap() {
       face.playNext(performance.now());
     },
     onDrive(event) {
-      if (event.type === "approaching") working = true;
-      if (event.type === "done" || event.type === "ready") working = false;
-      if (event.type !== "sees" || event.item === seen) return;
-      seen = event.item;
-      if (working || !driving) return;
-      if (event.item) face.found(event.item);
-      else face.calm();
+      reactions.onDrive(event);
     },
   };
 }

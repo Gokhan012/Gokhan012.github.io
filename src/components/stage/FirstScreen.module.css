@@ -53,6 +53,7 @@
 
 .play {
   position: absolute;
+  z-index: 1;
   top: calc(var(--s) * 100 - 72px);
   right: max(4vw, 14px);
   width: 48px;

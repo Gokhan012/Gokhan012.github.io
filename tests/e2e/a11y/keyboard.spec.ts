@@ -190,6 +190,8 @@ test.describe("keyboard navigation", () => {
       document.body.removeAttribute("tabindex");
     });
 
+    // Back at the top the pause button returns; without waiting for it the walk could start before that.
+    await expect(playBtn).toBeVisible();
     const expectedControls = await collectVisibleControls(page);
     expect(expectedControls.length).toBeGreaterThan(10);
 

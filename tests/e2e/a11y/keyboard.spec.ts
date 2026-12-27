@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { messages } from "../../../src/content/site";
+
 interface FocusedInfo {
+  domPath: string;
   tag: string;
   id: string;
   text: string;
@@ -15,11 +18,33 @@ interface FocusedInfo {
   inInactiveStop: boolean;
 }
 
+interface ExpectedControl {
+  domPath: string;
+  label: string;
+}
+
 async function inspectActiveElement(page: Page): Promise<FocusedInfo> {
   return page.evaluate(() => {
+    const domPathOf = (el: Element): string => {
+      const parts: string[] = [];
+      let cur: Element | null = el;
+      while (cur && cur !== document.body) {
+        if (cur.id) {
+          parts.unshift(`${cur.tagName.toLowerCase()}#${cur.id}`);
+          break;
+        }
+        const parent: Element | null = cur.parentElement;
+        const idx = parent ? [...parent.children].indexOf(cur) : 0;
+        parts.unshift(`${cur.tagName.toLowerCase()}:${idx}`);
+        cur = parent;
+      }
+      return parts.join(">");
+    };
+
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body || el === document.documentElement) {
       return {
+        domPath: "",
         tag: el?.tagName ?? "NONE",
         id: "",
         text: "",
@@ -61,6 +86,7 @@ async function inspectActiveElement(page: Page): Promise<FocusedInfo> {
       (projectArticle.hasAttribute("hidden") || getComputedStyle(projectArticle).display === "none");
 
     return {
+      domPath: domPathOf(el),
       tag: el.tagName,
       id: el.id || "",
       text: (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40),
@@ -77,59 +103,144 @@ async function inspectActiveElement(page: Page): Promise<FocusedInfo> {
   });
 }
 
+async function collectVisibleControls(page: Page): Promise<ExpectedControl[]> {
+  return page.evaluate(() => {
+    const domPathOf = (el: Element): string => {
+      const parts: string[] = [];
+      let cur: Element | null = el;
+      while (cur && cur !== document.body) {
+        if (cur.id) {
+          parts.unshift(`${cur.tagName.toLowerCase()}#${cur.id}`);
+          break;
+        }
+        const parent: Element | null = cur.parentElement;
+        const idx = parent ? [...parent.children].indexOf(cur) : 0;
+        parts.unshift(`${cur.tagName.toLowerCase()}:${idx}`);
+        cur = parent;
+      }
+      return parts.join(">");
+    };
+
+    const selector =
+      'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), summary, [tabindex="0"]';
+    const out: ExpectedControl[] = [];
+
+    for (const el of document.querySelectorAll(selector)) {
+      if (el.getAttribute("tabindex") === "-1") continue;
+      if (el.closest("[hidden], [aria-hidden='true'], [inert]")) continue;
+      const dialog = el.closest("dialog");
+      if (dialog && !dialog.hasAttribute("open")) continue;
+      // Controls inside a closed <details> (other than its own <summary>) are hidden.
+      const details = el.closest("details");
+      if (details && !details.open && el.tagName !== "SUMMARY") continue;
+
+      let invisible = false;
+      let cur: Element | null = el;
+      while (cur && cur !== document.documentElement) {
+        const st = getComputedStyle(cur);
+        if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) {
+          invisible = true;
+          break;
+        }
+        cur = cur.parentElement;
+      }
+      if (invisible) continue;
+
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+
+      const text = (el.getAttribute("aria-label") || el.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 40);
+      out.push({
+        domPath: domPathOf(el),
+        label: `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}> "${text}"`,
+      });
+    }
+    return out;
+  });
+}
+
 test.describe("keyboard navigation", () => {
-  test("Tab visits visible controls once in reading order with visible focus outlines and skips hidden controls", async ({
+  test("Tab visits every visible control once in reading order with visible focus outlines and skips hidden controls", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#hak h2")).toBeVisible();
+
+    // Stop autoplay on the first screen so the active stop does not change mid-walk.
+    const playBtn = page.locator("#play");
+    if (
+      (await playBtn.isVisible()) &&
+      (await playBtn.getAttribute("aria-label")) === messages.tr.shell.stage.stopAutoplay
+    ) {
+      await playBtn.click();
+      await expect(playBtn).toHaveAttribute("aria-label", messages.tr.shell.stage.startAutoplay);
+    }
 
     // Filter projects to "web" so hidden/filtered projects exist on the page to verify Tab skips them.
     const webFilter = page.locator('#suz button[data-f="web"]');
     await webFilter.click();
     await expect(page.locator("#p-kutu")).toBeHidden();
 
-    // Return focus to the top of the document.
+    // Reset sequential focus navigation starting point to the very top of the document
+    // (blur() alone leaves Chromium's Tab starting point at the clicked filter button).
     await page.evaluate(() => {
       window.scrollTo(0, 0);
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      document.body.setAttribute("tabindex", "-1");
+      document.body.focus();
+      document.body.removeAttribute("tabindex");
     });
 
+    const expectedControls = await collectVisibleControls(page);
+    expect(expectedControls.length).toBeGreaterThan(10);
+
     const visited: FocusedInfo[] = [];
-    const seenKeys = new Set<string>();
+    const seenPaths = new Set<string>();
     const duplicates: string[] = [];
     const missingOutline: string[] = [];
     const hiddenFocused: string[] = [];
-    const maxTabs = 140;
+    const maxTabs = expectedControls.length + 30;
+    let completedCycle = false;
 
     for (let i = 0; i < maxTabs; i++) {
       await page.keyboard.press("Tab");
       const info = await inspectActiveElement(page);
       if (info.tag === "BODY" || info.tag === "HTML" || info.tag === "NONE") {
-        if (visited.length > 0) break;
+        if (visited.length > 0) {
+          completedCycle = true;
+          break;
+        }
         continue;
       }
 
-      const key = `${info.tag}#${info.id}@${info.top},${info.left}:${info.text}`;
-      if (seenKeys.has(key)) {
-        duplicates.push(key);
+      if (seenPaths.has(info.domPath)) {
+        duplicates.push(`${info.domPath} "${info.text}"`);
         break;
       }
-      seenKeys.add(key);
+      seenPaths.add(info.domPath);
       visited.push(info);
 
       if (info.hidden || info.inFilteredProject || info.inInactiveStop) {
-        hiddenFocused.push(`${key} (${info.hiddenReason || (info.inFilteredProject ? "filtered" : "inactive-stop")})`);
+        hiddenFocused.push(
+          `${info.domPath} "${info.text}" (${info.hiddenReason || (info.inFilteredProject ? "filtered" : "inactive-stop")})`,
+        );
       }
       if (!info.hasVisibleOutline) {
-        missingOutline.push(`${key} (outline: ${info.outline})`);
+        missingOutline.push(`${info.domPath} "${info.text}" (outline: ${info.outline})`);
       }
     }
 
-    expect(visited.length).toBeGreaterThan(10);
+    expect(completedCycle, `Tab did not complete the page within ${maxTabs} presses`).toBe(true);
     expect(hiddenFocused, "Tab must never land on a hidden control").toEqual([]);
     expect(duplicates, "Tab must not visit the same control twice before leaving the document").toEqual([]);
     expect(missingOutline, "Every focused control must show a visible focus outline").toEqual([]);
+
+    const missed = expectedControls
+      .filter((ctrl) => !seenPaths.has(ctrl.domPath))
+      .map((ctrl) => `${ctrl.label} (${ctrl.domPath})`);
+    expect(missed, "Tab must reach every visible enabled control").toEqual([]);
 
     // Verify rough reading order for controls inside main flow (excluding fixed header).
     // Allow moving from bottom of left column to top of right column in multi-column grids.

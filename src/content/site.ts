@@ -1,8 +1,19 @@
-import { en } from "./i18n/en";
-import { tr, type Messages } from "./i18n/tr";
+import { portfolioEn } from "./i18n/portfolio.en";
+import { portfolioTr, type PortfolioMessages } from "./i18n/portfolio.tr";
+import { shellEn } from "./i18n/shell.en";
+import { shellTr, type ShellMessages } from "./i18n/shell.tr";
+import type { Language } from "./types";
 
-export type Language = "tr" | "en";
+// Shared by every track. Only the conductor changes this file.
+
+export interface Messages {
+  shell: ShellMessages;
+  portfolio: PortfolioMessages;
+}
 
 export const defaultLanguage: Language = "tr";
 
-export const messages: Record<Language, Messages> = { tr, en };
+export const messages: Record<Language, Messages> = {
+  tr: { shell: shellTr, portfolio: portfolioTr },
+  en: { shell: shellEn, portfolio: portfolioEn },
+};

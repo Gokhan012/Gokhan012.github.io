@@ -1,6 +1,37 @@
+/* Shared by every track. Only the conductor changes this file. */
 :root {
-  color-scheme: dark;
+  --font-text: Saira, system-ui, sans-serif;
+  --font-head: "Saira Condensed", "Arial Narrow", sans-serif;
+
+  /* First screen and header; the shell changes these with the stop. */
   --bg: #0d1c19;
   --ink: #fff;
-  --font-text: system-ui, sans-serif;
+  --pad: #f0c26a;
+
+  /* Sections below the first screen. */
+  --page: #e6eeea;
+  --page-ink: #10231f;
+  --page-line: rgba(16, 35, 31, 0.2);
+  --page-button: #10231f;
+  --page-button-ink: #fff;
+
+  /* Contact and quick view do not change at night. */
+  --contact: #0d1c19;
+  --contact-card: #17302a;
+  --paper: #e6eeea;
+  --paper-ink: #10231f;
+
+  --accent: #f0c26a;
+  --accent-ink: #211a08;
+
+  /* One small-viewport unit with a minimum, so browser bars do not resize the first screen. */
+  --s: max(1svh, 6.7px);
+}
+
+:root.night {
+  --page: #10181c;
+  --page-ink: #e9f0ee;
+  --page-line: rgba(233, 240, 238, 0.2);
+  --page-button: #e9f0ee;
+  --page-button-ink: #10231f;
 }

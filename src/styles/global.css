@@ -1,6 +1,70 @@
+@import "./fonts.css";
+@import "./tokens.css";
+
+:root {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  background: var(--bg);
+}
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font: 400 17px/1.6 var(--font-text);
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+  font-weight: 600;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+button {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  font: 600 16px Saira, sans-serif;
+  cursor: pointer;
+}
+:focus-visible {
+  border-radius: 4px;
+  outline: 3px solid var(--pad);
+  outline-offset: 3px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

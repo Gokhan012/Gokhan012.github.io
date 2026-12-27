@@ -11,9 +11,9 @@ test("home page loads and hydrates without errors", async ({ page }) => {
 
   await page.goto("/", { waitUntil: "networkidle" });
 
-  await expect(page).toHaveTitle(messages.tr.title);
+  await expect(page).toHaveTitle(messages.tr.shell.title);
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages.tr.title);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages.tr.shell.title);
   expect(errors).toEqual([]);
 });
 
@@ -22,6 +22,6 @@ test.describe("without JavaScript", () => {
 
   test("the prerendered text is readable", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText(messages.tr.intro)).toBeVisible();
+    await expect(page.getByText(messages.tr.shell.intro)).toBeVisible();
   });
 });

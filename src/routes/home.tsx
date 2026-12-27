@@ -1,19 +1,32 @@
 import type { Route } from "./+types/home";
+import { Portfolio } from "../components/portfolio/Portfolio";
+import { QuickView } from "../components/quick-view/QuickView";
 import { defaultLanguage, messages } from "../content/site";
+import { useSite } from "../shell/site";
+import { SiteProvider } from "../shell/SiteProvider";
 import styles from "./home.module.css";
 
-const text = messages[defaultLanguage];
-
 export const meta: Route.MetaFunction = () => [
-  { title: text.title },
-  { name: "description", content: text.description },
+  { title: messages[defaultLanguage].shell.title },
+  { name: "description", content: messages[defaultLanguage].shell.description },
 ];
+
+function FirstScreen() {
+  const { text } = useSite();
+  return (
+    <main className={styles.page}>
+      <h1>{text.shell.title}</h1>
+      <p>{text.shell.intro}</p>
+    </main>
+  );
+}
 
 export default function Home() {
   return (
-    <main className={styles.page}>
-      <h1>{text.title}</h1>
-      <p>{text.intro}</p>
-    </main>
+    <SiteProvider>
+      <FirstScreen />
+      <Portfolio />
+      <QuickView />
+    </SiteProvider>
   );
 }

@@ -1,3 +1,11 @@
-import { index, type RouteConfig } from "@react-router/dev/routes";
+import { index, route, type RouteConfig } from "@react-router/dev/routes";
 
-export default [index("routes/home.tsx")] satisfies RouteConfig;
+// The dev routes show one part of the page by itself. `npm run dev` has them, a normal build does not.
+const withDevRoutes = process.env.NODE_ENV === "development" || process.env.DEV_ROUTES === "1";
+
+export default [
+  index("routes/home.tsx"),
+  ...(withDevRoutes
+    ? [route("dev/scene", "routes/dev-scene.tsx"), route("dev/portfolio", "routes/dev-portfolio.tsx")]
+    : []),
+] satisfies RouteConfig;

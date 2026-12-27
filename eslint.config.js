@@ -2,7 +2,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["legacy/", "build/", ".react-router/", "playwright-report/", "test-results/"] },
+  { ignores: ["legacy/", "build/", "build-dev/", ".react-router/", "playwright-report/", "test-results/"] },
   ...tseslint.configs.strict,
   ...tseslint.configs.stylistic,
   {

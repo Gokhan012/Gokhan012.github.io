@@ -17,3 +17,13 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2026-12-28 | The face port is compared pixel by pixel with legacy, both with the same random numbers | the engine depends on nothing but random numbers and the clock, so no tolerance is needed |
 | 2026-12-28 | A fault of legacy is not ported: the face throws after 45 seconds without a visitor | it is an error, not a behaviour |
 | 2026-12-28 | Parts of the face engine the site never uses are left out | less code to load |
+| 2026-12-28 | A tap on the model is handled before the model is let go, as in legacy | otherwise one edge pixel of the old slide stays |
+| 2026-12-28 | Dragging, tapping and driving are part of the `scene` comparison, cursor shapes included | they were not covered by still images |
+| 2026-12-28 | Failures on GitHub are written as public notes with the `github` reporter | the logs need a login, the notes do not |
+| 2026-12-28 | The 404 page is a static file, as in legacy, plus one English line | it must work without any script |
+| 2026-12-28 | The canvas of the robot's face is in the page from the start, its engine loads with the scene | the robot in the 3D scene shows the same canvas |
+| 2026-12-28 | Pressing "Kilitle" in the box demo always changes the lock | in legacy the first press did nothing, because the board starts locked and the demo open |
+| 2026-12-28 | Parts outside the picture are no longer drawn; the comparison accepts fewer draw calls, never more | transitions went from 108 to 85 calls with the same picture; the budget is 90 |
+| 2026-12-28 | WebGL is probed before the engine and the models are downloaded | visitors without it save about 2 MB |
+| 2026-12-28 | The browser tests use the full Chromium instead of the headless shell | it draws with the graphics card, so the check takes 2.5 instead of 5 minutes |
+| 2026-12-28 | 2.1 is done by the conductor, 2.2 by Antigravity | 2.1 needs routes and shared content, which only the conductor may change |

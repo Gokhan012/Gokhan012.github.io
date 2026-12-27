@@ -1,16 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-const projectPages = [
-  "/projeler/kutu/",
-  "/en/projects/kutu/",
-  "/projeler/fiksera/",
-  "/en/projects/fiksera/",
-] as const;
+const projectPages = ["/projeler/kutu/", "/en/projects/kutu/", "/projeler/fiksera/", "/en/projects/fiksera/"] as const;
 
 test.describe("small screens, touch targets and resilient storage", () => {
-  test("no horizontal overflow at 320px and 390px on home and project pages in both languages", async ({
-    page,
-  }) => {
+  test("no horizontal overflow at 320px and 390px on home and project pages in both languages", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#hak h2")).toBeVisible();
@@ -26,9 +19,7 @@ test.describe("small screens, touch targets and resilient storage", () => {
           await page.locator("#lang").click();
           await expect(page.locator("html")).toHaveAttribute("lang", lang);
         }
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        );
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `Horizontal overflow on / at ${width}px (${lang})`).toBeLessThanOrEqual(0);
       }
     }
@@ -38,9 +29,7 @@ test.describe("small screens, touch targets and resilient storage", () => {
     for (const path of projectPages) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
-      );
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `Horizontal overflow on ${path} at 320px`).toBeLessThanOrEqual(0);
     }
   });

@@ -107,18 +107,14 @@ async function auditStructure(page: Page, rootSelector = "body"): Promise<Struct
     for (const h of headings) {
       const level = Number(h.tagName.slice(1));
       if (prevLevel > 0 && level > prevLevel + 1) {
-        skippedHeadings.push(
-          `h${prevLevel} -> h${level} ("${(h.textContent ?? "").trim().slice(0, 30)}")`,
-        );
+        skippedHeadings.push(`h${prevLevel} -> h${level} ("${(h.textContent ?? "").trim().slice(0, 30)}")`);
       }
       prevLevel = level;
     }
 
     // Accessible names on visible buttons, links, inputs, textareas, selects, and canvases with a role.
     const unnamedControls: string[] = [];
-    const controls = rootNode.querySelectorAll(
-      "button, a[href], input, textarea, select, canvas[role]",
-    );
+    const controls = rootNode.querySelectorAll("button, a[href], input, textarea, select, canvas[role]");
     for (const el of controls) {
       if (!isVisible(el)) continue;
       const name = accessibleName(el);
@@ -149,11 +145,7 @@ async function getVisiblePageText(page: Page, rootSelector = "body"): Promise<st
       const dialog = el.closest("dialog");
       if (dialog && !dialog.hasAttribute("open")) return false;
       const style = getComputedStyle(el);
-      return (
-        style.display !== "none" &&
-        style.visibility !== "hidden" &&
-        Number(style.opacity) !== 0
-      );
+      return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) !== 0;
     };
 
     const chunks: string[] = [];
@@ -250,9 +242,7 @@ test.describe("names, structure and language purity", () => {
     }
   });
 
-  test("project pages have valid structure, accessible names and no mixed-language text", async ({
-    page,
-  }) => {
+  test("project pages have valid structure, accessible names and no mixed-language text", async ({ page }) => {
     for (const { path, lang } of projectAuditPages) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

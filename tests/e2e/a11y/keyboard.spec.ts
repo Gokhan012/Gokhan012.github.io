@@ -149,10 +149,7 @@ async function collectVisibleControls(page: Page): Promise<ExpectedControl[]> {
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) continue;
 
-      const text = (el.getAttribute("aria-label") || el.textContent || "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 40);
+      const text = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
       out.push({
         domPath: domPathOf(el),
         label: `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}> "${text}"`,
@@ -257,9 +254,7 @@ test.describe("keyboard navigation", () => {
     expect(outOfOrder, "Tab order should follow visual reading order").toEqual([]);
   });
 
-  test("quick view dialog traps Tab and Shift+Tab inside and restores focus on close", async ({
-    page,
-  }) => {
+  test("quick view dialog traps Tab and Shift+Tab inside and restores focus on close", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#iletisim .ozetac")).toBeVisible();
 
@@ -271,7 +266,8 @@ test.describe("keyboard navigation", () => {
     await expect(dialog).toHaveAttribute("open", "");
 
     const dialogFocusableCount = await dialog.evaluate(
-      (el) => el.querySelectorAll("a[href], button:not([disabled]), input, textarea, [tabindex]:not([tabindex='-1'])").length,
+      (el) =>
+        el.querySelectorAll("a[href], button:not([disabled]), input, textarea, [tabindex]:not([tabindex='-1'])").length,
     );
     expect(dialogFocusableCount).toBeGreaterThan(1);
 

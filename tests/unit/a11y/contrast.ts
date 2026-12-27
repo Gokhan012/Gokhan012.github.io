@@ -19,10 +19,9 @@ function parseAlpha(rawAlpha: string | undefined): number {
 export function parseCssColor(raw: string): Rgba | null {
   const trimmed = raw.trim();
 
-  const rgbMatch =
-    /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(
-      trimmed,
-    );
+  const rgbMatch = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(
+    trimmed,
+  );
   if (rgbMatch) {
     const r = Number(rgbMatch[1]);
     const g = Number(rgbMatch[2]);
@@ -33,9 +32,7 @@ export function parseCssColor(raw: string): Rgba | null {
   }
 
   const srgbMatch =
-    /^color\(\s*srgb\s+([+-]?[\d.]+)\s+([+-]?[\d.]+)\s+([+-]?[\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(
-      trimmed,
-    );
+    /^color\(\s*srgb\s+([+-]?[\d.]+)\s+([+-]?[\d.]+)\s+([+-]?[\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(trimmed);
   if (srgbMatch) {
     const r = Math.min(1, Math.max(0, Number(srgbMatch[1]))) * 255;
     const g = Math.min(1, Math.max(0, Number(srgbMatch[2]))) * 255;
@@ -77,11 +74,7 @@ function linearizeChannel(channel255: number): number {
 
 /** WCAG 2.1 relative luminance (0 = black, 1 = white). */
 export function relativeLuminance(c: Pick<Rgba, "r" | "g" | "b">): number {
-  return (
-    0.2126 * linearizeChannel(c.r) +
-    0.7152 * linearizeChannel(c.g) +
-    0.0722 * linearizeChannel(c.b)
-  );
+  return 0.2126 * linearizeChannel(c.r) + 0.7152 * linearizeChannel(c.g) + 0.0722 * linearizeChannel(c.b);
 }
 
 /** WCAG 2.1 contrast ratio between foreground and background (1..21). */

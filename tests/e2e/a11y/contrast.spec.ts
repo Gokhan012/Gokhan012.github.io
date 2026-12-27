@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import {
-  compositeStack,
-  contrastRatio,
-  parseCssColor,
-  requiredContrast,
-  type Rgba,
-} from "../../unit/a11y/contrast";
+import { compositeStack, contrastRatio, parseCssColor, requiredContrast, type Rgba } from "../../unit/a11y/contrast";
 
 interface TextSample {
   text: string;
@@ -24,7 +18,7 @@ interface TextSample {
  *
  * Explicitly skipped:
  * - Text lying on top of the 3D WebGL canvas (`#ust`, the stage overlay `:has(> #turn)`
- *   holding `#hint`, `#play`, `#inis`, `.tag` labels and spoken/toast overlays, and `#acilis`),
+ *   holding `#hint`, `#play`, `.tag` labels and spoken/toast overlays, `#inis` and `#acilis`),
  *   because its real background is rendered in WebGL rather than CSS.
  * - Visually hidden (`.sr-only`), hidden (`[hidden]`, `[aria-hidden='true']`), or closed `<dialog>` text.
  * - Disabled controls (`:disabled`, `[aria-disabled='true']`), which are exempt under WCAG 2.1 SC 1.4.3.
@@ -49,7 +43,7 @@ async function collectTextSamples(page: Page, rootSelector = "body"): Promise<Te
       // visually hidden text, and WCAG-exempt disabled controls.
       if (
         el.closest(
-          "#ust, :has(> #turn), #acilis, .sr-only, [hidden], [aria-hidden='true'], :disabled, [aria-disabled='true']",
+          "#ust, :has(> #turn), #inis, #acilis, .sr-only, [hidden], [aria-hidden='true'], :disabled, [aria-disabled='true']",
         )
       ) {
         continue;
@@ -142,12 +136,7 @@ function findContrastFailures(samples: TextSample[]): string[] {
   return failures;
 }
 
-const projectCases = [
-  "/projeler/kutu/",
-  "/en/projects/kutu/",
-  "/projeler/fiksera/",
-  "/en/projects/fiksera/",
-] as const;
+const projectCases = ["/projeler/kutu/", "/en/projects/kutu/", "/projeler/fiksera/", "/en/projects/fiksera/"] as const;
 
 test.describe("WCAG AA colour contrast", () => {
   test("home page sections and quick view meet WCAG AA contrast by day and night in both languages", async ({
@@ -191,9 +180,7 @@ test.describe("WCAG AA colour contrast", () => {
       // Let any header background transition settle before reading computed colors.
       await page.evaluate(() =>
         Promise.all(
-          (document.querySelector("header")?.getAnimations() ?? []).map((anim) =>
-            anim.finished.catch(() => undefined),
-          ),
+          (document.querySelector("header")?.getAnimations() ?? []).map((anim) => anim.finished.catch(() => undefined)),
         ),
       );
 
@@ -221,9 +208,7 @@ test.describe("WCAG AA colour contrast", () => {
     }
   });
 
-  test("project pages meet WCAG AA contrast by day and night in both languages", async ({
-    page,
-  }) => {
+  test("project pages meet WCAG AA contrast by day and night in both languages", async ({ page }) => {
     for (const path of projectCases) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

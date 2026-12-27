@@ -1,6 +1,6 @@
 import type { PhoneAppId } from "../contract";
 import { contextOf, createCanvas, type Draw } from "../drawing";
-import { ease } from "../math";
+import { smooth } from "../math";
 import { drawIcon } from "./icons";
 import { drawAbout, drawCrewUpSample, drawHome, drawIntro, HEIGHT, looks, spots, timeNow, WIDTH } from "./pages";
 import type { PageSources } from "./pages";
@@ -160,7 +160,7 @@ export class PhoneScreen {
 
   private showChange(c: Draw, { share, back, spot }: Change) {
     const { before, current } = this;
-    const t = ease(share);
+    const t = smooth(share);
     if (!spot) {
       const side = back ? -1 : 1;
       const x = side * WIDTH * (1 - t);

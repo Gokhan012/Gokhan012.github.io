@@ -3,13 +3,14 @@ import { lazy } from "react";
 import { projects } from "../../content/projects";
 import type { ProjectId, ProjectTag } from "../../content/types";
 import { LazyDemo } from "../../demos/LazyDemo";
+import RobotFaceDemo from "../../demos/robot-face/RobotFaceDemo";
 import TanikodeDemo from "../../demos/tanikode/TanikodeDemo";
 import { useSite } from "../../shell/site";
+import { useStageState } from "../../shell/stage/use-stage";
 import portfolioStyles from "./Portfolio.module.css";
 import styles from "./ProjectsSection.module.css";
 
 const CrewUpDemo = lazy(() => import("../../demos/crewup/CrewUpDemo"));
-const RobotFaceSlot = lazy(() => import("../../demos/robot-face/RobotFaceSlot"));
 const FikseraDemo = lazy(() => import("../../demos/fiksera/FikseraDemo"));
 const KutuDemo = lazy(() => import("../../demos/kutu/KutuDemo"));
 const TurnikeDemo = lazy(() => import("../../demos/turnike/TurnikeDemo"));
@@ -41,6 +42,8 @@ interface ProjectsSectionProps {
 export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectionProps) {
   const { text, pick, tryOnLaptop, playSpeaker } = useSite();
   const copy = text.portfolio.projects;
+  // Without the 3D scene there is no laptop to show it on.
+  const hasScene = useStageState((state) => state.scene !== "failed");
 
   const renderMedia = (id: ProjectId) => {
     switch (id) {
@@ -49,7 +52,7 @@ export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectio
       case "crewup":
         return <LazyDemo demo="crewup" component={CrewUpDemo} />;
       case "robot":
-        return <LazyDemo demo="robot" component={RobotFaceSlot} />;
+        return <RobotFaceDemo />;
       case "fiksera":
         return <LazyDemo demo="fiksera" component={FikseraDemo} />;
       case "kutu":
@@ -107,7 +110,7 @@ export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectio
                 <h3>{pick(project.name)}</h3>
                 {project.inProgress && <span className={styles.badge}>{copy.inProgress}</span>}
                 <p>{pick(project.description)}</p>
-                {project.id === "tanikode" && (
+                {project.id === "tanikode" && hasScene && (
                   <button type="button" className={styles.action} id="ldene" onClick={tryOnLaptop}>
                     {copy.tryOnLaptop}
                   </button>
@@ -128,7 +131,7 @@ export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectio
                     {pick(project.link.label)}
                   </a>
                 )}
-                {project.id === "hoparlor" && (
+                {project.id === "hoparlor" && hasScene && (
                   <button type="button" className={styles.action} id="dinle" onClick={playSpeaker}>
                     {copy.playSpeaker}
                   </button>

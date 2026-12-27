@@ -4,9 +4,17 @@ import type { FaceScreen, SceneApi, SceneEvents } from "./contract";
 import type { Language } from "../content/types";
 import styles from "./SceneCanvas.module.css";
 
+interface Start {
+  face: FaceScreen;
+  events: SceneEvents;
+  language: Language;
+  night: boolean;
+  reducedMotion: boolean;
+}
+
 interface Props {
-  /** Read once, when the scene is built. */
-  start: { face: FaceScreen; events: SceneEvents; language: Language; night: boolean; reducedMotion: boolean };
+  /** Asked once, when the scene is built. */
+  start(): Promise<Start>;
   hint: string;
   padLabel: string;
   canvasClass?: string;
@@ -14,6 +22,8 @@ interface Props {
   onPart?(): void;
   onReady(scene: SceneApi): void;
   onFail(error: unknown): void;
+  /** The close view that is open; it changes how the pad looks. */
+  view?: string | undefined;
   /** Buttons and texts that lie on top of the model. */
   children?: ReactNode;
 }
@@ -22,7 +32,7 @@ const complete = <T extends object>(elements: T): elements is { [K in keyof T]: 
   !Object.values(elements).includes(null);
 
 /** Holds the elements of the 3D scene and loads its engine after the page is readable. */
-export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onReady, onFail, children }: Props) {
+export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onReady, onFail, view, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pad = useRef<HTMLDivElement>(null);
   const lines = useRef<SVGSVGElement>(null);
@@ -36,7 +46,7 @@ export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onRead
     const stop = new AbortController();
     let scene: SceneApi | undefined;
     const load = async () => {
-      const { createScene } = await import("./create");
+      const [{ createScene }, options] = await Promise.all([import("./create"), start()]);
       const elements = {
         canvas: canvas.current,
         pad: pad.current,
@@ -45,7 +55,7 @@ export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onRead
       };
       if (stop.signal.aborted || !first.current || !second.current || !complete(elements)) return;
       scene = await createScene(
-        { ...start, elements: { ...elements, labels: [first.current, second.current] } },
+        { ...options, elements: { ...elements, labels: [first.current, second.current] } },
         stop.signal,
         () => onPart?.(),
       );
@@ -63,7 +73,7 @@ export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onRead
   return (
     <>
       <canvas ref={canvas} id="gl" className={`${styles.canvas} ${canvasClass ?? ""}`} aria-hidden="true" />
-      <div className={styles.stage}>
+      <div className={styles.stage} data-view={view}>
         <div ref={pad} id="turn" className={styles.pad} tabIndex={0} role="group" aria-label={padLabel} />
         {children}
         <svg ref={lines} id="lines" className={styles.lines} aria-hidden="true" />

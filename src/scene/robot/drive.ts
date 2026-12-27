@@ -1,6 +1,6 @@
 import { Matrix4 } from "three";
 
-import type { DriveEvent, DriveKey, FetchItem } from "../contract";
+import type { DriveEvent, DriveKey, FetchItem, ItemState } from "../contract";
 import { clamp, ease, mix, PI, wrapAngle } from "../math";
 import type { MovingGroup } from "../parts";
 import { ARM_HOME, solveArm, type ArmPose } from "./arm";
@@ -97,7 +97,12 @@ export class RobotDrive {
     for (const key of Object.keys(this.keys) as DriveKey[]) this.keys[key] = false;
   }
 
-  itemsLeft(): FetchItem[] {
+  itemStates(): Record<FetchItem, ItemState> {
+    const { can, elma, bardak } = this.items;
+    return { can: can.state, elma: elma.state, bardak: bardak.state };
+  }
+
+  private itemsLeft(): FetchItem[] {
     return Object.values(this.items)
       .filter((item) => item.state === "floor")
       .map((item) => item.name);

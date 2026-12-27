@@ -70,7 +70,7 @@ export async function createScene(
     fetch: (item) => {
       stage.fetch(item);
     },
-    itemsLeft: () => world.drive.itemsLeft(),
+    items: () => world.drive.itemStates(),
     drive: (key, pressed) => {
       world.drive.press(key, pressed);
     },

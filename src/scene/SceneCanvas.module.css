@@ -26,6 +26,14 @@
 .pad:active {
   cursor: grabbing;
 }
+.stage[data-view="face"] .pad,
+.stage[data-view="laptop"] .pad {
+  cursor: pointer;
+}
+.stage[data-view="phone"] .pad {
+  height: calc(var(--s) * 100 - 56px);
+  cursor: default;
+}
 .lines {
   position: absolute;
   inset: 0;
@@ -77,6 +85,10 @@
 }
 .hint:global(.on) {
   opacity: 1;
+}
+/* A message about the board takes the place of the hint. */
+.stage:has([data-news="shown"]) .hint {
+  opacity: 0;
 }
 .hint svg {
   width: 44px;

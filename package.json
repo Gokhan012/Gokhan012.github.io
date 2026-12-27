@@ -13,8 +13,8 @@
     "typecheck": "react-router typegen && tsc",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:e2e",
+    "test:e2e": "node tests/with-browser-lock.ts npx playwright test",
+    "check": "node tests/check.ts",
     "baseline": "node tests/baseline/capture.ts",
     "baseline:compare": "node tests/baseline/compare-cli.ts"
   },

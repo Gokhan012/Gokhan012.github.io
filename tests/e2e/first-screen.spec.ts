@@ -55,6 +55,20 @@ test.describe("first screen", () => {
     await expect(page.locator("#play")).toBeVisible();
   });
 
+  test("the robot stops when its panel closes while a key is held", async ({ page }) => {
+    await openScene(page);
+    await page.locator("#duraklar a").nth(2).click();
+    await pressUntil(page, "#todrive", "#drive");
+    const forward = page.locator("#drive button").first();
+    await page.keyboard.down("ArrowUp");
+    await expect(forward).toHaveClass(/pressed/);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#drive")).toBeHidden();
+    await page.keyboard.up("ArrowUp");
+    await pressUntil(page, "#todrive", "#drive");
+    await expect(forward).not.toHaveClass(/pressed/);
+  });
+
   test("the laptop answers a sample question in both languages", async ({ page }) => {
     await openScene(page);
     await page.locator("#duraklar a").nth(3).click();

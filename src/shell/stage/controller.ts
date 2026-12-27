@@ -127,6 +127,13 @@ export class StageController {
       passive,
     );
     addEventListener(
+      "blur",
+      () => {
+        this.releaseKeys();
+      },
+      passive,
+    );
+    addEventListener(
       "resize",
       () => {
         this.measure();
@@ -326,6 +333,11 @@ export class StageController {
     if (this.state.keys[key] !== pressed) this.set({ keys: { ...this.state.keys, [key]: pressed } });
   }
 
+  /** Without the panel no key is held any more, even if its release was never heard. */
+  private releaseKeys() {
+    for (const key of Object.values(ARROWS)) if (key && this.state.keys[key]) this.press(key, false);
+  }
+
   /** The box demo and the board share one lock. The board starts locked and the demo open, so it is told which. */
   toggleBox() {
     const locked = !this.state.boxLocked;
@@ -406,6 +418,7 @@ export class StageController {
       if (view === "face" && open && this.face) {
         this.set({ wanted: null, animation: this.face.play(0, performance.now()) });
       }
+      if (view === "drive") this.releaseKeys();
       this.reactions?.onCloseView(view, open);
       if (open) this.set({ view });
       else if (this.state.view === view) this.set({ view: null });

@@ -1,0 +1,83 @@
+import { SceneCanvas } from "../../scene/SceneCanvas";
+import { useSite } from "../../shell/site";
+import { useStage, useStageState } from "../../shell/stage/use-stage";
+import { AnimationBar } from "./AnimationBar";
+import { DrivePanel } from "./DrivePanel";
+import styles from "./FirstScreen.module.css";
+import { Icon } from "./icons";
+import { Opening } from "./Opening";
+import { PlayButton } from "./PlayButton";
+import { AppText, BoardNews } from "./Spoken";
+import { StopTexts } from "./StopTexts";
+
+/** The 3D scene that fills the first window and scrolls away with the page. */
+export function FirstScreen() {
+  const { text } = useSite();
+  const stage = useStage();
+  const scene = useStageState((state) => state.scene);
+  const view = useStageState((state) => state.view);
+  const asking = useStageState((state) => state.question !== null);
+  const copy = text.shell.stage;
+
+  return (
+    <div
+      className={`${styles.root} ${scene === "failed" ? styles.failed : ""}`}
+      data-view={view ?? undefined}
+      data-asking={asking || undefined}
+    >
+      {scene !== "failed" && (
+        <>
+          <Opening />
+          <SceneCanvas
+            start={() => stage.sceneStart()}
+            hint={copy.dragHint}
+            padLabel={copy.model}
+            canvasClass={styles[scene]}
+            view={view ?? undefined}
+            onPart={() => {
+              stage.partArrived();
+            }}
+            onReady={(api) => {
+              stage.sceneReady(api);
+            }}
+            onFail={(error) => {
+              stage.sceneFailed(error);
+            }}
+          >
+            {view && (
+              <button
+                type="button"
+                id="appx"
+                className={styles.close}
+                aria-label={copy.closeView}
+                onClick={() => {
+                  stage.closeView();
+                }}
+              >
+                <Icon name="close" />
+              </button>
+            )}
+            <AnimationBar />
+            <AppText />
+            <DrivePanel />
+            <BoardNews />
+            <PlayButton />
+            <a
+              id="inis"
+              className={styles.down}
+              href="#hak"
+              onClick={(event) => {
+                event.preventDefault();
+                stage.scrollToSection("hak");
+              }}
+            >
+              <span>{copy.down}</span>
+              <Icon name="scroll" />
+            </a>
+          </SceneCanvas>
+        </>
+      )}
+      <StopTexts />
+    </div>
+  );
+}

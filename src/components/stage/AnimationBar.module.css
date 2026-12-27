@@ -1,0 +1,54 @@
+.bar {
+  position: absolute;
+  top: calc(var(--s) * 60 - 66px);
+  left: 50%;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: min(350px, 92vw);
+  opacity: 0;
+  visibility: hidden;
+  translate: -50% 0;
+  transition: opacity 0.35s;
+}
+.open {
+  opacity: 1;
+  visibility: visible;
+}
+.bar p {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  text-shadow:
+    0 0 12px var(--bg),
+    0 0 5px var(--bg);
+}
+.bar b {
+  display: block;
+  font: 600 27px/1.1 var(--font-head);
+}
+.bar button {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 9px;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+.bar svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (min-width: 960px) {
+  .bar {
+    top: auto;
+    bottom: 9vh;
+    left: 73.5%;
+  }
+}

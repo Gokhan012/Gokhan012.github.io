@@ -1,0 +1,174 @@
+/* The canvas appears in two steps: first the lights of the board, then the room. */
+.root {
+  color: var(--ink);
+}
+.loading,
+.dark {
+  opacity: 0;
+}
+.rising {
+  animation: rise 2.2s linear both;
+}
+.ready {
+  opacity: 1;
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  18% {
+    opacity: 0.26;
+  }
+  46% {
+    opacity: 0.26;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.close {
+  position: absolute;
+  top: 66px;
+  right: max(3vw, 10px);
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 8, 6, 0.55);
+  color: #fff;
+  pointer-events: auto;
+}
+.close svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.play {
+  position: absolute;
+  top: calc(var(--s) * 100 - 72px);
+  right: max(4vw, 14px);
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  pointer-events: auto;
+}
+.play[hidden] {
+  display: none;
+}
+.play svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play circle {
+  opacity: 0.28;
+}
+.play circle:last-of-type {
+  opacity: 1;
+  stroke: var(--pad);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+.play .triangle {
+  fill: currentColor;
+}
+
+.down {
+  position: absolute;
+  top: calc(var(--s) * 100 - 58px);
+  left: max(5vw, 18px);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.down svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.root:is([data-view="drive"], [data-view="phone"], [data-asking]) .down {
+  display: none;
+}
+
+.news {
+  position: absolute;
+  top: 51vh;
+  left: 50%;
+  width: max-content;
+  max-width: min(84vw, 360px);
+  margin: 0;
+  padding: 11px 18px;
+  border-radius: 14px;
+  background: rgba(10, 16, 20, 0.88);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.news[data-news] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.news b {
+  display: block;
+  font: 600 21px/1.15 var(--font-head);
+}
+@media (min-width: 960px) {
+  .news {
+    top: calc(var(--s) * 100 - 150px);
+    left: 73.5%;
+  }
+}
+
+/* Without the 3D scene only the introduction stays. */
+.failed main {
+  height: auto;
+}
+.failed main > section {
+  display: none;
+}
+.failed main > section:first-child {
+  position: static;
+  display: block;
+  opacity: 1;
+  visibility: visible;
+}
+.failed main > section > div {
+  position: static;
+  padding-top: 96px;
+  padding-bottom: 40px;
+}

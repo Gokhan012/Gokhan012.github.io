@@ -1,29 +1,36 @@
 import type { Route } from "./+types/home";
+import { Header } from "../components/header/Header";
 import { Portfolio } from "../components/portfolio/Portfolio";
 import { QuickView } from "../components/quick-view/QuickView";
+import { FirstScreen } from "../components/stage/FirstScreen";
 import { defaultLanguage, messages } from "../content/site";
-import { useSite } from "../shell/site";
 import { SiteProvider } from "../shell/SiteProvider";
-import styles from "./home.module.css";
 
-export const meta: Route.MetaFunction = () => [
-  { title: messages[defaultLanguage].shell.title },
-  { name: "description", content: messages[defaultLanguage].shell.description },
-];
+const ADDRESS = "https://gokhan012.github.io/";
 
-function FirstScreen() {
-  const { text } = useSite();
-  return (
-    <main className={styles.page}>
-      <h1>{text.shell.title}</h1>
-      <p>{text.shell.intro}</p>
-    </main>
-  );
-}
+export const meta: Route.MetaFunction = () => {
+  const { title, description } = messages[defaultLanguage].shell;
+  return [
+    { title },
+    { name: "description", content: description },
+    { name: "theme-color", content: "#0d1c19" },
+    { tagName: "link", rel: "canonical", href: ADDRESS },
+    { property: "og:type", content: "website" },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:url", content: ADDRESS },
+    { property: "og:image", content: `${ADDRESS}images/kapak.jpg` },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:locale", content: "tr_TR" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ];
+};
 
 export default function Home() {
   return (
     <SiteProvider>
+      <Header />
       <FirstScreen />
       <Portfolio />
       <QuickView />

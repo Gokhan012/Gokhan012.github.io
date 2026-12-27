@@ -10,6 +10,7 @@ import {
   type WebGLRenderer,
 } from "three";
 
+import { FrameTime } from "./frame-time";
 import { Aim } from "./aim";
 import type { SceneAssets } from "./assets";
 import { CloseUp } from "./close-up";
@@ -19,12 +20,12 @@ import { Floor } from "./floor";
 import { Labels } from "./labels";
 import { LaptopScreen, type QuestionDemo } from "./laptop/screen";
 import { SpeakerScreen } from "./laptop/speaker";
-import type { LegacyPhone } from "./legacy";
 import { Lights } from "./lights";
 import { PI } from "./math";
 import { buildBoard } from "./models/board";
 import { buildLaptop } from "./models/laptop";
 import { buildPhone } from "./models/phone";
+import type { PhoneScreen } from "./phone/screen";
 import { buildRobot } from "./models/robot";
 import { PASSES, Picture } from "./picture";
 import { listen } from "./pointer";
@@ -54,7 +55,7 @@ export class Stage {
   readonly table: Turntable;
   readonly picture: Picture;
   private readonly options: SceneOptions;
-  private readonly phone: LegacyPhone;
+  private readonly phone: PhoneScreen;
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly model = new Group();
@@ -78,14 +79,20 @@ export class Stage {
   private faceSeen = false;
   private placed = { from: -1, to: -1, progress: -1, mug: 0 };
   private faceFrame = -1;
-  private lastFrame = 0;
+  private readonly time = new FrameTime();
   private nextWarmUp: 1 | 2 | 3 | undefined = 1;
   private touch: { side: -1 | 1; share: number } | undefined;
   private seen = "";
   /** Sideways way of the model when a stop is skipped. */
   private slide = 0;
 
-  constructor(options: SceneOptions, assets: SceneAssets, phone: LegacyPhone, demo: QuestionDemo, say: Say) {
+  private height = 0;
+  private sizeKnown = false;
+  private readonly forgetSize = () => {
+    this.sizeKnown = false;
+  };
+
+  constructor(options: SceneOptions, assets: SceneAssets, phone: PhoneScreen, demo: QuestionDemo, say: Say) {
     this.options = options;
     this.phone = phone;
     const { elements, events, reducedMotion, face } = options;
@@ -100,7 +107,7 @@ export class Stage {
     scene.add(this.room.mesh);
     this.floor = new Floor(scene, model, this.room.mesh);
 
-    this.laptop = new LaptopScreen(say, { crewUp: phone.crew, face: face.canvas }, demo, reducedMotion, {
+    this.laptop = new LaptopScreen(say, { crewUp: phone.crewUpSample, face: face.canvas }, demo, reducedMotion, {
       onProject: (slide, index) => {
         events.onProject({ title: slide.title, summary: slide.summary }, index, slides.length);
       },
@@ -121,9 +128,9 @@ export class Stage {
 
     this.table = new Turntable(reducedMotion);
     this.closeUp = new CloseUp(rig, this.table, reducedMotion, {
-      phoneOpen: () => phone.open(),
+      phoneOpen: () => phone.open,
       closePhone: () => {
-        phone.home();
+        phone.showHome();
       },
       onChange: (view, open) => {
         this.closeViewChanged(view, open);
@@ -147,6 +154,7 @@ export class Stage {
       },
       cursor: (event) => this.cursor(event),
     });
+    addEventListener("resize", this.forgetSize);
     decals.redraw();
     if (options.night) this.setNight(true);
   }
@@ -176,8 +184,8 @@ export class Stage {
     this.stale = true;
   }
 
-  board(action: BoardAction) {
-    this.options.events.onBoard(action, this.world.lights.start(action));
+  board(action: BoardAction, locked?: boolean) {
+    this.options.events.onBoard(action, this.world.lights.start(action, locked));
   }
 
   welcome() {
@@ -241,7 +249,7 @@ export class Stage {
     const spot = aim.onScreen(event, this.world.glass);
     if (to === 1) {
       if (spot) phone.tap(spot.y * 640, (1 - spot.x) * 1430);
-      else if (phone.open()) phone.home();
+      else if (phone.open) phone.showHome();
     } else if (to === 2) {
       if (!spot) closeUp.close();
       else if (current === "face") this.options.events.onFaceTap();
@@ -270,14 +278,18 @@ export class Stage {
       if (to === 0 && aim.boardPart(event)) return "pointer";
       if (to === 3 && (aim.palmRest(event) || aim.onSpeaker(event))) return "pointer";
       const spot = to > 0 ? aim.onScreen(event, this.world.glass) : undefined;
-      if (spot && (to > 1 || phone.tap(spot.y * 640, (1 - spot.x) * 1430, true))) return "pointer";
+      if (spot && (to > 1 || phone.canTap(spot.y * 640, (1 - spot.x) * 1430))) return "pointer";
     }
-    return phone.open() ? "default" : "";
+    return phone.open ? "default" : "";
   }
 
   private resize() {
-    const { canvas } = this.options.elements;
-    const height = canvas.clientHeight || innerHeight;
+    if (!this.sizeKnown) {
+      // Reading the size makes the browser lay out the page, so it is not done in every frame.
+      this.height = this.options.elements.canvas.clientHeight || innerHeight;
+      this.sizeKnown = true;
+    }
+    const { height } = this;
     if (innerWidth === this.rig.width && height === this.rig.height) return;
     this.rig.resize(innerWidth, height);
     this.renderer.setPixelRatio(this.rig.ratio);
@@ -292,8 +304,7 @@ export class Stage {
     const { from, to, progress } = motion;
     const arrived = progress >= 1 || from === to;
     this.resize();
-    const elapsed = Math.min(50, now - this.lastFrame);
-    this.lastFrame = now;
+    const elapsed = this.time.next(now);
     if (this.laptop.tick(elapsed)) this.showLive();
     if (this.closeUp.tick(elapsed, to)) this.dirty = true;
     if ((to === 1 || (from === 1 && !arrived)) && this.phone.tick(elapsed)) {
@@ -464,6 +475,7 @@ export class Stage {
   }
 
   dispose() {
+    removeEventListener("resize", this.forgetSize);
     this.stopListening();
     this.labels.dispose();
     this.speaker.dispose();

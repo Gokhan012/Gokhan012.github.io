@@ -195,7 +195,7 @@ class Shoot {
   async go(stop: number) {
     await this.page.evaluate((n) => {
       if (window.__go) window.__go(n);
-      else document.querySelectorAll<HTMLElement>("nav a")[n]?.click();
+      else (document.querySelector("#duraklar") ?? document.querySelector("nav"))?.querySelectorAll("a")[n]?.click();
     }, stop);
   }
 

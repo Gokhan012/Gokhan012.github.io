@@ -18,7 +18,7 @@ export type FaceAct =
 
 export interface FaceOptions {
   /** Numbers from 0 to 1. The comparison with legacy gives both engines the same row of numbers. */
-  random?: () => number;
+  random?: (() => number) | undefined;
   reducedMotion?: boolean;
 }
 

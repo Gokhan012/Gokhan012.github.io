@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("portfolio demos", () => {
-  test("TanıKode steps, RobotFaceSlot, and speaker photo render", async ({ page }) => {
+  test("TanıKode steps, robot face demo, and speaker photo render", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
 
     const tanikode = page.locator("#p-tanikode");
@@ -12,8 +12,12 @@ test.describe("portfolio demos", () => {
     await robot.scrollIntoViewIfNeeded();
     await expect(page.locator("#face")).toBeVisible();
     for (const id of ["#b-kutu", "#b-elma", "#b-bardak", "#b-dans"]) {
-      await expect(page.locator(id)).toBeDisabled();
+      await expect(page.locator(id)).toBeEnabled();
     }
+    await page.locator("#b-elma").click();
+    await expect(page.locator("#b-elma")).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#b-dans").click();
+    await expect(page.locator("#b-elma")).toHaveAttribute("aria-pressed", "false");
 
     const speakerImg = page.locator("#p-hoparlor img");
     await speakerImg.scrollIntoViewIfNeeded();

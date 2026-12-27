@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { SceneClock } from "../scene/clock";
 import type { SceneApi, SceneEvents } from "../scene/contract";
-import { RobotFace } from "../scene/face";
+import { loadFace, type RobotFace } from "../scene/face";
 import { FaceReactions } from "../scene/face-reactions";
 import { SceneCanvas } from "../scene/SceneCanvas";
 import { exposeScene, runFrames } from "../scene/test-hooks";
@@ -39,7 +39,7 @@ function Stage() {
   const english = readSetting("dil") === "en";
 
   useEffect(() => {
-    if (canvas.current) setFace(new RobotFace(canvas.current));
+    if (canvas.current) loadFace(canvas.current, false).then(setFace, console.error);
   }, []);
   useEffect(() => {
     if (!scene || !face) return;
@@ -74,13 +74,15 @@ function Stage() {
     <>
       {face && (
         <SceneCanvas
-          start={{
-            face,
-            events: events(face),
-            language: english ? "en" : "tr",
-            night,
-            reducedMotion: false,
-          }}
+          start={() =>
+            Promise.resolve({
+              face,
+              events: events(face),
+              language: english ? "en" : "tr",
+              night,
+              reducedMotion: false,
+            })
+          }
           hint={english ? "Drag to turn" : "Sağa sola çevir"}
           padLabel="3B"
           onReady={setScene}

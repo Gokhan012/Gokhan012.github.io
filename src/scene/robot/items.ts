@@ -1,6 +1,6 @@
 import { Matrix4 } from "three";
 
-import type { FetchItem } from "../contract";
+import type { FetchItem, ItemState } from "../contract";
 import { ARM_HOME, type ArmPose } from "./arm";
 
 /** All things to fetch stand in one row beside the robot. */
@@ -16,7 +16,7 @@ export interface Item {
   /** Sideways drift and depth of the fall into the basket. */
   readonly drift: number;
   readonly fall: number;
-  state: "floor" | "held" | "falling" | "basket";
+  state: ItemState;
   fallen: number;
   /** Place seen from the hand that holds it. */
   readonly inHand: Matrix4;

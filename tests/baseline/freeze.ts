@@ -45,6 +45,8 @@ export function freeze(date: number): void {
   // The robot face blinks at random moments. Three.js draws from Math.random too, for object ids, so without
   // its own stream the face would depend on how many objects a scene creates.
   const faceRandom = stream(2);
+  // The app's face engine takes its numbers from here; for legacy the engine is wrapped below.
+  Object.assign(window, { __faceRandom: faceRandom });
   const withFaceRandom = <T>(run: () => T): T => {
     const before = Math.random;
     Math.random = faceRandom;

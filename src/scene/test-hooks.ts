@@ -5,6 +5,8 @@ interface TestWindow {
   __still?: number;
   __frame?: (now: number) => void;
   __go?: (stop: Stop) => void;
+  /** The same row of random numbers for the face in every run. */
+  __faceRandom?: () => number;
   __gl?: {
     fine(): number;
     busy(): boolean;
@@ -17,6 +19,8 @@ interface TestWindow {
     press(key: DriveKey, pressed: boolean): void;
   };
 }
+
+export const testRandom = () => (window as TestWindow).__faceRandom;
 
 /** Runs `frame` once per animation frame, or on demand in a screenshot test. Returns a stop function. */
 export function runFrames(frame: (now: number) => void): () => void {
@@ -38,7 +42,7 @@ export function runFrames(frame: (now: number) => void): () => void {
   };
 }
 
-export function exposeScene(scene: SceneApi, go: (stop: Stop) => void) {
+export function exposeScene(scene: SceneApi, go?: (stop: Stop) => void) {
   const page = window as TestWindow;
   if (!page.__still) return;
   const toggle = (view: "face" | "laptop", open: boolean) => {

@@ -26,11 +26,11 @@ export class BoardLights {
     this.body = body;
   }
 
-  /** Starts what the visitor touched. Returns the state of the lock. */
-  start(action: BoardAction): boolean {
+  /** Starts what the visitor touched. The lock changes, or becomes `locked`. Returns its state. */
+  start(action: BoardAction, locked = !this.locked): boolean {
     this.action = action;
     this.seconds = 0;
-    if (action === "kilit") this.locked = !this.locked;
+    if (action === "kilit") this.locked = locked;
     return this.locked;
   }
 

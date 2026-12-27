@@ -1,0 +1,78 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { expect, test } from "@playwright/test";
+
+import { messages } from "../../src/content/site.ts";
+
+const names = [
+  ["tanikode", "tanikode"],
+  ["crewup", "crewup"],
+  ["getir-gotur-robotu", "fetching-robot"],
+  ["fiksera", "fiksera"],
+  ["kutu", "kutu"],
+  ["yuz-taniyan-turnike", "face-recognition-turnstile"],
+  ["smartcapture", "smartcapture"],
+  ["ekranli-hoparlor", "speaker-with-a-screen"],
+] as const;
+const pages = names.flatMap(([tr, en]) => [
+  { path: `/projeler/${tr}/`, lang: "tr", other: `/en/projects/${en}/` },
+  { path: `/en/projects/${en}/`, lang: "en", other: `/projeler/${tr}/` },
+]);
+
+test("every project page is ready without JavaScript and has its own title and description", () => {
+  const titles = new Set<string>();
+  const descriptions = new Set<string>();
+  for (const { path, lang, other } of pages) {
+    const html = readFileSync(join("build/client", path, "index.html"), "utf8");
+    expect(html).toContain(`<html lang="${lang}"`);
+    expect(html).toContain(`rel="canonical" href="https://gokhan012.github.io${path}"`);
+    expect(html).toContain(`href="https://gokhan012.github.io${other}"`);
+    titles.add(/<title>(.*?)<\/title>/.exec(html)?.[1] + lang);
+    descriptions.add(/name="description" content="(.*?)"/.exec(html)?.[1] ?? "");
+    const picture = /property="og:image" content="https:\/\/gokhan012\.github\.io(.*?)"/.exec(html)?.[1] ?? "missing";
+    expect(readFileSync(join("build/client", picture)).length).toBeGreaterThan(1000);
+  }
+  expect(titles.size).toBe(pages.length);
+  expect(descriptions.size).toBe(pages.length);
+});
+
+test("project pages load without errors and fit the window", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  for (const { path, lang } of pages) {
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("a project opens from the home page, changes language and leads back", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#p-kutu h3 a").click();
+  await expect(page).toHaveURL(/\/projeler\/kutu\/$/);
+  await page.locator("#kilitle").click();
+  await expect(page.locator("#kilitle")).toHaveText(messages.tr.portfolio.demos.kutu.unlock);
+  await page.getByRole("link", { name: messages.tr.shell.header.changeLanguage }).click();
+  await expect(page).toHaveURL(/\/en\/projects\/kutu\/$/);
+  await expect(page.locator("#kilitle")).toHaveText(messages.en.portfolio.demos.kutu.lock);
+  await page.getByRole("link", { name: messages.en.shell.header.sections.projeler, exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("#projeler h2")).toBeInViewport();
+});
+
+test("night mode is kept between the home page and a project page", async ({ page }) => {
+  await page.goto("/projeler/fiksera/");
+  await page.getByRole("button", { name: messages.tr.shell.header.night }).click();
+  await expect(page.locator("html")).toHaveClass(/night/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/night/);
+  await page.getByRole("link", { name: messages.tr.shell.title }).click();
+  await expect(page.locator("html")).toHaveClass(/night/);
+});

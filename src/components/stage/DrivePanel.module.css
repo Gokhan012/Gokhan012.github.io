@@ -1,0 +1,135 @@
+.panel {
+  position: absolute;
+  top: calc(var(--s) * 100 - 212px);
+  right: 0;
+  left: 0;
+  display: none;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 max(5vw, 18px);
+  color: #fff;
+  pointer-events: auto;
+}
+.open {
+  display: flex;
+}
+.keys {
+  display: grid;
+  grid-template: repeat(3, 58px) / repeat(3, 58px);
+  gap: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.keys button {
+  min-height: 0;
+  padding: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 16px;
+  background: rgba(12, 18, 30, 0.5);
+  touch-action: none;
+}
+.keys svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.keys .pressed {
+  background: #fff;
+}
+.keys .pressed svg {
+  stroke: #111c2e;
+}
+.forward {
+  grid-area: 1/2;
+}
+.left {
+  grid-area: 2/1;
+}
+.right {
+  grid-area: 2/3;
+}
+.back {
+  grid-area: 3/2;
+}
+
+.actions {
+  flex: 1;
+  max-width: 230px;
+}
+.actions button {
+  width: 100%;
+  min-height: 52px;
+  border-color: #f0c26a;
+  border-radius: 26px;
+  background: #f0c26a;
+  color: #211a08;
+}
+.actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.actions p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.items {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.actions .items button {
+  min-height: 46px;
+  padding: 0 4px;
+  border-color: rgba(255, 255, 255, 0.75);
+  border-radius: 14px;
+  background: rgba(12, 18, 30, 0.5);
+  color: #fff;
+  font-size: 15px;
+  text-align: center;
+}
+.actions .items .fetched {
+  border-color: #2f7d57;
+  background: #2f7d57;
+  opacity: 1;
+}
+
+.camera {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(10, 16, 20, 0.8);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.25s;
+}
+.looking {
+  opacity: 1;
+}
+
+@media (min-width: 960px) {
+  .panel {
+    left: 52%;
+    gap: 40px;
+    justify-content: center;
+    padding-right: max(4vw, 40px);
+  }
+  .camera {
+    left: 73.5%;
+  }
+}

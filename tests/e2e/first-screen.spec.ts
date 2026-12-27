@@ -1,0 +1,150 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { messages } from "../../src/content/site.ts";
+
+const { tr, en } = messages;
+
+/** Opens the page and waits until the 3D scene answers. */
+async function openScene(page: Page, path = "/") {
+  await page.goto(path);
+  await expect(page.locator("#gl")).toHaveClass(/ready/, { timeout: 60_000 });
+}
+
+/** The scene answers only when it stands still, which takes long without a graphics card: press until `result` is there. */
+async function pressUntil(page: Page, button: string, result: string) {
+  await expect(async () => {
+    if (!(await page.locator(result).isVisible())) await page.locator(button).click({ timeout: 1000 });
+    await expect(page.locator(result)).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 120_000 });
+}
+
+const noErrors = (page: Page) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return errors;
+};
+
+test.describe("first screen", () => {
+  test.setTimeout(240_000);
+
+  test("every stop shows its own text and is marked in the header", async ({ page }) => {
+    const errors = noErrors(page);
+    await openScene(page);
+    const stops = page.locator("#duraklar a");
+    for (const [i, id] of ["kart", "telefon", "robot", "pc"].entries()) {
+      await stops.nth(i).click();
+      await expect(page.locator(`#${id}`)).toBeVisible();
+      // Machines without a graphics card need long for a transition.
+      await expect(stops.nth(i)).toHaveAttribute("aria-current", "true", { timeout: 30_000 });
+      await expect(page.locator("#ust > section:visible")).toHaveCount(1);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("an app opens on the phone, is read out and closes with Escape", async ({ page }) => {
+    await openScene(page);
+    await page.locator("#duraklar a").nth(1).click();
+    await pressUntil(page, "#app-crewup", "#appx");
+    await expect(page.locator("#appsay")).toContainText("CrewUp");
+    await expect(page.locator("#play")).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#appx")).toBeHidden();
+    await expect(page.locator("#play")).toBeVisible();
+  });
+
+  test("the laptop answers a sample question in both languages", async ({ page }) => {
+    await openScene(page);
+    await page.locator("#duraklar a").nth(3).click();
+    await pressUntil(page, "#totry", "#ask");
+    await expect(page.locator("#asay")).toHaveText(tr.shell.laptop.gathering);
+    await expect(page.locator("#asay")).not.toHaveText(tr.shell.laptop.gathering, { timeout: 40_000 });
+    await expect(page.locator("#asay")).not.toBeEmpty();
+    await page.locator("#lang").click();
+    await expect(page.locator("#pc")).toContainText(en.shell.laptop.sampleNote);
+  });
+
+  test("the pause button stops autoplay", async ({ page }) => {
+    await openScene(page);
+    const play = page.locator("#play");
+    await expect(play).toHaveAttribute("aria-label", tr.shell.stage.stopAutoplay);
+    await play.click();
+    await expect(play).toHaveAttribute("aria-label", tr.shell.stage.startAutoplay);
+  });
+
+  test("the box demo and the board share one lock", async ({ page }) => {
+    await openScene(page);
+    await page.locator("#p-kutu").scrollIntoViewIfNeeded();
+    await page.locator("#kilitle").click();
+    await expect(page.locator("#kilitle")).toHaveText(tr.portfolio.demos.kutu.unlock);
+    await page.locator("#kilitle").click();
+    await expect(page.locator("#kilitle")).toHaveText(tr.portfolio.demos.kutu.lock);
+  });
+
+  test("a reload in the middle keeps English and night mode, and the way back up works", async ({ page }) => {
+    const errors = noErrors(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("dil", "en");
+      localStorage.setItem("gece", "1");
+    });
+    await openScene(page);
+    await page.locator("#deneyim").scrollIntoViewIfNeeded();
+    await page.reload();
+    await expect(page.locator("#gl")).toHaveClass(/ready/, { timeout: 60_000 });
+    await expect(page.locator("html")).toHaveClass(/night/);
+    await expect(page.locator("#robot h2")).toHaveText(en.shell.robot.title);
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+    });
+    await page.locator("#duraklar a").nth(2).click();
+    await expect(page.locator("#robot")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
+test("a used demo keeps its state when the language changes", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator("#p-crewup").scrollIntoViewIfNeeded();
+  const firstRow = page.locator("#masraf > div").first();
+  const second = firstRow.getByRole("button").nth(1);
+  const third = firstRow.getByRole("button").nth(2);
+  const other = (await second.getAttribute("aria-pressed")) === "true" ? third : second;
+  await other.click();
+  await expect(other).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#borc")).toContainText(tr.portfolio.demos.crewup.perPerson);
+
+  await page.locator("#lang").click();
+  await expect(page.locator("#borc")).toContainText(en.portfolio.demos.crewup.perPerson);
+  await expect(other).toHaveAttribute("aria-pressed", "true");
+});
+
+test("without WebGL the introduction, the sections and the face demo still work", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.includes("webgl") ? null : (original as (...all: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.locator("#gl")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("#duraklar")).toBeHidden();
+  await expect(page.getByRole("navigation", { name: tr.shell.header.sectionsLabel })).toBeVisible();
+  await expect(page.locator("#ldene")).toHaveCount(0);
+  await page.locator("#b-kutu").click();
+  await expect(page.locator("#b-kutu")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#p-kutu").scrollIntoViewIfNeeded();
+  await page.locator("#kilitle").click();
+  await expect(page.locator("#kilitle")).toHaveText(tr.portfolio.demos.kutu.unlock);
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("nothing starts by itself", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#play")).toHaveAttribute("aria-label", tr.shell.stage.startAutoplay);
+  });
+});

@@ -165,7 +165,6 @@ export function buildPieces(model: Model, stop: Stop, group: Group, grain: Textu
     });
     const mesh = new Mesh(merged ? merge(parts) : alone(part), vertexFinish(material, half, grain));
     mesh.castShadow = mesh.receiveShadow = !opacity;
-    mesh.frustumCulled = false;
     mesh.visible = false;
     mesh.matrixAutoUpdate = false;
     if (!merged && half.length() < SMALL[stop]) mesh.layers.set(SMALL_PARTS);

@@ -17,6 +17,8 @@ export interface Motion {
 
 export type PhoneAppId = "crewup" | "kutu" | "robot";
 export type FetchItem = "can" | "elma" | "bardak";
+/** An item stands on the floor, hangs in the gripper, falls into the basket or lies there. */
+export type ItemState = "floor" | "held" | "falling" | "basket";
 export type DriveKey = "forward" | "back" | "left" | "right";
 export type CloseView = "phone" | "face" | "laptop" | "drive" | "speaker";
 export type BoardAction = "kilit" | "sifirla" | "program";
@@ -99,10 +101,10 @@ export interface SceneApi {
   /** Next (1) or previous (-1) project on the laptop. */
   stepProject(direction: 1 | -1): void;
   ask(question: number): void;
-  board(action: BoardAction): void;
+  board(action: BoardAction, locked?: boolean): void;
   /** Fetches one item, or everything that is still on the floor. */
   fetch(item?: FetchItem): void;
-  itemsLeft(): readonly FetchItem[];
+  items(): Readonly<Record<FetchItem, ItemState>>;
   drive(key: DriveKey, pressed: boolean): void;
   /** 0-1, for the motor sound. */
   driveSpeed(): number;

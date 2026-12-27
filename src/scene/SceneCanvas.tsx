@@ -4,6 +4,14 @@ import type { FaceScreen, SceneApi, SceneEvents } from "./contract";
 import type { Language } from "../content/types";
 import styles from "./SceneCanvas.module.css";
 
+/** Asked before the engine and the models are downloaded. */
+function hasWebGL() {
+  const probe = document.createElement("canvas");
+  const context = probe.getContext("webgl2") ?? probe.getContext("webgl");
+  context?.getExtension("WEBGL_lose_context")?.loseContext();
+  return context !== null;
+}
+
 interface Start {
   face: FaceScreen;
   events: SceneEvents;
@@ -46,6 +54,7 @@ export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onRead
     const stop = new AbortController();
     let scene: SceneApi | undefined;
     const load = async () => {
+      if (!hasWebGL()) throw new Error("This browser has no WebGL");
       const [{ createScene }, options] = await Promise.all([import("./create"), start()]);
       const elements = {
         canvas: canvas.current,

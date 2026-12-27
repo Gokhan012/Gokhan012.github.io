@@ -85,6 +85,12 @@ export class Stage {
   /** Sideways way of the model when a stop is skipped. */
   private slide = 0;
 
+  private height = 0;
+  private sizeKnown = false;
+  private readonly forgetSize = () => {
+    this.sizeKnown = false;
+  };
+
   constructor(options: SceneOptions, assets: SceneAssets, phone: PhoneScreen, demo: QuestionDemo, say: Say) {
     this.options = options;
     this.phone = phone;
@@ -147,6 +153,7 @@ export class Stage {
       },
       cursor: (event) => this.cursor(event),
     });
+    addEventListener("resize", this.forgetSize);
     decals.redraw();
     if (options.night) this.setNight(true);
   }
@@ -176,8 +183,8 @@ export class Stage {
     this.stale = true;
   }
 
-  board(action: BoardAction) {
-    this.options.events.onBoard(action, this.world.lights.start(action));
+  board(action: BoardAction, locked?: boolean) {
+    this.options.events.onBoard(action, this.world.lights.start(action, locked));
   }
 
   welcome() {
@@ -276,8 +283,12 @@ export class Stage {
   }
 
   private resize() {
-    const { canvas } = this.options.elements;
-    const height = canvas.clientHeight || innerHeight;
+    if (!this.sizeKnown) {
+      // Reading the size makes the browser lay out the page, so it is not done in every frame.
+      this.height = this.options.elements.canvas.clientHeight || innerHeight;
+      this.sizeKnown = true;
+    }
+    const { height } = this;
     if (innerWidth === this.rig.width && height === this.rig.height) return;
     this.rig.resize(innerWidth, height);
     this.renderer.setPixelRatio(this.rig.ratio);
@@ -464,6 +475,7 @@ export class Stage {
   }
 
   dispose() {
+    removeEventListener("resize", this.forgetSize);
     this.stopListening();
     this.labels.dispose();
     this.speaker.dispose();

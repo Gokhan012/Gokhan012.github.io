@@ -101,7 +101,7 @@ export interface SceneApi {
   /** Next (1) or previous (-1) project on the laptop. */
   stepProject(direction: 1 | -1): void;
   ask(question: number): void;
-  board(action: BoardAction): void;
+  board(action: BoardAction, locked?: boolean): void;
   /** Fetches one item, or everything that is still on the floor. */
   fetch(item?: FetchItem): void;
   items(): Readonly<Record<FetchItem, ItemState>>;

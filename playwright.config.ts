@@ -6,9 +6,11 @@ export default defineConfig({
   testDir: "tests/e2e",
   outputDir: "test-results",
   forbidOnly: !!process.env.CI,
-  workers: 2,
+  workers: process.env.CI ? 2 : 3,
   reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   use: {
+    // The full browser draws the 3D scene with the graphics card, when there is one.
+    channel: "chromium",
     baseURL: `http://127.0.0.1:${port}`,
     locale: "tr-TR",
     timezoneId: "Europe/Istanbul",

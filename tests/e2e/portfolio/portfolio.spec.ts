@@ -123,7 +123,7 @@ test.describe("portfolio sections and interactions", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
-    await page.route("**/assets/*{Demo,RobotFaceSlot}*.js", (route) => route.abort());
+    await page.route("**/assets/*Demo*.js", (route) => route.abort());
     await page.goto("/", { waitUntil: "networkidle" });
 
     for (const id of ["#hak", "#projeler", "#yetenek", "#deneyim", "#iletisim"]) {
@@ -169,7 +169,7 @@ test.describe("portfolio sections and interactions", () => {
         if (!released) await gate;
         await route.continue();
       };
-      await page.route("**/assets/*{Demo,RobotFaceSlot}*.js", handler);
+      await page.route("**/assets/*Demo*.js", handler);
       await page.addInitScript((l: string) => {
         if (l === "en") localStorage.setItem("dil", "en");
         else localStorage.removeItem("dil");
@@ -213,7 +213,7 @@ test.describe("portfolio sections and interactions", () => {
           `article #p-${id} at ${w}px ${lang}`,
         ).toBeLessThanOrEqual(limit);
       }
-      await page.unroute("**/assets/*{Demo,RobotFaceSlot}*.js", handler);
+      await page.unroute("**/assets/*Demo*.js", handler);
     }
   });
 });

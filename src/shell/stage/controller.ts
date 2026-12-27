@@ -326,13 +326,14 @@ export class StageController {
     if (this.state.keys[key] !== pressed) this.set({ keys: { ...this.state.keys, [key]: pressed } });
   }
 
-  /** The box demo and the board share one lock. */
+  /** The box demo and the board share one lock. The board starts locked and the demo open, so it is told which. */
   toggleBox() {
+    const locked = !this.state.boxLocked;
     if (this.scene) {
       this.lockedFromPage = true;
-      this.scene.board("kilit");
+      this.scene.board("kilit", locked);
       this.lockedFromPage = false;
-    } else this.set({ boxLocked: !this.state.boxLocked });
+    } else this.set({ boxLocked: locked });
   }
 
   /** Face demo: the visitor asks for an item, or takes the wish back. */

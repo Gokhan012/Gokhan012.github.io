@@ -35,17 +35,32 @@ console.log(
   ].join("\n"),
 );
 
+/** Draw calls by image name. */
 const calls = async (dir: string) =>
   readFile(join(dir, "draw-calls.txt"), "utf8").then(
-    (text) => text.trim().split("\n"),
+    (text) =>
+      new Map(
+        text
+          .trim()
+          .split("\n")
+          .map((line) => line.trim().split(/\s+/))
+          .map(([count, name = ""]) => [name, Number(count)] as const),
+      ),
     () => undefined,
   );
 const [before, after] = await Promise.all([calls(expected), calls(actual)]);
 if (before && after) {
-  const changed = before.map((line, i) => [line, after[i] ?? "missing"] as const).filter(([a, b]) => a !== b);
-  for (const [a, b] of changed) console.log(`FAIL draw calls: ${a.trim()} -> ${b.trim()}`);
-  console.log(`draw calls: ${before.length - changed.length} of ${before.length} images equal`);
-  if (changed.length || before.length !== after.length) process.exitCode = 1;
+  // Fewer calls for the same picture are welcome, more are not. Images that only one side has count as wrong.
+  const names = [...new Set([...before.keys(), ...after.keys()])];
+  const wrong = names.filter((name) => !((after.get(name) ?? Infinity) <= (before.get(name) ?? -1)));
+  for (const name of wrong) {
+    console.log(`FAIL draw calls: ${name} ${before.get(name) ?? "missing"} -> ${after.get(name) ?? "missing"}`);
+  }
+  const fewer = names.filter((name) => (after.get(name) ?? Infinity) < (before.get(name) ?? -1)).length;
+  const [most = "", count = 0] = [...after].sort((a, b) => b[1] - a[1])[0] ?? [];
+  console.log(`draw calls: ${names.length} images, ${fewer} with fewer, ${wrong.length} with more or missing`);
+  console.log(`most draw calls: ${count} in ${most}`);
+  if (wrong.length) process.exitCode = 1;
 }
 if (failed > 0) {
   console.log(`diff images: ${diffDir}`);

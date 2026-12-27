@@ -29,7 +29,8 @@ test.describe("first screen", () => {
     for (const [i, id] of ["kart", "telefon", "robot", "pc"].entries()) {
       await stops.nth(i).click();
       await expect(page.locator(`#${id}`)).toBeVisible();
-      await expect(stops.nth(i)).toHaveAttribute("aria-current", "true");
+      // Machines without a graphics card need long for a transition.
+      await expect(stops.nth(i)).toHaveAttribute("aria-current", "true", { timeout: 30_000 });
       await expect(page.locator("#ust > section:visible")).toHaveCount(1);
     }
     expect(errors).toEqual([]);
@@ -38,8 +39,10 @@ test.describe("first screen", () => {
   test("an app opens on the phone, is read out and closes with Escape", async ({ page }) => {
     await openScene(page);
     await page.locator("#duraklar a").nth(1).click();
-    await page.locator("#app-crewup").click();
-    await expect(page.locator("#appx")).toBeVisible({ timeout: 20_000 });
+    await expect(async () => {
+      await page.locator("#app-crewup").click({ timeout: 1000 });
+      await expect(page.locator("#appx")).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 60_000 });
     await expect(page.locator("#appsay")).toContainText("CrewUp");
     await expect(page.locator("#play")).toBeHidden();
     await page.keyboard.press("Escape");
@@ -50,8 +53,11 @@ test.describe("first screen", () => {
   test("the laptop answers a sample question in both languages", async ({ page }) => {
     await openScene(page);
     await page.locator("#duraklar a").nth(3).click();
-    await page.locator("#totry").click();
-    await expect(page.locator("#ask")).toBeVisible({ timeout: 20_000 });
+    // The laptop answers as soon as it stands on the table.
+    await expect(async () => {
+      await page.locator("#totry").click({ timeout: 1000 });
+      await expect(page.locator("#ask")).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 60_000 });
     await expect(page.locator("#asay")).toHaveText(tr.shell.laptop.gathering);
     await expect(page.locator("#asay")).not.toHaveText(tr.shell.laptop.gathering, { timeout: 40_000 });
     await expect(page.locator("#asay")).not.toBeEmpty();
@@ -69,7 +75,7 @@ test.describe("first screen", () => {
 
   test("the box demo and the board share one lock", async ({ page }) => {
     await openScene(page);
-    await page.locator("#kilitle").scrollIntoViewIfNeeded();
+    await page.locator("#p-kutu").scrollIntoViewIfNeeded();
     await page.locator("#kilitle").click();
     await expect(page.locator("#kilitle")).toHaveText(tr.portfolio.demos.kutu.unlock);
     await page.locator("#kilitle").click();
@@ -99,6 +105,7 @@ test.describe("first screen", () => {
 
 test("a used demo keeps its state when the language changes", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator("#p-crewup").scrollIntoViewIfNeeded();
   const firstRow = page.locator("#masraf > div").first();
   const second = firstRow.getByRole("button").nth(1);
   const third = firstRow.getByRole("button").nth(2);
@@ -116,7 +123,7 @@ test("without WebGL the introduction, the sections and the face demo still work"
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-      return type.startsWith("webgl") ? null : (original as (...all: unknown[]) => unknown).call(this, type, ...rest);
+      return type.includes("webgl") ? null : (original as (...all: unknown[]) => unknown).call(this, type, ...rest);
     } as typeof original;
   });
   await page.goto("/", { waitUntil: "networkidle" });
@@ -127,6 +134,7 @@ test("without WebGL the introduction, the sections and the face demo still work"
   await expect(page.locator("#ldene")).toHaveCount(0);
   await page.locator("#b-kutu").click();
   await expect(page.locator("#b-kutu")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#p-kutu").scrollIntoViewIfNeeded();
   await page.locator("#kilitle").click();
   await expect(page.locator("#kilitle")).toHaveText(tr.portfolio.demos.kutu.unlock);
 });

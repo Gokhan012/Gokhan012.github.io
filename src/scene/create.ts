@@ -64,8 +64,8 @@ export async function createScene(
     ask: (question) => {
       stage.ask(question);
     },
-    board: (action) => {
-      stage.board(action);
+    board: (action, locked) => {
+      stage.board(action, locked);
     },
     fetch: (item) => {
       stage.fetch(item);

@@ -1,0 +1,37 @@
+import { mix } from "./math";
+
+/** Lowest and highest size of the moving picture; coarse screens need more. */
+const RANGE = { coarse: { low: 0.72, high: 0.95 }, fine: { low: 0.5, high: 0.8 } };
+
+/** Watches how long the frames take and chooses the size of the moving picture. */
+export class Quality {
+  /** Share of the full size, 0-1. */
+  resolution = 0.75;
+  /** The device is too slow even for the smallest picture: give up the mirror, but only at rest. */
+  tooSlow = false;
+  private average = 0;
+  private row = 0;
+  private last = 0;
+
+  rest() {
+    this.row = 0;
+  }
+
+  /** `ratio`: device pixels per CSS pixel. */
+  frame(now: number, ratio: number, mirroring: boolean) {
+    const gap = now - this.last;
+    this.last = now;
+    if (this.row++ <= 3 || gap <= 0 || gap >= 400) return;
+    const { low, high } = RANGE[ratio < 1.5 ? "coarse" : "fine"];
+    this.average = mix(this.average, gap, 0.08);
+    if (gap > 20.5) this.resolution = Math.max(low, this.resolution - (gap > 30 ? 0.08 : 0.04));
+    else if (gap < 17.6) this.resolution = Math.min(high, this.resolution + 0.003);
+    if (this.average > 27 && this.resolution <= low + 0.02 && this.row > 24 && mirroring) this.tooSlow = true;
+  }
+
+  mirrorGone() {
+    this.tooSlow = false;
+    this.average = 16;
+    this.row = 0;
+  }
+}

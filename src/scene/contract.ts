@@ -57,8 +57,16 @@ export interface SceneElements {
   hint: HTMLElement;
 }
 
+/** The canvas of the robot's face. The scene shows it on the robot and on the laptop, the page shows it in a demo. */
+export interface FaceScreen {
+  canvas: HTMLCanvasElement;
+  /** Grows with every new drawing of the face. */
+  readonly frame: number;
+}
+
 export interface SceneOptions {
   elements: SceneElements;
+  face: FaceScreen;
   events: SceneEvents;
   language: Language;
   night: boolean;
@@ -98,7 +106,5 @@ export interface SceneApi {
   drive(key: DriveKey, pressed: boolean): void;
   /** 0-1, for the motor sound. */
   driveSpeed(): number;
-  /** Pointer position on the page, -1 to 1 in both directions. */
-  look(x: number, y: number): void;
   dispose(): void;
 }

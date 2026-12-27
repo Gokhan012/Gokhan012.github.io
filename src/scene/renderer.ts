@@ -1,0 +1,82 @@
+import {
+  ACESFilmicToneMapping,
+  DataTexture,
+  EquirectangularReflectionMapping,
+  NearestFilter,
+  PCFSoftShadowMap,
+  PMREMGenerator,
+  RepeatWrapping,
+  RGBAFormat,
+  RGBEEncoding,
+  sRGBEncoding,
+  Texture,
+  UnsignedByteType,
+  WebGLRenderer,
+} from "three";
+
+import { contextOf, createCanvas } from "./drawing";
+import { patchShaders } from "./shaders";
+
+/** Three draws the parts on this layer, but the mirror in the floor leaves them out. */
+export const SMALL_PARTS = 3;
+/** Things that change while the rest of the picture stands still: screens, lamps, glowing keys. */
+export const LIVE = 1;
+
+const DAY_EXPOSURE = 0.72;
+const NIGHT_EXPOSURE = 0.47;
+
+export function createRenderer(canvas: HTMLCanvasElement) {
+  patchShaders();
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  renderer.outputEncoding = sRGBEncoding;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = DAY_EXPOSURE;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  return renderer;
+}
+
+export function setExposure(renderer: WebGLRenderer, night: boolean) {
+  renderer.toneMappingExposure = night ? NIGHT_EXPOSURE : DAY_EXPOSURE;
+}
+
+/** The light of the studio recording. The PNG holds brightness on a logarithmic scale. */
+export function studioLight(renderer: WebGLRenderer, image: HTMLImageElement): Texture {
+  const { width, height } = image;
+  const context = contextOf(createCanvas(width, height));
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, width, height).data;
+  const packed = new Uint8Array(width * height * 4);
+  const range = Math.log1p(480);
+  const light = [0, 0, 0];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = (y * width + x) * 4;
+      const to = ((height - 1 - y) * width + x) * 4;
+      for (let k = 0; k < 3; k++) light[k] = Math.expm1(((pixels[from + k] ?? 0) / 255) * range) / 8;
+      const exponent = Math.ceil(Math.log2(Math.max(...light, 1e-6)));
+      const scale = 255 / Math.pow(2, exponent);
+      for (let k = 0; k < 3; k++) packed[to + k] = Math.min(255, (light[k] ?? 0) * scale);
+      packed[to + 3] = exponent + 128;
+    }
+  }
+  const source = new DataTexture(packed, width, height, RGBAFormat, UnsignedByteType);
+  source.encoding = RGBEEncoding;
+  source.minFilter = source.magFilter = NearestFilter;
+  source.generateMipmaps = false;
+  source.mapping = EquirectangularReflectionMapping;
+  source.needsUpdate = true;
+  const generator = new PMREMGenerator(renderer);
+  const environment = generator.fromEquirectangular(source).texture;
+  generator.dispose();
+  source.dispose();
+  return environment;
+}
+
+export function grainTexture(image: HTMLImageElement) {
+  const texture = new Texture(image);
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}

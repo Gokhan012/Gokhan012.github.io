@@ -3,6 +3,7 @@
 //   target=legacy|app   what to photograph: the finished vanilla site (default) or this app
 //   set=main|scene|portfolio   main: the whole page, scene: only the 3D canvas and its labels,
 //                              portfolio: only the sections below the first screen. Default: all
+//   only=day|night|english|close|touch   one part of each set; needs its own out=<folder>
 //   out=<folder>        default: tests/baseline/images for legacy, tests/baseline/runs/app for app
 //
 // target=app first builds the app with its dev routes into build-dev/.
@@ -17,6 +18,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "@playwri
 
 import { freeze, type Frozen } from "./freeze.ts";
 import { browserLock } from "./lock.ts";
+import { encodePng } from "./png.ts";
 import { serve } from "./serve.ts";
 
 declare global {
@@ -31,6 +33,11 @@ declare global {
       pc(open: boolean): void;
       aux(view: number): void;
       ask(question: number): void;
+      fetch(item?: string): void;
+      board(action: string): void;
+      /** Legacy reads the pressed keys from here, the app has `press`. */
+      keys?: Record<string, number>;
+      press?(key: string, pressed: boolean): void;
     };
   }
 }
@@ -49,6 +56,7 @@ const target = options.target ?? "legacy";
 if (target !== "legacy" && target !== "app") throw new Error(`Unknown target "${target}"`);
 const sets = options.set ? SETS.filter((name) => options.set?.split(",").includes(name)) : [...SETS];
 if (sets.length === 0) throw new Error(`Unknown set "${options.set ?? ""}"`);
+if (options.only && !options.out) throw new Error("only=... needs out=<folder>, or the full set would lose its images");
 
 const here = import.meta.dirname;
 const fonts = join(here, "..", "fixtures", "fonts");
@@ -117,6 +125,16 @@ class Shoot {
     const style = this.set === "scene" ? SCENE_ONLY : undefined;
     const file = await this.save(name, (path) => this.page.screenshot({ path, animations: "disabled", style }));
     if (this.set === "scene") drawCalls.set(file, await this.page.evaluate(() => window.__test.drawCalls()));
+  }
+
+  /** A small picture made of numbers from 0 to 255 instead of a photograph. */
+  async map(name: string, values: number[]) {
+    const data = Uint8Array.from(values.flatMap((value) => [value, value, value, 255]));
+    await this.save(name, async (path) => {
+      const body = encodePng({ width: MAP.columns, height: MAP.rows, data });
+      await writeFile(path, body);
+      return body;
+    });
   }
 
   /** The full page in parts: Chromium repeats the top of the page in one image taller than 16384 device pixels. */
@@ -234,7 +252,12 @@ async function open(browser: Browser, url: string, view: View, set: SetName, set
 
   await page.goto(target === "app" ? url + APP_PATH[set] : url, { waitUntil: "networkidle" });
   if (set !== "portfolio" || target === "legacy") {
-    await page.waitForFunction(() => window.__gl !== undefined, undefined, { polling: 100 });
+    // Asked from here: timers inside the page stand still.
+    const end = Date.now() + 15_000;
+    while (!(await page.evaluate(() => window.__gl !== undefined))) {
+      if (Date.now() > end) throw new Error("the scene did not start");
+      await page.waitForTimeout(100);
+    }
   }
   await page.evaluate(() => window.__test.settle());
   return { context, page, problems };
@@ -335,6 +358,170 @@ const closeViews: (page: boolean) => Job = (page) => async (shoot) => {
   if (page) await shoot.quickView();
 };
 
+const MAP = { columns: 60, rows: 60 };
+
+/** Fingers on the model, driving, fetching. Pointer events go only to the pad, so the robot does not look at them. */
+const touch: Job = async (shoot) => {
+  const { page } = shoot;
+  const box = await page.evaluate(() => {
+    const { left, top, width, height } = (document.querySelector("#turn") as HTMLElement).getBoundingClientRect();
+    return { left, top, width, height };
+  });
+  let time = 0;
+  /** Sends one pointer event; `x` and `y` are shares of the pad. */
+  const point = async (type: string, x: number, y: number, after = 16) => {
+    time += after;
+    await page.evaluate(
+      ([type, clientX, clientY, time]) => {
+        const event = new PointerEvent(type, { clientX, clientY, pointerId: 1, pointerType: "touch", isPrimary: true });
+        Object.defineProperty(event, "timeStamp", { value: time });
+        document.querySelector("#turn")?.dispatchEvent(event);
+      },
+      [type, box.left + x * box.width, box.top + y * box.height, time] as const,
+    );
+  };
+  const tap = async (x: number, y: number) => {
+    await point("pointerdown", x, y);
+    await point("pointerup", x, y, 60);
+  };
+  const drag = async (from: number, to: number) => {
+    await point("pointerdown", from, 0.5);
+    for (let i = 1; i <= 10; i++) {
+      await point("pointermove", from + ((to - from) * i) / 10, 0.5);
+      await shoot.advance(1);
+    }
+    await point("pointerup", to, 0.5);
+  };
+  /** Where a mouse gets the hand cursor, one pixel per cell of a grid over the pad. */
+  const map = async (name: string) => {
+    const cursors = await page.evaluate(
+      ([box, { columns, rows }]) => {
+        const pad = document.querySelector("#turn") as HTMLElement;
+        return Array.from({ length: columns * rows }, (_, i) => {
+          const clientX = box.left + (((i % columns) + 0.5) / columns) * box.width;
+          const clientY = box.top + ((Math.floor(i / columns) + 0.5) / rows) * box.height;
+          pad.dispatchEvent(new PointerEvent("pointermove", { clientX, clientY, pointerId: 1, pointerType: "mouse" }));
+          return pad.style.cursor === "pointer" ? 255 : pad.style.cursor === "default" ? 128 : 0;
+        });
+      },
+      [box, MAP] as const,
+    );
+    await shoot.map(name, cursors);
+    return cursors;
+  };
+  /** The middle of the cells with the hand cursor. */
+  const middle = (cursors: number[]) => {
+    const hits = cursors.flatMap((value, i) => (value === 255 ? [i] : []));
+    const cell = hits[hits.length >> 1];
+    if (cell === undefined) throw new Error("nothing can be tapped");
+    return [((cell % MAP.columns) + 0.5) / MAP.columns, (Math.floor(cell / MAP.columns) + 0.5) / MAP.rows] as const;
+  };
+  const hook = (name: "fetch" | "board", value?: string) =>
+    page.evaluate(([name, value]) => window.__gl?.[name](value as string), [name, value] as const);
+  const press = (key: "forward" | "back" | "left" | "right", pressed: boolean) =>
+    page.evaluate(
+      ([key, pressed]) => {
+        const gl = window.__gl;
+        if (gl?.press) gl.press(key, pressed);
+        else if (gl?.keys) gl.keys[key.charAt(0)] = pressed ? 1 : 0;
+      },
+      [key, pressed] as const,
+    );
+  const goAndRest = async (stop: number) => {
+    await shoot.go(stop);
+    await shoot.advance((SHOTS_PER_TRANSITION + 1) * STEPS_PER_SHOT);
+    await shoot.rest();
+  };
+
+  await shoot.rest();
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>("#play")?.click();
+  });
+  await map("board-map");
+  for (const [i, [from, to]] of (
+    [
+      [0.3, 0.7],
+      [0.4, 0.8],
+      [0.8, 0.3],
+    ] as const
+  ).entries()) {
+    await drag(from, to);
+    await shoot.advance(6);
+    await shoot.screen(`board-turning-${i + 1}`);
+    await shoot.rest();
+    await shoot.screen(`board-turned-${i + 1}`);
+  }
+  for (const action of ["sifirla", "program", "kilit"]) {
+    await hook("board", action);
+    await shoot.advance(30);
+    await shoot.screen(`board-${action}-early`);
+    await shoot.advance(60);
+    await shoot.screen(`board-${action}-late`);
+    await shoot.advance(400);
+  }
+
+  await goAndRest(1);
+  await tap(...middle(await map("phone-map")));
+  await shoot.advance(90);
+  await shoot.screen("phone-app");
+  await tap(...middle(await map("phone-app-map")));
+  await shoot.advance(90);
+  await shoot.screen("phone-app-tapped");
+  await tap(0.02, 0.5); // beside the phone: back to its home screen
+  await shoot.advance(90);
+  await drag(0.4, 0.7);
+  await shoot.rest();
+  await shoot.screen("phone-turned");
+
+  await goAndRest(2);
+  await tap(...middle(await map("robot-map")));
+  await shoot.advance(90);
+  await shoot.screen("robot-face-tapped");
+  await tap(0.02, 0.5);
+  await shoot.advance(90);
+  await drag(0.4, 0.6);
+  await shoot.rest();
+  await shoot.screen("robot-turned");
+  await page.evaluate(() => window.__gl?.aux(4));
+  await shoot.advance(90);
+  for (const [i, keys] of ([["forward"], ["forward", "left"], ["back", "right"], ["right"]] as const).entries()) {
+    for (const key of keys) await press(key, true);
+    await shoot.advance(50);
+    await shoot.screen(`robot-driven-${i + 1}`);
+    for (const key of keys) await press(key, false);
+    await shoot.advance(20);
+  }
+  await hook("fetch", "elma");
+  for (let shot = 1; shot <= 6; shot++) {
+    await shoot.advance(110);
+    await shoot.screen(`robot-fetch-one-${shot}`);
+  }
+  await shoot.advance(600);
+  await hook("fetch");
+  for (let shot = 1; shot <= 10; shot++) {
+    await shoot.advance(180);
+    await shoot.screen(`robot-fetch-all-${shot}`);
+  }
+  await shoot.advance(900);
+  await shoot.screen("robot-all-fetched");
+  await page.evaluate(() => window.__gl?.aux(0));
+  await shoot.advance(120);
+
+  await goAndRest(3);
+  await tap(...middle(await map("laptop-map")));
+  await shoot.advance(90);
+  await shoot.screen("laptop-tapped");
+  await map("laptop-close-map");
+  await tap(0.5, 0.45);
+  await shoot.advance(60);
+  await shoot.screen("laptop-next-slide");
+  await tap(0.02, 0.02);
+  await shoot.advance(120);
+  await drag(0.6, 0.4);
+  await shoot.rest();
+  await shoot.screen("laptop-turned");
+};
+
 const portfolio: Job = async (shoot) => {
   await shoot.scrollThrough();
   for (const id of SECTIONS) await shoot.section(id);
@@ -350,6 +537,7 @@ const jobs: { set: SetName; name: string; settings: Settings; job: Job }[] = [
   { set: "scene", name: "night", settings: { night: true }, job: stops(false) },
   { set: "scene", name: "english", settings: { english: true }, job: stops(false) },
   { set: "scene", name: "close", settings: {}, job: closeViews(false) },
+  { set: "scene", name: "touch", settings: {}, job: touch },
   { set: "portfolio", name: "day", settings: {}, job: portfolio },
   { set: "portfolio", name: "night", settings: { night: true }, job: portfolio },
   { set: "portfolio", name: "english", settings: { english: true }, job: portfolio },
@@ -408,7 +596,9 @@ try {
       if (/^(phone|desktop)-.+\.png$/.test(name)) await rm(join(out, set, name));
     }
   }
-  const queue = jobs.filter(({ set }) => sets.includes(set)).flatMap((job) => views.map((view) => ({ job, view })));
+  const queue = jobs
+    .filter(({ set, name }) => sets.includes(set) && (!options.only || options.only === name))
+    .flatMap((job) => views.map((view) => ({ job, view })));
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) await run(browser, url, next.view, next.job);
   };

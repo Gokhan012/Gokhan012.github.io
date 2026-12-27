@@ -18,6 +18,9 @@ Standing orders from Gökhan (2026-12-27): go through the whole plan without ask
 ## In progress
 - 2.2 Antigravity, branch `task/2.2-tests`, brief `docs/handoff/2.2-tests-accessibility.md`
 
+## For the iPhone
+- `npm run wifi` builds and serves on the local network; open the first "Network" address it prints (2026-12-28: http://192.168.1.229:4180). Windows Firewall blocks Node on networks marked "Public", and the network here is marked so; changing that is up to Gökhan.
+
 ## Next
 - Merge both, final `main`, `scene`, `portfolio` comparison, final report. Then stop: 1.8 belongs to Gökhan.
 

@@ -7,55 +7,15 @@
 //   KB      everything that was downloaded until then and one second later
 // The processor is slowed down four times and the line has 1.6 Mbit/s and 150 ms, as Lighthouse does for phones.
 // The server compresses text as GitHub Pages does. It is not an iPhone: compare only numbers from the same machine.
-import { readFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
-import { extname, join, resolve } from "node:path";
-import { gzipSync } from "node:zlib";
-
 import { chromium, type Browser } from "@playwright/test";
 
 import { browserLock } from "../baseline/lock.ts";
-
-const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".txt": "text/plain; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".webp": "image/webp",
-  ".woff2": "font/woff2",
-};
-const TEXT = new Set([".html", ".js", ".css", ".json", ".txt", ".svg"]);
+import { serveCompressed, slowDown } from "./slow-line.ts";
 
 const words = process.argv.slice(2).map((word) => word.split("=") as [string, string]);
 const runs = Number(words.find(([name]) => name === "runs")?.[1] ?? 3);
 const night = words.some(([name]) => name === "night");
 const builds = words.filter(([name]) => name !== "runs" && name !== "night");
-
-async function serve(folder: string) {
-  const server = createServer((request, response) => {
-    const path = decodeURIComponent(new URL(request.url ?? "/", "http://local").pathname);
-    const file = join(resolve(folder), extname(path) ? path : join(path, "index.html"));
-    readFile(file).then(
-      (body) => {
-        const type = extname(file);
-        const headers: Record<string, string> = {
-          "content-type": TYPES[type] ?? "application/octet-stream",
-          "cache-control": "max-age=600",
-        };
-        if (TEXT.has(type)) headers["content-encoding"] = "gzip";
-        response.writeHead(200, headers).end(TEXT.has(type) ? gzipSync(body, { level: 6 }) : body);
-      },
-      () => response.writeHead(404).end(),
-    );
-  });
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  return { server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/` };
-}
 
 interface Times {
   text: number;
@@ -73,14 +33,7 @@ async function visit(browser: Browser, url: string) {
   });
   const page = await context.newPage();
   const session = await context.newCDPSession(page);
-  await session.send("Network.enable");
-  await session.send("Network.emulateNetworkConditions", {
-    offline: false,
-    latency: 150,
-    downloadThroughput: (1.6 * 1024 * 1024) / 8,
-    uploadThroughput: (750 * 1024) / 8,
-  });
-  await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await slowDown(session);
   const names = new Map<string, string>();
   const sizes = new Map<string, number>();
   session.on("Network.requestWillBeSent", ({ requestId, request }) => names.set(requestId, request.url));
@@ -120,7 +73,7 @@ const median = (values: number[]) => values.toSorted((a, b) => a - b)[values.len
 const release = await browserLock("speed");
 const browser = await chromium.launch({ channel: "chromium" });
 try {
-  const servers = await Promise.all(builds.map(async ([name, folder]) => ({ name, ...(await serve(folder)) })));
+  const servers = await Promise.all(builds.map(async ([name, folder]) => ({ name, ...(await serveCompressed(folder)) })));
   const results = new Map<string, Awaited<ReturnType<typeof visit>>[]>();
   // In turns, so a slow moment of the machine does not hit one build only.
   for (let run = 0; run < runs; run++) {

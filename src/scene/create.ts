@@ -1,11 +1,27 @@
-import type { SceneAssets } from "./assets";
+import { loadModels, type SceneAssets } from "./assets";
 import type { Localized } from "../content/types";
 import type { SceneApi, SceneOptions } from "./contract";
+import { buildLaptop } from "./models/laptop";
+import { buildRobot } from "./models/robot";
 import { drawQuestion, questionDuration } from "./laptop/question";
 import { PhoneScreen } from "./phone/screen";
 import { Stage } from "./stage";
 
-/** Builds the scene when its files are there. Resolves to nothing when `signal` has stopped it meanwhile. */
+/** Lets the browser draw between two long pieces of work. Timers and frames may stand still in a test. */
+const breathe = () =>
+  new Promise<void>((done) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      done();
+    };
+    port2.postMessage(undefined);
+  });
+
+/**
+ * Builds the board and the phone when their files are there; robot and laptop follow and are announced by `complete`.
+ * Resolves to nothing when `signal` has stopped it meanwhile.
+ */
 export async function createScene(
   options: SceneOptions,
   signal: AbortSignal,
@@ -29,7 +45,17 @@ export async function createScene(
   };
   const stage = new Stage(options, assets, phone, demo, say);
   const { closeUp, world } = stage;
+  let gone = false;
+  const addModels = async () => {
+    const { robot, speaker } = await loadModels();
+    if (gone) return;
+    stage.add(2, buildRobot(robot));
+    await breathe();
+    if (!gone) stage.add(3, buildLaptop(speaker));
+  };
+  const complete = addModels();
   return {
+    complete,
     render: (motion, now) => {
       stage.render(motion, now);
     },
@@ -76,6 +102,7 @@ export async function createScene(
     },
     driveSpeed: () => world.drive.effort,
     dispose: (pageGone) => {
+      gone = true;
       stage.dispose(pageGone);
     },
   };

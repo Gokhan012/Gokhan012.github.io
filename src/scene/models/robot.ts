@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Vector3, type Quaternion } from "three";
 
 import { sceneLabels } from "../../content/scene-labels";
 import { cable, lathe, rotation, slab } from "../geometry";
@@ -38,24 +38,12 @@ function groupOf(shape: ModelShape, copy: number): MovingGroup | undefined {
   return jointOf[shape.i];
 }
 
-/** Gökhan's own robot from its CAD file, and three things it can fetch. */
-export function buildRobot(file: ModelFile): Model {
+/** Gökhan's own robot from its CAD file, and three things it can fetch. Without the file only its plates and labels. */
+export function buildRobot(file?: ModelFile): Model {
   const tilt = rotation(0.1745);
   const frame = new Vector3(0, 95.18, 189.26);
   const glass = new Vector3(0, 94.44, 193.44);
-  const parts: Part[] = [
-    part(slab(165.8, 76.7, 8.8, 9, 1.5, 16, 6), "dark", 0, 95.18, 189.26, tilt, { stowaway: true }),
-    part(slab(161.6, 72.6, 0.9, 7.6, 0.3, 16, 4), "glass", 0, 94.44, 193.44, tilt, { stowaway: true }),
-  ];
-  // Right lip of the face frame, so the edge of the phone is covered
-  const lip = new Vector3(82.9, 0, 5.9).applyQuaternion(tilt).add(frame);
-  parts.push(part(slab(5.6, 54, 2.4, 1, 0.6, 5, 3), "orange", lip.x, lip.y, lip.z, tilt));
-
-  for (const { shape, geometry, copy, position: p, rotation: turn, colour } of cadCopies(file)) {
-    parts.push(part(geometry, paint[colour] ?? "grey", p.x, p.y, p.z, turn, { group: groupOf(shape, copy) }));
-  }
-  parts.push(...buildCan(), ...buildApple(), ...buildCup());
-
+  const parts = file ? buildParts(file, tilt, frame) : [];
   const text = sceneLabels.robot;
   const at = (x: number, y: number, z: number) => new Vector3(x, y, z);
   return {
@@ -76,6 +64,22 @@ export function buildRobot(file: ModelFile): Model {
       label(at(36, 112, -189), at(0.1, 0, -1), text.charging),
     ],
   };
+}
+
+function buildParts(file: ModelFile, tilt: Quaternion, frame: Vector3): Part[] {
+  const parts: Part[] = [
+    part(slab(165.8, 76.7, 8.8, 9, 1.5, 16, 6), "dark", 0, 95.18, 189.26, tilt, { stowaway: true }),
+    part(slab(161.6, 72.6, 0.9, 7.6, 0.3, 16, 4), "glass", 0, 94.44, 193.44, tilt, { stowaway: true }),
+  ];
+  // Right lip of the face frame, so the edge of the phone is covered
+  const lip = new Vector3(82.9, 0, 5.9).applyQuaternion(tilt).add(frame);
+  parts.push(part(slab(5.6, 54, 2.4, 1, 0.6, 5, 3), "orange", lip.x, lip.y, lip.z, tilt));
+
+  for (const { shape, geometry, copy, position: p, rotation: turn, colour } of cadCopies(file)) {
+    parts.push(part(geometry, paint[colour] ?? "grey", p.x, p.y, p.z, turn, { group: groupOf(shape, copy) }));
+  }
+  parts.push(...buildCan(), ...buildApple(), ...buildCup());
+  return parts;
 }
 
 function buildCan(): Part[] {

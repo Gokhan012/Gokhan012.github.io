@@ -66,6 +66,8 @@ export class StageController {
   private wish: { stop: Stop; run: (scene: SceneApi) => void } | undefined;
   private quickView = false;
   private opening = true;
+  /** Every machine of the scene is there. */
+  private complete = false;
   private lockedFromPage = false;
   private seen: { item?: FetchItem; distanceCm?: number } = {};
   private shownTone = "";
@@ -219,17 +221,34 @@ export class StageController {
     this.scene = scene;
     scene.setLanguage(this.language);
     scene.setNight(this.night);
-    exposeScene(scene);
     this.partArrived();
-    if (this.calm || this.clock.motion.to !== 0) {
+    let risen = false;
+    let complete = false;
+    const ready = () => {
+      if (!risen || !complete || this.scene !== scene) return;
       this.opening = false;
       this.set({ scene: "ready" });
+      this.autoplay.restart(performance.now());
+    };
+    scene.complete.then(
+      () => {
+        if (this.scene !== scene) return;
+        this.complete = complete = true;
+        exposeScene(scene);
+        if (this.state.goal !== this.clock.motion.to) this.clock.go(this.state.goal);
+        ready();
+      },
+      () => undefined, // reported by the canvas
+    );
+    if (this.calm || this.clock.motion.to !== 0) {
+      risen = true;
       return;
     }
     this.set({ scene: "dark" });
     let frames = 0;
     // The first frames compile the materials and would stutter.
     const rise = () => {
+      if (this.scene !== scene) return;
       if (++frames < 4) {
         requestAnimationFrame(rise);
         return;
@@ -237,9 +256,8 @@ export class StageController {
       scene.welcome();
       this.set({ scene: "rising" });
       this.later("opening", RISE_MS, () => {
-        this.opening = false;
-        this.set({ scene: "ready" });
-        this.autoplay.restart(performance.now());
+        risen = true;
+        ready();
       });
     };
     requestAnimationFrame(rise);
@@ -295,7 +313,8 @@ export class StageController {
 
   private choose(stop: Stop) {
     this.wish = undefined;
-    this.clock.go(stop);
+    // The robot and the laptop arrive a little later than the board; until then the choice waits.
+    if (!this.scene || this.complete || stop < 2) this.clock.go(stop);
     this.set({ goal: stop });
   }
 

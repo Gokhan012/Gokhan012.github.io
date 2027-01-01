@@ -74,12 +74,38 @@ const paint: Record<string, FinishName | Finish> = {
   a8adb3: "steel",
 };
 
-export function buildLaptop(speaker: ModelFile): Model {
+const lean = rotation(-0.3);
+const hinge = new Vector3(0, HINGE.y, HINGE.z);
+const onLid = (x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(lean).add(hinge);
+const speakerTurn = rotation(0, SPEAKER.turn);
+const onSpeaker = (x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(speakerTurn);
+
+/** The laptop and the things beside it. Without the file of the speaker only its plates and labels. */
+export function buildLaptop(speaker?: ModelFile): Model {
+  const parts = speaker ? buildParts(speaker) : [];
+  const text = sceneLabels.laptop;
+  const at = (x: number, y: number, z: number) => new Vector3(x, y, z);
+  return {
+    frame: plate("frame", LID, "shell", onLid(0, 122, -3.5), lean),
+    glass: plate("glass", LID_GLASS, "glass", onLid(0, 124.5, 0.2), lean),
+    parts,
+    labels: [
+      label(onSpeaker(0, 50, 46).add(SPEAKER.position), onSpeaker(0, 0.2, 1), text.speaker),
+      label(onSpeaker(0, 50, -46).add(SPEAKER.position), onSpeaker(0, 0, -1), text.speakerBack),
+      label(at(0, DECK + 1, TOUCHPAD.z), at(0, 1, 0.5), text.touchpad, true),
+      label(onLid(0, 150, 1), at(0, 0.3, 0.95), text.screen, true),
+      label(at(-60, DECK + 3, -20), at(-0.2, 0.8, 0.4), text.computer),
+      label(at(-176, 13, -36), at(-1, 0, 0.1), text.leftPorts),
+      label(at(176, 13, 6), at(1, 0, 0.1), text.rightPorts),
+      label(at(60, 13.5, -131), at(0, 0, -1), text.vents),
+      label(onLid(-60, 130, -8), at(0, -0.2, -1), text.lid),
+    ],
+  };
+}
+
+function buildParts(speaker: ModelFile): Part[] {
   const parts: Part[] = [];
   const flat = rotation(-HALF_PI);
-  const lean = rotation(-0.3);
-  const hinge = new Vector3(0, HINGE.y, HINGE.z);
-  const onLid = (x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(lean).add(hinge);
   const add = (
     shape: Shape,
     finish: FinishName | Finish,
@@ -169,33 +195,13 @@ export function buildLaptop(speaker: ModelFile): Model {
   addLid(slab(3, 3, 0.4, 1.5, 0.1, 8), "lens", 0, 234.6, 0.4);
 
   // Gökhan's own speaker, from its CAD file
-  const speakerTurn = rotation(0, SPEAKER.turn);
-  const onSpeaker = (x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(speakerTurn);
   for (const { geometry, position, rotation: turn, colour } of cadCopies(speaker)) {
     const p = position.applyQuaternion(speakerTurn).add(SPEAKER.position);
     const finish = paint[colour] ?? "white";
     parts.push(part(geometry, finish, p.x, p.y, p.z, speakerTurn.clone().multiply(turn), { unit: "speaker" }));
   }
   parts.push(...buildMug());
-
-  const text = sceneLabels.laptop;
-  const at = (x: number, y: number, z: number) => new Vector3(x, y, z);
-  return {
-    frame: plate("frame", LID, "shell", onLid(0, 122, -3.5), lean),
-    glass: plate("glass", LID_GLASS, "glass", onLid(0, 124.5, 0.2), lean),
-    parts,
-    labels: [
-      label(onSpeaker(0, 50, 46).add(SPEAKER.position), onSpeaker(0, 0.2, 1), text.speaker),
-      label(onSpeaker(0, 50, -46).add(SPEAKER.position), onSpeaker(0, 0, -1), text.speakerBack),
-      label(at(0, DECK + 1, TOUCHPAD.z), at(0, 1, 0.5), text.touchpad, true),
-      label(onLid(0, 150, 1), at(0, 0.3, 0.95), text.screen, true),
-      label(at(-60, DECK + 3, -20), at(-0.2, 0.8, 0.4), text.computer),
-      label(at(-176, 13, -36), at(-1, 0, 0.1), text.leftPorts),
-      label(at(176, 13, 6), at(1, 0, 0.1), text.rightPorts),
-      label(at(60, 13.5, -131), at(0, 0, -1), text.vents),
-      label(onLid(-60, 130, -8), at(0, -0.2, -1), text.lid),
-    ],
-  };
+  return parts;
 }
 
 function buildMug(): Part[] {

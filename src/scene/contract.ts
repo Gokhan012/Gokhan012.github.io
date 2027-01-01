@@ -85,6 +85,8 @@ export interface SceneState {
 }
 
 export interface SceneApi {
+  /** The robot and the laptop are there too. Until then only the stops 0 and 1 can be shown. */
+  readonly complete: Promise<void>;
   /** Draws one frame if anything changed. The caller owns the loop and stops it when nothing is visible. */
   render(motion: Motion, now: number): void;
   state(): SceneState;

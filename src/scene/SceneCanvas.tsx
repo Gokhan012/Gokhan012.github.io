@@ -75,7 +75,15 @@ export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, on
         stop.signal,
         assets,
       );
-      if (scene) onReady(scene);
+      if (!scene) return;
+      const built = scene;
+      built.complete.catch((error: unknown) => {
+        if (scene !== built) return;
+        scene = undefined;
+        built.dispose();
+        onFail(error);
+      });
+      onReady(built);
     };
     load().catch((error: unknown) => {
       if (!stop.signal.aborted) onFail(error);

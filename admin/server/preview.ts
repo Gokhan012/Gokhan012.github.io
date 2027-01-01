@@ -1,6 +1,7 @@
+import { fileURLToPath } from "node:url";
 import { createServer, type Plugin } from "vite";
 import type { Content } from "../../content-check/schema.ts";
-import { contentPlugin } from "../../vite.config.ts";
+import { siteConfig } from "../../vite.config.ts";
 import { Files } from "./files.ts";
 import { mediaPath } from "./media.ts";
 
@@ -10,7 +11,7 @@ if (typeof window !== "undefined") {
  const url=new URL(location.href);
  const english=url.pathname.startsWith("/en/");
 
- localStorage.setItem("dil", english || url.searchParams.get("previewLanguage")==="en"?"en":"tr");
+ localStorage.setItem("dil", english?"en":"tr");
  const night=url.searchParams.get("gece");
  if(night==="0"||night==="1")localStorage.setItem("gece",night==="1"?"1":"");
  const key="preview-scroll:"+url.pathname;
@@ -65,12 +66,6 @@ export async function startPreview(files: Files, panel: string): Promise<Preview
             res.end(bytes);
             return;
           }
-          if (path === "/en/") {
-            url.searchParams.set("previewLanguage", "en");
-            res.writeHead(302, { Location: "/" + url.search });
-            res.end();
-            return;
-          }
           next();
         } catch {
           deny();
@@ -78,17 +73,12 @@ export async function startPreview(files: Files, panel: string): Promise<Preview
       });
     },
   };
+  const config = siteConfig(() => content, files.folder("public/media"));
   const server = await createServer({
+    ...config,
+    configFile: fileURLToPath(new URL("./preview.config.ts", import.meta.url)),
     root: files.root,
-    plugins: [preview, contentPlugin(() => content)],
-    server: {
-      host: "127.0.0.1",
-      port: 0,
-      cors: false,
-      open: false,
-      fs: { strict: true, deny: ["**/admin/**", "**/.env*", "**/.git/**", "**/*.{crt,pem}", "**/src/content/data/**"] },
-      watch: { ignored: ["**/admin/drafts/**", "**/src/content/data/**"] },
-    },
+    plugins: [preview, ...(config.plugins ?? [])],
   });
   await server.listen();
   const address = server.httpServer?.address();

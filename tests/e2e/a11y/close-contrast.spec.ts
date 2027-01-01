@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
+import { codeQuestions } from "../../../src/content/code-questions.ts";
 import {
   advance,
   collectTargets,
@@ -148,8 +149,8 @@ test.describe("contrast of text and controls in close views", () => {
         });
         await closeCurrentView(page);
 
-        // 6. Question demo on the laptop: all three questions, while working and with the answer
-        for (const qIndex of [0, 1, 2]) {
+        // 6. Question demo on the laptop: every published question, while working and with the answer
+        for (const qIndex of codeQuestions.keys()) {
           if (qIndex === 0) {
             await page.evaluate(() => {
               document.querySelector<HTMLElement>("#totry")?.click();

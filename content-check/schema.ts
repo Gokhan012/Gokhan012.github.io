@@ -42,7 +42,7 @@ export const site = object({
   home: object({ title: text("Sayfa başlığı"), description: text("Sayfa açıklaması", 0, false, true) }),
   profile: object({
     photo: media,
-    cv: text("Özgeçmiş dosyası", 0, true),
+    cv: object({ tr: file, en: file }).meta({ title: "Özgeçmiş dosyası", optional: true, perLanguage: true }),
     linkedin: address,
     lookingFor: object({ on: z.boolean().describe("Göster"), text: text("Arayış", 0, true, true) }),
     languages: z.array(object({ id, name: text("Dil"), level: text("Seviye") })),

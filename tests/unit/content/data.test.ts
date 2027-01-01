@@ -188,6 +188,7 @@ describe("content validation", () => {
     mutate(d);
     expect(check(d).errors).toContainEqual({
       path,
+      segments: expect.any(Array),
       file: path.split(/[.[]/)[0] + ".json",
       message: expect.any(String),
     });
@@ -204,14 +205,43 @@ describe("content validation", () => {
     expect(check(d)).toEqual({
       errors: [],
       gaps: [
-        { file: "site.json", path: "site.home.title.en", message: "Çeviri eksik." },
-        { file: "projects.json", path: "projects[0].name.tr", message: "Çeviri eksik." },
+        {
+          segments: ["site", "home", "title", "en"],
+          file: "site.json",
+          path: "site.home.title.en",
+          message: "Çeviri eksik.",
+        },
+        {
+          segments: ["projects", 0, "name", "tr"],
+          file: "projects.json",
+          path: "projects[0].name.tr",
+          message: "Çeviri eksik.",
+        },
       ],
     });
     const out = publish(d);
     expect(out.messages.en.shell.title).toBe(d.site.home.title.tr);
     expect(first(out.projects).name.tr).toBe(first(d.projects).name.en);
     expect(d.site.home.title.en).toBe("");
+  });
+  it("keeps CV files independent and omits disabled or empty fields", () => {
+    const d = copy();
+    d.site.profile.cv.tr = "/media/data.test.ts";
+    d.site.profile.lookingFor.text = d.site.home.title;
+    expect(check(d, import.meta.dirname)).toEqual({ errors: [], gaps: [] });
+    const out = publish(d);
+    expect(out.profile.cv.en).toBe("");
+    expect(out.profile.lookingFor).not.toHaveProperty("text");
+    expect(first(out.projects)).not.toHaveProperty("role");
+    expect(first(out.projects)).not.toHaveProperty("video");
+    expect(first(out.messages.tr.portfolio.experience.items)).not.toHaveProperty("end");
+    first(d.projects).role = d.site.home.title;
+    first(d.experience).start = "2025";
+    d.site.profile.lookingFor.on = true;
+    const updated = publish(d);
+    expect(first(updated.projects).role).toEqual(d.site.home.title);
+    expect(first(updated.messages.tr.portfolio.experience.items).start).toBe("2025");
+    expect(updated.profile.lookingFor).toHaveProperty("text");
   });
   it("escapes editable 404 content", () => {
     const d = copy();

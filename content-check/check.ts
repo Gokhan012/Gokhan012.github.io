@@ -5,6 +5,7 @@ import { formSchema, schema, knownProjects } from "./schema.ts";
 export interface Finding {
   file: string;
   path: string;
+  segments: (string | number)[];
   message: string;
 }
 
@@ -31,7 +32,8 @@ export function check(input: unknown, mediaDir = resolve("public/media")) {
   const errors: Finding[] = [];
   const gaps: Finding[] = [];
   function report(path: string, message: string, list = errors) {
-    list.push({ file: path.split(/[.[]/)[0] + ".json", path, message });
+    const segments = (path.match(/[^.[\]]+/g) ?? []).map((key) => (/^\d+$/.test(key) ? Number(key) : key));
+    list.push({ file: String(segments[0]) + ".json", path, segments, message });
   }
   const parsed = schema.safeParse(input);
   if (!parsed.success) {

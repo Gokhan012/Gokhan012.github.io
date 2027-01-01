@@ -2,3 +2,5 @@
 *.png binary
 *.jpg binary
 *.woff2 binary
+public/scene/*.txt binary
+*.webp binary

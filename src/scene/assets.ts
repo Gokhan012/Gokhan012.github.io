@@ -1,4 +1,4 @@
-import type { ModelFile } from "./models/files";
+import { unpackModel, type ModelFile } from "./models/files";
 
 export interface SceneAssets {
   robot: ModelFile;
@@ -32,14 +32,16 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
 async function loadModel(url: string): Promise<ModelFile> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  return (await response.json()) as ModelFile;
+  return unpackModel(await response.text());
 }
 
 const ROOMS = ["kart", "telefon", "robot", "pc"] as const;
 
+const roomImage = (room: (typeof ROOMS)[number], wide: boolean, night: boolean) =>
+  loadImage(`/scene/${night ? "gece" : "oda"}-${room}-${wide ? "d" : "m"}.jpg`);
+
 /** Room pictures of the four stops, for phones (m) or wide screens (d). */
-export const roomImages = (wide: boolean, night: boolean) =>
-  ROOMS.map((room) => loadImage(`/scene/${night ? "gece" : "oda"}-${room}-${wide ? "d" : "m"}.jpg`));
+export const roomImages = (wide: boolean, night: boolean) => ROOMS.map((room) => roomImage(room, wide, night));
 
 /** The texts on the models are drawn once, so their fonts have to be there first. */
 const fonts = () =>
@@ -52,19 +54,19 @@ const fonts = () =>
 export const ASSET_COUNT = 5;
 
 /** `onPart` is called once for each of the ASSET_COUNT parts the visitor sees arriving. */
-export async function loadAssets(wide: boolean, onPart: () => void): Promise<SceneAssets> {
+export async function loadAssets(wide: boolean, night: boolean, onPart: () => void): Promise<SceneAssets> {
   const part = async <T>(loading: Promise<T>) => {
     const result = await loading;
     onPart();
     return result;
   };
-  const room = roomImages(wide, false)[0];
   const [robot, speaker, studio, grain, , appLogo] = await Promise.all([
-    part(loadModel("/scene/robot.json")),
-    part(loadModel("/scene/hoparlor.json")),
-    part(loadImage("/scene/isik.png")),
+    part(loadModel("/scene/robot.txt")),
+    part(loadModel("/scene/hoparlor.txt")),
+    part(loadImage("/scene/isik.webp")),
     part(loadImage("/scene/yuzey.png")),
-    part(Promise.resolve(room).catch(() => undefined)),
+    // The other rooms follow when the scene stands.
+    part(roomImage("kart", wide, night).catch(() => undefined)),
     loadImage("/images/crewup.png"),
     fonts(),
   ]);

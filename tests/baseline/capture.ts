@@ -238,9 +238,9 @@ async function open(browser: Browser, url: string, view: View, set: SetName, set
       } else await route.abort();
     },
   );
-  // The scene writes text on its models as soon as robot.json is there. Without this wait the text
+  // The scene writes text on its models as soon as its models are there. Without this wait the text
   // sometimes gets the fallback font, depending on which file arrives first.
-  await context.route("**/robot.json", async (route) => {
+  await context.route(/\/robot\.(json|txt)$/, async (route) => {
     await page.evaluate(() => Promise.all([...document.fonts].map((font) => font.load())).then(() => undefined));
     await route.continue();
   });
@@ -259,6 +259,8 @@ async function open(browser: Browser, url: string, view: View, set: SetName, set
       await page.waitForTimeout(100);
     }
   }
+  // Legacy has no links from the cards to the project pages; everything around them has to stay as it was.
+  if (target === "app") await page.addStyleTag({ content: "[data-page-link]{display:none!important}" });
   await page.evaluate(() => window.__test.settle());
   return { context, page, problems };
 }

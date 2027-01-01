@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { loadAssets } from "./assets";
 import type { FaceScreen, SceneApi, SceneEvents } from "./contract";
 import type { Language } from "../content/types";
 import styles from "./SceneCanvas.module.css";
@@ -23,6 +24,8 @@ interface Start {
 interface Props {
   /** Asked once, when the scene is built. */
   start(): Promise<Start>;
+  /** Night mode of the last visit: decides which room picture is fetched first. */
+  savedNight(): boolean;
   hint: string;
   padLabel: string;
   canvasClass?: string;
@@ -40,22 +43,26 @@ const complete = <T extends object>(elements: T): elements is { [K in keyof T]: 
   !Object.values(elements).includes(null);
 
 /** Holds the elements of the 3D scene and loads its engine after the page is readable. */
-export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onReady, onFail, view, children }: Props) {
+export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, onPart, onReady, onFail, view, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pad = useRef<HTMLDivElement>(null);
   const lines = useRef<SVGSVGElement>(null);
   const first = useRef<HTMLParagraphElement>(null);
   const second = useRef<HTMLParagraphElement>(null);
   const hintBox = useRef<HTMLParagraphElement>(null);
-  const callbacks = useRef({ start, onPart, onReady, onFail });
+  const callbacks = useRef({ start, savedNight, onPart, onReady, onFail });
 
   useEffect(() => {
-    const { start, onPart, onReady, onFail } = callbacks.current;
+    const { start, savedNight, onPart, onReady, onFail } = callbacks.current;
     const stop = new AbortController();
     let scene: SceneApi | undefined;
     const load = async () => {
       if (!hasWebGL()) throw new Error("This browser has no WebGL");
-      const [{ createScene }, options] = await Promise.all([import("./create"), start()]);
+      const engine = import("./create");
+      // The files of the scene do not wait for its engine.
+      const assets = loadAssets(innerWidth >= 960, savedNight(), () => onPart?.());
+      assets.catch(() => undefined); // reported below, after the engine has arrived
+      const [{ createScene }, options] = await Promise.all([engine, start()]);
       const elements = {
         canvas: canvas.current,
         pad: pad.current,
@@ -66,7 +73,7 @@ export function SceneCanvas({ start, hint, padLabel, canvasClass, onPart, onRead
       scene = await createScene(
         { ...options, elements: { ...elements, labels: [first.current, second.current] } },
         stop.signal,
-        () => onPart?.(),
+        assets,
       );
       if (scene) onReady(scene);
     };

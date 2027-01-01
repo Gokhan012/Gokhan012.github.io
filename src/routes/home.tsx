@@ -8,6 +8,16 @@ import { SiteProvider } from "../shell/SiteProvider";
 
 const ADDRESS = "https://gokhan012.github.io/";
 
+// Without this the browser finds the fonts only after the styles, and the text changes its form later.
+export const links: Route.LinksFunction = () =>
+  ["saira-latin", "saira-turkish", "saira-condensed-700-latin"].map((name) => ({
+    rel: "preload",
+    as: "font",
+    type: "font/woff2",
+    href: `/fonts/${name}.woff2`,
+    crossOrigin: "anonymous",
+  }));
+
 export const meta: Route.MetaFunction = () => {
   const { title, description } = messages[defaultLanguage].shell;
   return [

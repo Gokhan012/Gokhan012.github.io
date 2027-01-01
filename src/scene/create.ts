@@ -1,17 +1,17 @@
-import { loadAssets } from "./assets";
+import type { SceneAssets } from "./assets";
 import type { Localized } from "../content/types";
 import type { SceneApi, SceneOptions } from "./contract";
 import { drawQuestion, questionDuration } from "./laptop/question";
 import { PhoneScreen } from "./phone/screen";
 import { Stage } from "./stage";
 
-/** Loads everything and builds the scene. Resolves to nothing when `signal` has stopped it meanwhile. */
+/** Builds the scene when its files are there. Resolves to nothing when `signal` has stopped it meanwhile. */
 export async function createScene(
   options: SceneOptions,
   signal: AbortSignal,
-  onPart: () => void,
+  loading: Promise<SceneAssets>,
 ): Promise<SceneApi | undefined> {
-  const assets = await loadAssets(innerWidth >= 960, onPart);
+  const assets = await loading;
   if (signal.aborted) return undefined;
   const { events, reducedMotion } = options;
   let { language } = options;

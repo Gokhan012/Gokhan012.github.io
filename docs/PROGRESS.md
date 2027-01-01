@@ -60,3 +60,10 @@ Phase 4. Part B is merged (4.2 to 4.5). Comparison of the final build: main 162,
 - Own share pictures for the project pages: only the speaker has one, the others use the picture of the site.
 - Empty places for the panel: photo, CV (Turkish, English), LinkedIn, "what I am looking for", languages, certificates; start and end of the two entries under education and experience; for all eight projects role, team, dates, pictures, video; links except CrewUp and SmartCapture.
 - Longer texts for TanıKode, Fiksera, the turnstile, SmartCapture and the speaker; screenshots and dates of all projects; his role in each.
+
+Phase 5 (order of 2027-01-02: moving and settled pictures look the same). 5.1 is done, reviewed in two rounds by Codex:
+- Difference between a moving and a settled picture in the shadows (0-255, 208 moments, `tests/shadows/measure.ts`): mean 9.50 -> 3.57, darkness +7.83 -> +0.43, largest spot on average 38.6 -> 17.3. Largest change from frame to frame while it settles: 7.9, a lamp on the board. At the lowest step of quality the same lamp changes by 8.2. The largest single spot (114.3 -> 91.5) is the near laptop getting out of focus, not a shadow.
+- Settled pictures against legacy: 437 images, 0 failed, worst 0.0635%, as before. Most draw calls in a transition 85 -> 73.
+- Frame with graphics card on this PC at 430x932, factor 3: 1.6-2.0 -> 3.0-3.7 ms; processor slowed 4x: 2.9-3.9 -> 5.0-6.4 ms. Graphics memory 183.5 -> 191.2 MB at rest.
+- The scene arrives 1.1 s sooner (3.5 -> 2.4 s, `tests/shadows/start-time.ts`): shaders are prepared side by side.
+- Full check: 131 unit, 263 browser tests, panel and admin tests passed. Not tested on a real iPhone.

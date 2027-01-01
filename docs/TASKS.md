@@ -53,8 +53,8 @@ Order of 2027-01-01: moving and settled pictures look the same to the eye.
 
 | Id | Task | Owner | Files | State |
 |---|---|---|---|---|
-| 5.1 | Soft shadows while something moves, equal in darkness to the settled ones, steps by frame time, no visible change when the picture settles. Checks: `tests/shadows/measure.ts`, settled frames within 0.1% of legacy, at most 90 draw calls in transitions, at most 10 MB more graphics memory | Conductor | `src/scene/**`, `tests/shadows/**`, `tests/baseline/capture.ts` | in review |
-| 5.2 | Review of 5.1 | Codex | `docs/reviews/5.1-shadows.md` | open |
+| 5.1 | Soft shadows while something moves, equal in darkness to the settled ones, steps by frame time, no visible change when the picture settles. Checks: `tests/shadows/measure.ts`, settled frames within 0.1% of legacy, at most 90 draw calls in transitions, at most 10 MB more graphics memory | Conductor | `src/scene/**`, `tests/shadows/**`, `tests/baseline/capture.ts` | done |
+| 5.2 | Review of 5.1 | Codex | `docs/reviews/5.1-shadows.md` | done, two rounds |
 
 ## Phase 3: later
 

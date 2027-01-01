@@ -67,6 +67,21 @@ test("a project opens from the home page, changes language and leads back", asyn
   await expect(page.locator("#projeler h2")).toBeInViewport();
 });
 
+test("every project card has a clear link to its page in both languages", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const links = page.locator("#projeler [data-page-link]");
+  for (const language of ["tr", "en"] as const) {
+    if (language === "en") await page.locator("#lang").click();
+    await expect(links).toHaveText(names.map(() => messages[language].portfolio.projects.page));
+    const targets = await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")));
+    expect(targets.toSorted()).toEqual(
+      pages.flatMap(({ path, lang }) => (lang === language ? [path] : [])).toSorted(),
+    );
+  }
+  await links.first().click();
+  await expect(page).toHaveURL(/\/en\/projects\/[\w-]+\/$/);
+});
+
 test("night mode is kept between the home page and a project page", async ({ page }) => {
   await page.goto("/projeler/fiksera/");
   await page.getByRole("button", { name: messages.tr.shell.header.night }).click();

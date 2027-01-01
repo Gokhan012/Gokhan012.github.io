@@ -84,6 +84,14 @@ export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectio
                     {copy.playSpeaker}
                   </button>
                 )}
+                <a
+                  className={`${styles.action} ${styles.page}`}
+                  href={projectPath(project.id, language)}
+                  aria-label={`${copy.page}: ${pick(project.name)}`}
+                  data-page-link
+                >
+                  {copy.page}
+                </a>
               </div>
               <ProjectMedia id={project.id} />
             </article>

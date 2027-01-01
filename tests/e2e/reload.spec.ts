@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { messages } from "../../src/content/site.ts";
+import { pauseAutoplay } from "./autoplay";
 import type { Language } from "../../src/content/types.ts";
 import type { Stop } from "../../src/scene/contract.ts";
 import { toneOf } from "../../src/scene/tone.ts";
@@ -41,16 +42,6 @@ async function readWireScaleX(page: Page): Promise<number> {
 
 async function waitForSceneReady(page: Page) {
   await expect(page.locator("#gl")).toHaveClass(/ready/, { timeout: 60_000 });
-}
-
-async function pauseAutoplay(page: Page) {
-  const play = page.locator("#play");
-  const running = [messages.tr.shell.stage.stopAutoplay, messages.en.shell.stage.stopAutoplay];
-  // A press before React has taken over the page is lost, and the scene would move on by itself later.
-  await expect(async () => {
-    if (running.includes((await play.getAttribute("aria-label")) ?? "")) await play.click();
-    expect(running).not.toContain(await play.getAttribute("aria-label", { timeout: 1000 }));
-  }).toPass();
 }
 
 async function waitForStopAtRest(page: Page, stop: Stop) {

@@ -136,4 +136,49 @@ describe("measureElementContrast", () => {
     const bg = makeImage(20, 20, () => [50, 50, 50]);
     expect(measureElementContrast(bg, bg, [{ x: 2, y: 2, width: 10, height: 10 }], WHITE)).toBeNull();
   });
+
+  it("returns null (unmeasurable) when text has nearly the same colour as its background", () => {
+    const bg = makeImage(30, 20, () => [252, 252, 252]);
+    const fg = paintRect(bg, 6, 5, 16, 10, [255, 255, 255]);
+    expect(measureElementContrast(fg, bg, [{ x: 4, y: 4, width: 20, height: 12 }], WHITE)).toBeNull();
+  });
+
+  it("ignores soft-edge rasterisation differences (10-20) on a bright ring outside the 2px zone", () => {
+    // Dark background rgb(13,28,25), gold ring at y=0..6, soft edge at y=7..8, white letters at y=12..19.
+    // The ring ends 4px above the letters (outside padCss=2), while the text line box starts at y=6.
+    const bg = makeImage(40, 24, (_x, y) => {
+      if (y <= 6) return [240, 194, 106];
+      if (y === 7) return [130, 112, 66];
+      if (y === 8) return [40, 46, 35];
+      return [13, 28, 25];
+    });
+    // Letters in `withFg` at y=12..19, PLUS rasterisation jitter of 10-20 on the ring's soft edge at y=7..8.
+    let withFg = paintRect(bg, 8, 12, 24, 8, [255, 255, 255]);
+    withFg = paintRect(withFg, 8, 7, 24, 1, [148, 126, 78]); // +18, +14, +12 jitter on soft edge
+    withFg = paintRect(withFg, 8, 8, 24, 1, [54, 58, 45]); // +14, +12, +10 jitter on soft edge
+
+    const result = measureElementContrast(withFg, bg, [{ x: 6, y: 6, width: 28, height: 16 }], WHITE, {
+      padCss: 2,
+    });
+    expect(result).not.toBeNull();
+    // Only the 24x8 = 192 letter pixels are counted; the jittered ring edge is ignored.
+    expect(result?.glyphPixels).toBe(192);
+    expect(result?.ratio99).toBeGreaterThan(15);
+    expect(result ? formatRgb(result.worstBg) : "").toBe("rgb(13,28,25)");
+  });
+
+  it("still fails when letters really touch a bright area", () => {
+    // Gold band at y=0..9; white letters at y=10..17 directly touching the gold band.
+    const bg = makeImage(40, 24, (_x, y) => (y <= 9 ? [240, 194, 106] : [13, 28, 25]));
+    const withFg = paintRect(bg, 8, 10, 24, 8, [255, 255, 255]);
+
+    const result = measureElementContrast(withFg, bg, [{ x: 6, y: 8, width: 28, height: 12 }], WHITE, {
+      padCss: 2,
+    });
+    expect(result).not.toBeNull();
+    expect(result?.glyphPixels).toBe(192);
+    // Dilation of 2px from y=10 reaches y=8..9 (gold), pulling ratio99 down to ~1.66.
+    expect(result?.ratio99).toBeCloseTo(1.66, 1);
+    expect(result ? formatRgb(result.worstBg) : "").toBe("rgb(240,194,106)");
+  });
 });

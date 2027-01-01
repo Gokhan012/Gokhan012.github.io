@@ -41,9 +41,11 @@ const STEP = 3200 / ((SHOTS + 1) * STEPS);
 const SPOT = 4;
 /**
  * `mean` and `dark` are averages over all pictures; the hard shadows before were at 9.5 and 7.8. Single pictures differ
- * more where the settled one is out of focus. Draw calls count for transitions.
+ * more where the settled one is out of focus. Draw calls count for transitions. `step` is for the four stops, where
+ * everything is sharp, and `steps` the average of the largest spots of all pictures (38.6 before). `area` is the least
+ * share of the picture at a stop that must have shadows, or nothing would be compared.
  */
-const LIMITS = { mean: 5, dark: 2, calls: 90, fade: 8 };
+const LIMITS = { mean: 5, dark: 2, calls: 90, fade: 8, step: 40, steps: 22, area: 0.005 };
 const SCENE_ONLY = "body *{visibility:hidden!important}#gl{visibility:visible!important}";
 const views = {
   phone: { viewport: { width: 430, height: 860 }, deviceScaleFactor: 2 },
@@ -61,6 +63,8 @@ const jobs = (["phone", "desktop"] as const)
 
 interface Result {
   name: string;
+  /** Share of the picture where shadows fall. */
+  area: number;
   mean: number;
   dark: number;
   step: number;
@@ -119,6 +123,7 @@ async function compare(moving: Buffer, settled: Buffer, lit: Buffer) {
     }
   }
   return {
+    area: count / b.light.length,
     mean: sum / Math.max(1, count),
     dark: signed / Math.max(1, count),
     step,
@@ -176,10 +181,11 @@ async function run(url: string, { view, night, name }: (typeof jobs)[number]): P
         ([a, b, detail]) => {
           const hooks = (window as unknown as { __gl: Hooks }).__gl;
           // Twice, because the mirror in the floor is drawn in every second moving picture.
+          const start = window.__test.drawCalls();
           hooks.still(false, b, detail);
-          const before = window.__test.drawCalls();
+          const middle = window.__test.drawCalls();
           hooks.still(a, b, detail);
-          return window.__test.drawCalls() - before;
+          return Math.max(middle - start, window.__test.drawCalls() - middle);
         },
         [settled, shadows, detail] as const,
       );
@@ -252,7 +258,7 @@ try {
   await mkdir(out, { recursive: true });
   const results = (await Promise.all(jobs.map((job) => run(server.url, job)))).flat();
   const line = (r: Result) =>
-    `${r.name.padEnd(34)} mean ${r.mean.toFixed(2).padStart(6)}  dark ${r.dark.toFixed(2).padStart(7)}  step ${r.step.toFixed(1).padStart(5)} at ${r.at.join(",")}  ${r.calls} draw calls  fade ${r.fade.toFixed(1)} ${r.fadeAt}`;
+    `${r.name.padEnd(34)} mean ${r.mean.toFixed(2).padStart(6)}  dark ${r.dark.toFixed(2).padStart(7)}  step ${r.step.toFixed(1).padStart(5)} at ${r.at.join(",")}  ${r.calls} draw calls  fade ${r.fade.toFixed(1)} ${r.fadeAt} area ${(r.area * 100).toFixed(0)}%`;
   const average = (of: Result[], key: "mean" | "dark" | "step") => of.reduce((sum, r) => sum + r[key], 0) / of.length;
   const most = (key: "calls" | "fade") => Math.max(...results.map((r) => r[key]));
   const groups = jobs.flatMap(({ name }) =>
@@ -269,9 +275,16 @@ try {
   const all = `all: mean ${average(results, "mean").toFixed(2)}, dark ${average(results, "dark").toFixed(2)}, largest step ${Math.max(...results.map((r) => r.step)).toFixed(1)}, average step ${average(results, "step").toFixed(1)}, largest fade ${most("fade").toFixed(1)}, most draw calls ${most("calls")}`;
   await writeFile(join(out, "numbers.txt"), [...results.map(line), "", ...groups, all, ""].join("\n"));
   console.log([...groups, all].filter(Boolean).join("\n"));
-  const over = results.filter((r) => (r.name.includes("-move-") && r.calls > LIMITS.calls) || r.fade > LIMITS.fade);
+  const over = results.filter((r) =>
+    r.name.includes("-move-")
+      ? r.calls > LIMITS.calls
+      : r.fade > LIMITS.fade || r.step > LIMITS.step || r.area < LIMITS.area,
+  );
   for (const r of over) console.log(`FAIL ${line(r)}`);
-  const far = average(results, "mean") > LIMITS.mean || Math.abs(average(results, "dark")) > LIMITS.dark;
+  const far =
+    average(results, "step") > LIMITS.steps ||
+    average(results, "mean") > LIMITS.mean ||
+    Math.abs(average(results, "dark")) > LIMITS.dark;
   if (far) console.log("FAIL the moving pictures do not look like the settled ones");
   if (far || over.length) process.exitCode = 1;
 } finally {

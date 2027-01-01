@@ -17,7 +17,7 @@ import {
   type Material,
   type Mesh,
   type Scene,
-  type Texture,
+  Texture,
   type WebGLRenderer,
 } from "three";
 
@@ -118,42 +118,59 @@ const skyLooks = Array.from({ length: LOOKS }, (_, i): Look => {
   };
 });
 
-/** A depth map the graphics card compares and smooths by itself. All materials share it, so it is never copied. */
-class CompareMap extends DepthTexture {
+/** Each renderer has its own map. This is the one of the renderer that works now. */
+let current: DepthTexture | undefined;
+/** Stands in the lists of uniforms. Three.js copies those for each material, and gets the map that belongs to it. */
+class CurrentMap extends Texture {
   override clone() {
-    return this;
+    return (current ?? this) as this;
   }
 }
-const depth = new CompareMap(WIDTH, HEIGHT, UnsignedShortType);
 
 const number = (value: number) => value.toFixed(6);
 const list = (values: readonly number[]) => values.map(number).join(",");
 
-/** Shader text that adds up what all `looks` see. The numbers never change, so they are written into the text. */
-function sum(looks: readonly Look[], place: Place, range: readonly [number, number], facing: boolean) {
+/** The numbers of all `looks` as constants for the shader; `place` is where the light of three.js stands. */
+function table(name: string, looks: readonly Look[], place: Place, range: readonly [number, number]) {
   const toUnit = new Matrix4().makeTranslation(0.5, 0.5, 0.5).multiply(new Matrix4().makeScale(0.5, 0.5, 0.5));
   const back = toUnit
     .clone()
     .multiply(viewFrom(new Vector3(...place), range))
     .invert();
-  return looks
-    .map(({ from, view, side, points, fade, x, y, size }, i) => {
-      const m = toUnit.clone().multiply(view).multiply(back).elements;
-      const row = (r: number) => `dot(p,vec4(${list([m[r] ?? 0, m[r + 4] ?? 0, m[r + 8] ?? 0, m[r + 12] ?? 0])}))`;
-      // On the floor a shadow cut off by the edge of the picture would show as a line, on a machine it would be missed.
-      const edge = list([0.75 / size, 0.5 - (facing ? 0.02 : fade)]);
-      const tile = list([x / WIDTH, y / HEIGHT, size / WIDTH, size / HEIGHT]);
-      const see = (point: string) => `look(at,side*${point}*vec2(${list(side)}),vec2(${edge}),vec4(${tile}))`;
-      const [first = 1, ...more] = points;
-      const extra = more.map((point) => `+detail*${see(number(point))}`).join("");
-      const look = `at=vec3(${row(0)},${row(1)},${row(2)});v=${see(more.length ? `mix(.75,${number(first)},detail)` : number(first))};${extra ? `if(detail>0.0)v=(v${extra})/(1.0+detail*${number(more.length)});` : ""}`;
-      const turned = `smoothstep(-.12,.4,dot(normal,vec3(${list(from.clone().normalize().toArray())})))`;
-      const value = facing ? `mix(.62,v,${turned})` : "v";
-      return i < LEAST_LOOKS
-        ? ` ${look}sum+=${value};`
-        : ` if(many>${number(i)}){${look}sum+=min(many-${number(i)},1.0)*${value};}`;
-    })
-    .join("\n");
+  const array = (part: string, values: (look: Look) => readonly number[]) =>
+    ` const vec4 ${name}${part}[${looks.length}]=vec4[${looks.length}](${looks.map((look) => `vec4(${list(values(look))})`).join(",")});\n`;
+  const row = (r: number) => (look: Look) => {
+    const m = toUnit.clone().multiply(look.view).multiply(back).elements;
+    return [m[r] ?? 0, m[r + 4] ?? 0, m[r + 8] ?? 0, m[r + 12] ?? 0];
+  };
+  return (
+    array("X", row(0)) +
+    array("Y", row(1)) +
+    array("Z", row(2)) +
+    array("Tile", ({ x, y, size }) => [x / WIDTH, y / HEIGHT, size / WIDTH, size / HEIGHT]) +
+    array("Side", ({ side, points, fade }) => [...side, 0.5 - fade, points.length]) +
+    array("From", ({ from }) => [...from.clone().normalize().toArray(), 0])
+  );
+}
+
+/**
+ * Shader text that adds up what all looks of a table see. Loops with an end that is not known beforehand, because the
+ * same text 16 times over took browsers on Windows seven seconds longer to turn into a program.
+ */
+function sum(name: string, looks: readonly Look[], facing: boolean) {
+  const size = looks[0]?.size ?? 1;
+  const [first = 1, second = 1, third = 1] = looks.find((look) => look.points.length > 1)?.points ?? [];
+  return `  int last=int(ceil(many));
+  for(int i=0;i<last;i++){
+   vec3 at=vec3(dot(p,${name}X[i]),dot(p,${name}Y[i]),dot(p,${name}Z[i]));vec4 s=${name}Side[i];
+   int points=detail>0.0?int(s.w):1;float v=0.0;
+   for(int k=0;k<points;k++){
+    float far=k>1?${number(third)}:k>0?${number(second)}:s.w>1.5?mix(.75,${number(first)},detail):1.0;
+    v+=(k>0?detail:1.0)*look(at,side*far*s.xy,vec2(${number(0.75 / size)},${facing ? number(0.48) : "s.z"}),${name}Tile[i]);
+   }
+   v/=1.0+detail*(s.w-1.0);
+   sum+=min(many-float(i),1.0)*${facing ? `mix(.62,v,smoothstep(-.12,.4,dot(normal,${name}From[i].xyz)))` : "v"};
+  }`;
 }
 
 /**
@@ -173,22 +190,22 @@ export const quickShadowShader = () => `
  float pairMean(float a){float odd=oddPixel();return clamp(a-dFdx(a)*dFdx(odd)*(odd-.5),0.0,1.0);}
  float look(vec3 at,vec2 side,vec2 edge,vec4 tile){
   at.xy+=side;vec2 off=abs(at.xy-.5);
-  return max(smoothstep(edge.y,.5,max(off.x,off.y)),texture(quickDepth,vec3(clamp(at.xy,edge.x,1.0-edge.x)*tile.zw+tile.xy,at.z)));
+  return max(smoothstep(edge.y,.5,max(off.x,off.y)),textureLod(quickDepth,vec3(clamp(at.xy,edge.x,1.0-edge.x)*tile.zw+tile.xy,at.z),0.0));
  }
- float quickSun(vec3 place,float detail){
-  vec4 p=vec4(place,1.0);vec3 at;float v,sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
-${sum(sunLooks, SUN_PLACE, SUN_RANGE, false)}
+${table("sun", sunLooks, SUN_PLACE, SUN_RANGE)}${table("sky", skyLooks, SKY_PLACE, SKY_RANGE)} float quickSun(vec3 place,float detail){
+  vec4 p=vec4(place,1.0);float sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
+${sum("sun", sunLooks, false)}
   return pairMean(sum/many);
  }
  float quickSky(vec3 place,float detail){
-  vec4 p=vec4(place,1.0);vec3 at;float v,sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
-${sum(skyLooks, SKY_PLACE, SKY_RANGE, false)}
+  vec4 p=vec4(place,1.0);float sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
+${sum("sky", skyLooks, false)}
   return pairMean(sum/many);
  }
  /** How much of the surroundings a surface sees that faces \`normal\`. */
  float quickReach(vec3 place,vec3 normal,float detail){
-  vec4 p=vec4(place,1.0);vec3 at;float v,sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
-${sum(skyLooks, SKY_PLACE, SKY_RANGE, true)}
+  vec4 p=vec4(place,1.0);float sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
+${sum("sky", skyLooks, true)}
   return pairMean(sum/many);
  }
 #endif
@@ -204,7 +221,11 @@ float getShadow(sampler2D map,vec2 size,float bias,float radius,vec4 coord){
  #if __VERSION__ >= 300
  if(QUICK(radius)){
   vec3 p=coord.xyz;p.z+=bias;
+  #ifdef STANDARD
+  shadow=quickSun(p,-radius-1.0);
+  #else
   if(radius<-6.0)shadow=quickSky(p,-radius-8.0);else shadow=quickSun(p,-radius-1.0);
+  #endif
  }else
  #endif
  shadow=settledShadow(map,size,bias,radius<-15.0?radius+16.0:radius,coord);
@@ -223,9 +244,10 @@ float spreadHighlight(float roughness){float a=roughness*roughness;return sqrt(s
 
 /** Gives every material that shows shadows the map. */
 export function shareQuickMap() {
+  const placeholder = new CurrentMap();
   for (const name of ["standard", "physical", "shadow"]) {
     const uniforms = (ShaderLib as unknown as Record<string, { uniforms: Record<string, IUniform> }>)[name]?.uniforms;
-    if (uniforms) uniforms.quickDepth = { value: depth };
+    if (uniforms) uniforms.quickDepth = { value: placeholder };
   }
 }
 
@@ -261,14 +283,18 @@ interface Repeated extends BufferGeometry {
 /** How many looks are drawn now. */
 let drawn = 2 * LOOKS;
 let material: ShaderMaterial | undefined;
+/** The geometry that is drawn at this moment. */
+let repeated: Repeated | undefined;
 
 const repeat = (_: unknown, __: unknown, ___: unknown, geometry: Repeated, with_: Material) => {
   if (with_ !== material) return;
+  repeated = geometry;
   geometry.isInstancedBufferGeometry = true;
   geometry.instanceCount = geometry._maxInstanceCount = drawn;
 };
 const once = (_: unknown, __: unknown, ___: unknown, geometry: Repeated) => {
   geometry.isInstancedBufferGeometry = false;
+  repeated = undefined;
 };
 
 /** Lets `mesh` throw a shadow, in the settled and in the moving picture. */
@@ -281,8 +307,10 @@ export function castShadow(mesh: Mesh) {
 
 /** The map that only the moving picture uses. */
 export class QuickMap {
+  /** The graphics card compares and smooths it by itself. */
+  private readonly depth = new DepthTexture(WIDTH, HEIGHT, UnsignedShortType);
   private readonly target = new WebGLRenderTarget(WIDTH, HEIGHT, {
-    depthTexture: depth,
+    depthTexture: this.depth,
     format: RedFormat,
     type: UnsignedByteType,
   });
@@ -290,12 +318,15 @@ export class QuickMap {
   private readonly camera = new OrthographicCamera(-1e5, 1e5, 1e5, -1e5, -1e5, 1e5) as Camera;
   private readonly material = depthMaterial();
   private readonly renderer: WebGLRenderer;
+  /** The graphics card can draw into the map. */
+  readonly complete: boolean;
 
   constructor(renderer: WebGLRenderer) {
     this.renderer = renderer;
     this.camera.layers.set(CASTERS);
     const gl = renderer.getContext() as WebGL2RenderingContext;
-    const { target } = this;
+    const { target, depth } = this;
+    this.use();
     renderer.setRenderTarget(target);
     renderer.clear();
     // Three.js always adds a colour picture. Only the depth is needed, and the colour would cost 4 MB.
@@ -309,7 +340,17 @@ export class QuickMap {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    this.complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     renderer.setRenderTarget(null);
+  }
+
+  static fits({ capabilities }: WebGLRenderer) {
+    return capabilities.isWebGL2 && capabilities.maxTextureSize >= Math.max(WIDTH, HEIGHT);
+  }
+
+  /** Materials that are prepared from now on get this map. */
+  use() {
+    current = this.depth;
   }
 
   /** `detail`: 0 on slow devices, 1 on fast ones. */
@@ -318,20 +359,27 @@ export class QuickMap {
     const { uniforms } = this.material;
     if (uniforms.ground) uniforms.ground.value = ground;
     if (uniforms.size) uniforms.size.value = size;
+    this.use();
     material = this.material;
     drawn = 2 * Math.ceil(LEAST_LOOKS + (LOOKS - LEAST_LOOKS) * detail);
     const clear = renderer.autoClear;
     renderer.autoClear = true;
     scene.overrideMaterial = this.material;
-    renderer.setRenderTarget(this.target);
-    renderer.render(scene, this.camera);
-    renderer.setRenderTarget(null);
-    scene.overrideMaterial = null;
-    renderer.autoClear = clear;
+    try {
+      renderer.setRenderTarget(this.target);
+      renderer.render(scene, this.camera);
+    } finally {
+      if (repeated) repeated.isInstancedBufferGeometry = false;
+      repeated = undefined;
+      renderer.setRenderTarget(null);
+      scene.overrideMaterial = null;
+      renderer.autoClear = clear;
+    }
   }
 
   dispose() {
-    depth.dispose();
+    if (current === this.depth) current = undefined;
+    this.depth.dispose();
     this.target.dispose();
     this.material.dispose();
   }

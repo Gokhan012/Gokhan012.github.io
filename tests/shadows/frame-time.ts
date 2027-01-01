@@ -1,4 +1,4 @@
-// node tests/shadows/frame-time.ts <name>=<build folder with dev routes> [...] [slow=4] [detail=0-1]
+// node tests/shadows/frame-time.ts <name>=<build folder with dev routes> [...] [slow=4]
 // Time for one moving picture in the middle of every transition: until the script is done, and until the graphics card
 // is done too. Builds take turns, so a busy moment of the computer hits all of them.
 // Compare only numbers from the same machine; it is not an iPhone.
@@ -17,7 +17,7 @@ declare global {
 
 const words = process.argv.slice(2).map((word) => word.split("=") as [string, string]);
 const option = (name: string) => words.find(([key]) => key === name)?.[1];
-const builds = words.filter(([name]) => name !== "slow" && name !== "detail");
+const builds = words.filter(([name]) => name !== "slow");
 const slow = Number(option("slow") ?? 1);
 const middle = (values: number[], share = 0.5) =>
   [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) * share)] ?? 0;
@@ -34,9 +34,7 @@ try {
     });
     const page = await context.newPage();
     await page.addInitScript(freeze, Date.parse("2026-01-15T10:24:00+03:00"));
-    await page.addInitScript((detail) => {
-      // The frozen page clock stands still, so the real one is kept before it is replaced.
-      Object.assign(window, { __detail: detail });
+    await page.addInitScript(() => {
       const counts = { vertices: 0 };
       Object.assign(window, { __counts: counts });
       const { prototype } = WebGL2RenderingContext;
@@ -49,7 +47,7 @@ try {
         counts.vertices += count * instances;
         drawElementsInstanced.call(this, mode, count, type, offset, instances);
       };
-    }, option("detail"));
+    });
     await page.goto(`${server.url}dev/scene`, { waitUntil: "networkidle" });
     while (!(await page.evaluate(() => "__gl" in window))) await page.waitForTimeout(100);
     await page.evaluate(() => {

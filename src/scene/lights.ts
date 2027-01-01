@@ -25,13 +25,16 @@ export class Lights {
   private readonly sun = new DirectionalLight(0xfff1e0, 1.55);
   /** Has no colour; its shadow finds corners the surrounding light cannot reach. */
   private readonly sky = new DirectionalLight(0xffffff, 0);
+  private readonly pair = [this.sun, this.sky] as const;
   private size = 1;
   /** The hard shadows of `legacy/` in moving pictures: without WebGL 2, and in tests that compare the movement. */
   plain: boolean;
   /** For measurements: no shadow falls anywhere. */
   private off = false;
   private readonly ground: Vector3;
-  /** Missing without WebGL 2; then the old, cheaper shadows stay. */
+  /** Added to the radius so that the shader of WebGL 2 takes the hard shadows. */
+  private readonly hard: number;
+  /** Missing without WebGL 2 and on cards with too small textures; then the old, cheaper shadows stay. */
   private readonly map: QuickMap | undefined;
 
   constructor(renderer: WebGLRenderer, scene: Scene, ground: Vector3) {
@@ -43,7 +46,7 @@ export class Lights {
     sky.shadow.mapSize.set(512, 512);
     sky.shadow.radius = SKY_RADIUS;
     sky.shadow.bias = SKY_BIAS;
-    for (const light of [sun, sky]) {
+    for (const light of this.pair) {
       light.castShadow = true;
       light.shadow.autoUpdate = false;
     }
@@ -51,9 +54,17 @@ export class Lights {
       light.layers.enable(LIVE);
       light.layers.enable(SMALL_PARTS);
     }
-    if (renderer.capabilities.isWebGL2) this.map = new QuickMap(renderer);
+    this.hard = renderer.capabilities.isWebGL2 ? 16 : 0;
+    const map = QuickMap.fits(renderer) ? new QuickMap(renderer) : undefined;
+    if (map?.complete) this.map = map;
+    else map?.dispose();
     this.plain = !this.map;
     scene.add(bounce, sun, sun.target, sky, sky.target);
+  }
+
+  /** Before materials are prepared. */
+  use() {
+    this.map?.use();
   }
 
   setNight(night: boolean) {
@@ -77,7 +88,7 @@ export class Lights {
     sky.target.position.copy(this.ground);
     this.place(-1);
     const half = size * MAP_HALF;
-    for (const light of [sun, sky]) {
+    for (const light of this.pair) {
       const { camera } = light.shadow;
       camera.left = camera.bottom = -half;
       camera.right = camera.top = half;
@@ -95,7 +106,7 @@ export class Lights {
     const angle = pass * 2.39996;
     sun.position.set(...(pass < 0 ? SUN_PLACE : sunPoint(halton(pass, 2) - 0.5, halton(pass, 3) - 0.5)));
     sky.position.set(...(pass < 0 ? SKY_PLACE : skyPoint(halton(pass, 5), angle)));
-    for (const light of [sun, sky]) light.position.multiplyScalar(size).add(ground);
+    for (const light of this.pair) light.position.multiplyScalar(size).add(ground);
     this.updateShadows();
   }
 
@@ -119,7 +130,7 @@ export class Lights {
       sun.shadow.normalBias = size * 0.005;
       map.draw(scene, this.ground, size, detail);
       // Both lights have no map of their own now, but places are still looked up through them.
-      for (const light of [sun, sky]) {
+      for (const light of this.pair) {
         light.updateMatrixWorld();
         light.target.updateMatrixWorld();
         light.shadow.updateMatrices(light);
@@ -133,7 +144,7 @@ export class Lights {
   /** Cheap hard shadows, good enough for the blurred mirror picture on the floor of the settled picture. */
   mirrored() {
     this.updateShadows();
-    this.coarse(this.map ? 16 : 0);
+    this.coarse(this.hard);
   }
 
   private coarse(below: number) {

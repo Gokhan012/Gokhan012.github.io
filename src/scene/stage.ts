@@ -31,6 +31,7 @@ import type { PhoneScreen } from "./phone/screen";
 import { buildRobot } from "./models/robot";
 import { PASSES, Picture } from "./picture";
 import { listen } from "./pointer";
+import { preparePrograms } from "./programs";
 import { Quality } from "./quality";
 import { createRenderer, grainTexture, LIVE, setExposure, studioLight } from "./renderer";
 import { CameraRig } from "./rig";
@@ -88,6 +89,7 @@ export class Stage {
   private nextWarmUp: 1 | 2 | 3 | undefined = 1;
   /** Machines whose parts are all there. */
   private machines = 2;
+  private gone = false;
   private touch: { side: -1 | 1; share: number } | undefined;
   private seen = "";
   /** Sideways way of the model when a stop is skipped. */
@@ -169,10 +171,18 @@ export class Stage {
   }
 
   /** The robot, then the laptop: their parts arrive after the board is shown. */
-  add(stop: 2 | 3, model: Model) {
+  async add(stop: 2 | 3, model: Model) {
     this.world.add(stop, model, this.model, this.grain);
+    this.stale = true;
+    await this.prepare();
     this.machines = stop + 1;
     this.stale = true;
+  }
+
+  /** Gets the programs of the graphics card ready while the page goes on. */
+  prepare() {
+    this.lights.use();
+    return preparePrograms(this.renderer, this.scene, this.rig.camera, () => this.gone);
   }
 
   /** Something runs that autoplay must not interrupt. */
@@ -328,7 +338,8 @@ export class Stage {
       this.showLive();
     }
     this.fadeTouch(elapsed);
-    if (this.nextWarmUp && this.nextWarmUp < this.machines && from === to && now > this.nextWarmUp * WARM_UP_MS) this.warmUp(this.nextWarmUp);
+    if (this.nextWarmUp && this.nextWarmUp < this.machines && from === to && now > this.nextWarmUp * WARM_UP_MS)
+      this.warmUp(this.nextWarmUp);
     if (this.table.tick(motion, now)) this.dirty = true;
     this.moveMachines(motion, arrived, elapsed);
     this.placeMachines(motion);
@@ -509,6 +520,7 @@ export class Stage {
 
   /** `pageGone`: the whole page is being left, not only this part of it. */
   dispose(pageGone = false) {
+    this.gone = true;
     removeEventListener("resize", this.forgetSize);
     this.stopListening();
     this.labels.dispose();
@@ -522,7 +534,8 @@ export class Stage {
     this.world.decals.dispose();
     this.scene.traverse((object) => {
       if (object instanceof DirectionalLight) {
-        for (const target of [object.shadow.map, object.shadow.mapPass]) (target as WebGLRenderTarget | null)?.dispose();
+        for (const target of [object.shadow.map, object.shadow.mapPass])
+          (target as WebGLRenderTarget | null)?.dispose();
       }
       if (!(object instanceof Mesh)) return;
       const { geometry, material } = object as Mesh<BufferGeometry, Material | Material[]>;

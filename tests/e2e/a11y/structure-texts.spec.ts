@@ -3,8 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { codeQuestions } from "../../../src/content/code-questions";
 import { slides } from "../../../src/content/laptop-slides";
 import { phoneApps, phoneTexts } from "../../../src/content/phone-apps";
-import { projects, skills } from "../../../src/content/projects";
-import { messages } from "../../../src/content/site";
+import { messages, projects, sections, skills, slugs } from "../../../src/content/published";
 import { collectExclusiveStrings } from "../../unit/a11y/texts";
 
 const { trOnly, enOnly } = collectExclusiveStrings(messages.tr, messages.en, [
@@ -181,34 +180,28 @@ function findLeakedStrings(visibleText: string, forbidden: readonly string[]): s
   return leaks;
 }
 
-const projectAuditPages = [
-  { path: "/projeler/kutu/", lang: "tr" as const },
-  { path: "/en/projects/kutu/", lang: "en" as const },
-  { path: "/projeler/fiksera/", lang: "tr" as const },
-  { path: "/en/projects/fiksera/", lang: "en" as const },
-];
+const projectAuditPages = projects.slice(0, 2).flatMap((p) => {
+  const slug = slugs[p.id];
+  return slug
+    ? [
+        { path: `/projeler/${slug.tr}/`, lang: "tr" as const },
+        { path: `/en/projects/${slug.en}/`, lang: "en" as const },
+      ]
+    : [];
+});
 
 test.describe("names, structure and language purity", () => {
   test("home page and quick view have valid headings, unique ids, accessible names and no mixed-language text", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#hak h2")).toBeVisible();
-    for (const id of [
-      "#hak",
-      "#p-crewup",
-      "#p-robot",
-      "#p-fiksera",
-      "#p-kutu",
-      "#p-turnike",
-      "#p-smart",
-      "#yetenek",
-      "#deneyim",
-      "#iletisim",
-    ]) {
+    await expect(page.locator(`#${sections[0] ?? "hak"} h2`)).toBeVisible();
+    for (const id of [...sections.map((s) => `#${s}`), ...projects.map((p) => `#p-${p.id}`)]) {
       await page.locator(id).scrollIntoViewIfNeeded();
     }
-    await expect(page.locator("#kutu")).toBeVisible();
+    if (projects.some((p) => p.id === "kutu")) {
+      await expect(page.locator("#kutu")).toBeVisible();
+    }
 
     for (const lang of ["tr", "en"] as const) {
       if (lang === "en") await page.locator("#lang").click();

@@ -74,7 +74,8 @@ export function publishDraft(files: Files, id: string, version: string) {
     item.list === "certificates"
       ? (content.site as { profile: { certificates: unknown[] } }).profile.certificates
       : (content[item.list] as unknown[]);
-  list.push(entry);
+  // "Siteye ekle" means that visitors see it.
+  list.push(entry && typeof entry === "object" && "visible" in entry ? { ...entry, visible: true } : entry);
   const added: string[] = [];
   try {
     for (const name of copied) {

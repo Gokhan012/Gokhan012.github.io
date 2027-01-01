@@ -8,6 +8,6 @@ export default defineConfig({
     cors: false,
     open: false,
     fs: { strict: true, deny: ["**/admin/**", "**/.env*", "**/.git/**", "**/*.{crt,pem}", "**/src/content/data/**"] },
-    watch: { ignored: ["**/admin/drafts/**", "**/src/content/data/**"] },
+    watch: { ignored: ["**/admin/drafts/**", "**/src/content/data/**", "**/build/**"] },
   },
 });

@@ -8,6 +8,7 @@ export interface PreviewPaneProps {
   previewBase: string;
   /** The project whose page is shown: one of the site, or a draft. */
   project: unknown;
+  isDraft: boolean;
   /** Part of the home page that belongs to the open form, such as "deneyim". */
   section?: string | undefined;
   content: Content;
@@ -24,6 +25,7 @@ const VIEWPORTS = {
 export function PreviewPane({
   previewBase,
   project,
+  isDraft,
   section,
   content,
   previewError,
@@ -48,7 +50,9 @@ export function PreviewPane({
     };
   }, []);
 
-  const activeProject = isRecord(project) ? project : null;
+  // A hidden project has no page. A draft is shown although it is not on the site yet.
+  const hidden = isRecord(project) && project.visible === false && !isDraft;
+  const activeProject = isRecord(project) && !hidden ? project : null;
   const slugObj = activeProject && isLocalizedValue(activeProject.slug) ? activeProject.slug : null;
   const projectSlug = slugObj ? slugObj[lang] || slugObj.tr : null;
 
@@ -150,6 +154,9 @@ export function PreviewPane({
           </button>
         </div>
 
+        {hidden && (
+          <p className={styles.badgeMuted}>Bu proje sitede gizli, sayfası yok. Görmek için “Sitede göster”i aç.</p>
+        )}
         {previewError && (
           <p className={styles.errorBox} role="alert">
             {previewError}

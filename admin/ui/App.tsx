@@ -862,6 +862,7 @@ export function App({ client }: AppProps) {
               ? openDraft.list === "projects" && openDraft.entry
               : activeMenu === "projects" && projectsList[selectedProject]
           }
+          isDraft={openDraft !== null}
           section={SECTION_OF[openDraft ? (openDraft.list === "certificates" ? "profile" : openDraft.list) : activeMenu]}
           content={draftContent}
           previewError={previewError}

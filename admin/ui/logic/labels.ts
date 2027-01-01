@@ -4,6 +4,13 @@ import type { JsonSchema } from "./schema.ts";
 /** Turkish names for the parts of the data whose schema has no title of its own, and for the values of lists. */
 const NAMES: Record<string, string> = {
   site: "Site",
+  visible: "Sitede göster",
+  id: "Kimlik",
+  hak: "Hakkımda",
+  projeler: "Projeler",
+  yetenek: "Yetenekler",
+  deneyim: "Eğitim ve deneyim",
+  iletisim: "İletişim",
   home: "Ana sayfa",
   profile: "Profil",
   photo: "Profil fotoğrafı",

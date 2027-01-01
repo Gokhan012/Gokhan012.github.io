@@ -3,43 +3,30 @@ import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { formSchema } from "../../content-check/schema.ts";
 import type { Change, Content, Job, Version } from "../api.ts";
+import { nameOf } from "../ui/logic/labels.ts";
 import { Failure, Files, conflict, dataDir, publicDir, names, hash, parseJson } from "./files.ts";
 import { mediaPath, references } from "./media.ts";
 
 const run = promisify(execFile);
-const labels: Record<string, string> = {
-  site: "Site",
-  profile: "Profil",
-  texts: "Metinler",
-  projects: "Projeler",
-  experience: "Eğitim ve deneyim",
-  skills: "Yetenekler",
-  phone: "Telefon",
-  laptop: "Dizüstü",
-  labels: "Model etiketleri",
-  questions: "Sorular",
-  tr: "Türkçe",
-  en: "İngilizce",
-  visible: "Görünür",
-  start: "Başlangıç",
-  end: "Bitiş",
-  links: "Bağlantılar",
-  points: "Maddeler",
-  chapters: "Bölümler",
-  screenshots: "Görseller",
-  quick: "Hızlı bakış",
-  slide: "Slayt",
-  tags: "Etiketler",
-};
 interface Field {
   title?: string;
+  description?: string;
   properties?: Record<string, Field>;
   items?: Field;
   prefixItems?: Field[];
 }
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const show = (v: unknown): string => (v === undefined ? "" : typeof v === "string" ? v : JSON.stringify(v));
+/** As it is written for a person. */
+const readable = (v: unknown) => (v === true ? "Açık" : v === false ? "Kapalı" : show(v));
+/** Measured from the picture itself, not a change of its own. */
+const MEASURED = new Set(["width", "height"]);
 const identity = (v: unknown) => (object(v) && typeof v.id === "string" ? v.id : undefined);
+/** The name of an entry in a list. */
+function called(v: unknown): string {
+  const item = v as { id?: string; name?: { tr?: string }; title?: { tr?: string } };
+  return item.name?.tr || item.title?.tr || nameOf(item.id ?? "");
+}
 function difference(before: unknown, after: unknown, place: string, field: Field, changes: Change[]) {
   if (show(before) === show(after)) return;
   if (Array.isArray(before) && Array.isArray(after)) {
@@ -50,14 +37,13 @@ function difference(before: unknown, after: unknown, place: string, field: Field
       if (show(left.map(identity)) !== show(right.map(identity)))
         changes.push({
           place: place + " › Sıra",
-          before: left.map(identity).join(", "),
-          after: right.map(identity).join(", "),
+          before: left.map(called).join(", "),
+          after: right.map(called).join(", "),
         });
       for (const id of ids) {
         const a = left.find((v) => identity(v) === id),
           b = right.find((v) => identity(v) === id);
-        const item = (b ?? a) as { name?: { tr?: string }; title?: { tr?: string } };
-        difference(a, b, place + " › " + (item.name?.tr || item.title?.tr || id), field.items ?? {}, changes);
+        difference(a, b, place + " › " + called(b ?? a), field.items ?? {}, changes);
       }
     } else
       for (let i = 0; i < Math.max(left.length, right.length); i++)
@@ -66,16 +52,17 @@ function difference(before: unknown, after: unknown, place: string, field: Field
     const a = object(before) ? before : {},
       b = object(after) ? after : {};
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      if (MEASURED.has(key)) continue;
       const child = field.properties?.[key] ?? {};
       difference(
         a[key],
         b[key],
-        [place, labels[key] || child.title || key].filter(Boolean).join(" › "),
+        [place, nameOf(key, child)].filter(Boolean).join(" › "),
         child,
         changes,
       );
     }
-  } else changes.push({ place, before: show(before), after: show(after) });
+  } else changes.push({ place, before: readable(before), after: readable(after) });
 }
 const keys = names.map((n) => dataDir + "/" + n + ".json");
 const remote = "refs/remotes/origin/develop";
@@ -147,7 +134,7 @@ export class Repository {
         const [commit = "", date = "", summary = ""] = head.split("\0");
         const places = paths
           .filter(Boolean)
-          .map((p) => (p.startsWith(publicDir + "/") ? "Medya" : (labels[p.slice(dataDir.length + 1, -5)] ?? p)));
+          .map((p) => (p.startsWith(publicDir + "/") ? "Medya" : nameOf(p.slice(dataDir.length + 1, -5))));
         return { commit, date, summary, places: [...new Set(places)] };
       });
   }

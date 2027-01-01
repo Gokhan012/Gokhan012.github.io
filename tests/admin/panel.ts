@@ -248,6 +248,7 @@ try {
     await expect(page.getByText("Taslak site verilerine eklendi.")).toBeVisible();
     const added = read("projects").at(-1);
     assert.equal(added?.slug.tr, "yagmur-olcer");
+    assert.equal(added?.visible, true);
     assert.match(added?.screenshots[0]?.src ?? "", /^\/media\//);
     assert.ok(existsSync(join(root, "public", added?.screenshots[0]?.src ?? "")));
   });
@@ -257,6 +258,7 @@ try {
     const dialog = page.getByRole("dialog", { name: "Değişiklikleri gönder" });
     await expect(dialog.getByText("Sonra: Ben kimim <b>&")).toBeVisible();
     await shot(page, "send");
+    await expect(dialog).not.toContainText(/photo|width|height|visible|screenshots/);
     await dialog.getByRole("button", { name: "Gönder", exact: true }).click();
     await expect(dialog.getByText("Tamamlandı. Değişiklikler gönderildi.")).toBeVisible({ timeout: 120_000 });
     await dialog.getByRole("button", { name: "Kapat" }).click();

@@ -1,0 +1,272 @@
+.warningBox {
+  padding: 14px 16px;
+  border: 2px solid var(--warn-border);
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.errorBox {
+  padding: 14px 16px;
+  border: 2px solid var(--err-border);
+  border-radius: 10px;
+  background: var(--err-bg);
+  color: var(--err-ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.okBox {
+  padding: 14px 16px;
+  border: 2px solid var(--ok-border);
+  border-radius: 10px;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.sectionStack {
+  display: grid;
+  gap: 24px;
+}
+
+.group {
+  display: grid;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 2px solid var(--line);
+}
+
+.group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.groupTitle {
+  font-size: 24px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.fieldDirty {
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.fieldHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fieldLabel {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.badgeDirty {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.badgeMissing {
+  padding: 2px 8px;
+  border: 1px solid var(--warn-border);
+  border-radius: 99px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.badgeMuted {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.bilingual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.langCol {
+  display: grid;
+  gap: 4px;
+}
+
+.langTag {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.problemText {
+  color: var(--err-ink);
+  background: var(--err-bg);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.switchRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.switchBtn {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 99px;
+  border: 2px solid var(--ink);
+  background: var(--surface-alt);
+}
+
+.switchBtn[aria-checked="true"] {
+  background: var(--btn);
+}
+
+.switchKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 0.15s;
+}
+
+.switchBtn[aria-checked="true"] .switchKnob {
+  background: var(--btn-ink);
+  transform: translateX(22px);
+}
+
+.list {
+  display: grid;
+  gap: 16px;
+}
+
+.listItem {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+
+.listItemDragging {
+  border-style: dashed;
+  border-color: var(--ink);
+}
+
+.listItemBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.listItemTitle {
+  font: 600 20px / 1.2 var(--font-head);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.primaryBtn {
+  background: var(--btn);
+  color: var(--btn-ink);
+  border-color: var(--btn);
+}
+
+.dangerBtn {
+  border-color: var(--err-border);
+  color: var(--err-ink);
+}
+
+.smallBtn {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tabActive {
+  background: var(--btn);
+  color: var(--btn-ink);
+  border-color: var(--btn);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.dialog {
+  margin: auto;
+  padding: 24px;
+  max-width: min(640px, 94vw);
+  width: 100%;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgba(10, 16, 20, 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}

@@ -70,6 +70,6 @@ Sets: `main` (whole page), `scene` (canvas and labels, also compares draw calls)
 
 ## Loading
 
-- `SceneCanvas` asks for the models and pictures at the same time as for the engine. Only the board's room is fetched first, in the saved mode; the other rooms follow after the first frame.
+- `SceneCanvas` asks for the pictures at the same time as for the engine. The robot and the laptop (`loadModels`) follow when the board stands; `SceneApi.complete` tells when they are there. Only the board's room is fetched first, in the saved mode; the other rooms follow after the first frame.
 - `public/scene/*.txt` are packed models: `node tests/speed/pack-models.ts <exported.json> <packed.txt>`. Git must not change their line endings (`.gitattributes`).
 - `node tests/speed/measure.ts before=<folder> after=<folder> [runs=3] [night=1]` compares builds on a slow line with a slowed processor.

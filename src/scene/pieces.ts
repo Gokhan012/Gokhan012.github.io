@@ -15,6 +15,7 @@ import { buffer } from "./geometry";
 import { linear, vertexFinish } from "./materials";
 import type { Model, Part, PartTraits, Plate } from "./parts";
 import { SMALL_PARTS } from "./renderer";
+import { castShadow } from "./quick-shadows";
 
 /** One mesh of a machine: a part that acts alone, or many parts that always move together. */
 export interface Piece extends PartTraits {
@@ -164,10 +165,11 @@ export function buildPieces(model: Model, stop: Stop, group: Group, grain: Textu
       depthWrite: !opacity,
     });
     const mesh = new Mesh(merged ? merge(parts) : alone(part), vertexFinish(material, half, grain));
-    mesh.castShadow = mesh.receiveShadow = !opacity;
+    mesh.receiveShadow = !opacity;
     mesh.visible = false;
     mesh.matrixAutoUpdate = false;
     if (!merged && half.length() < SMALL[stop]) mesh.layers.set(SMALL_PARTS);
+    if (!opacity) castShadow(mesh);
     group.add(mesh);
     const home = merged ? new Matrix4() : new Matrix4().compose(part.position, part.rotation, part.half);
     const { fixture, path, assembly, closed, stowaway, unit, led } = part;

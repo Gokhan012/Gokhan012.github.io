@@ -14,6 +14,7 @@ import type { Surface } from "./materials";
 import { rotation } from "./geometry";
 import { PI } from "./math";
 import type { PlateSize } from "./parts";
+import { castShadow } from "./quick-shadows";
 
 const CORNER_STEPS = 20;
 const EDGE_STEPS = 8;
@@ -44,7 +45,8 @@ export class LivePlate implements Face {
     geometry.setAttribute("normal", new BufferAttribute(new Float32Array(shape.normals), 3));
     geometry.setIndex(Array.from(shape.indices));
     this.mesh = new Mesh(geometry, new MeshPhysicalMaterial({ clearcoatRoughness: 0.04, envMapIntensity: 1 }));
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.mesh.receiveShadow = true;
+    castShadow(this.mesh);
     this.mesh.frustumCulled = false;
     group.add(this.mesh);
   }

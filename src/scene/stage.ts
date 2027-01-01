@@ -111,7 +111,7 @@ export class Stage {
     this.room = new Room(renderer, () => {
       this.dirty = true;
     });
-    this.lights = new Lights(scene, rig.ground);
+    this.lights = new Lights(renderer, scene, rig.ground);
     scene.add(this.room.mesh);
     this.floor = new Floor(scene, model, this.room.mesh);
 
@@ -414,6 +414,22 @@ export class Stage {
     else if (this.live && picture.started) picture.present(this.faceSeen);
   }
 
+  /** For measurements: the moving picture of this moment, and what it would become if everything stopped here. */
+  drawStill(settled: boolean, shadows: boolean, detail?: number) {
+    this.quality.fixed = detail;
+    this.lights.setOff(!shadows);
+    this.draw(this.motion, 0);
+    if (settled) while (this.picture.passes < PASSES) this.picture.refine(this.faceSeen);
+    this.lights.setOff(false);
+    this.quality.fixed = undefined;
+  }
+
+  /** For tests: moving pictures get the shadows of `legacy/`, so everything else in them can be compared. */
+  plainShadows(plain: boolean) {
+    this.lights.plain = plain;
+    this.dirty = true;
+  }
+
   private draw(motion: Motion, now: number) {
     const { floor, lights, model, picture, quality, renderer, rig, table } = this;
     const { from, to, progress } = motion;
@@ -442,14 +458,14 @@ export class Stage {
     lights.aim(rig.size, from, to, rig.share);
     floor.place(rig, from, to);
     this.room.update(motion, rig);
-    lights.quick();
+    lights.quick(this.scene, quality.detail);
     floor.reflect(renderer, this.scene, rig, table.moving);
-    floor.setShadow(true);
     const resting = picture.canRefine && !table.moving && !this.closeUp.zooming && !table.held && !table.turning;
+    floor.setShadow(lights.plain);
     picture.drawQuick(resting);
     floor.setShadow(false);
-    lights.sharp();
     if (resting && picture.started) picture.present(this.faceSeen);
+    lights.sharp();
     this.labels.update(to, model, rig, !table.moving && this.closeUp.away, table.turned);
   }
 
@@ -499,6 +515,7 @@ export class Stage {
     this.speaker.dispose();
     this.picture.dispose();
     this.floor.dispose();
+    this.lights.dispose();
     this.room.dispose();
     this.studio.dispose();
     this.grain.dispose();

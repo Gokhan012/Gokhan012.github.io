@@ -249,6 +249,11 @@ export class Picture {
     if (!this.pass || !this.sum) return;
     const clear = renderer.autoClear;
     const n = ++this.passes;
+    if (n === 1) {
+      lights.mirrored();
+      floor.reflect(renderer, scene, rig, false);
+      lights.sharp();
+    }
     const angle = n * 2.39996;
     const radius = Math.sqrt((n - 0.5) / PASSES);
     rig.moveInLens(Math.cos(angle) * radius, Math.sin(angle) * radius);

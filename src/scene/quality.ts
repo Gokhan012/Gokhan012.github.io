@@ -15,9 +15,17 @@ export class Quality {
   /** The device is too slow even for the smallest picture: give up the mirror, but only at rest. */
   tooSlow = false;
   private average = 0;
+  private level = 0.5;
+  /** For measurements. */
+  fixed: number | undefined;
   private row = 0;
   private last = 0;
   private longFrames = 0;
+
+  /** How carefully the shadows of the moving picture are drawn, 0-1. All steps look alike. */
+  get detail() {
+    return this.fixed ?? this.level;
+  }
 
   rest() {
     this.row = 0;
@@ -32,6 +40,8 @@ export class Quality {
     if (this.row++ <= 3 || gap <= 0 || (gap >= PAUSE_MS && this.longFrames < 3)) return;
     const { low, high } = RANGE[ratio < 1.5 ? "coarse" : "fine"];
     this.average = mix(this.average, gap, 0.08);
+    if (gap > 20.5) this.level = Math.max(0, this.level - (gap > 30 ? 0.12 : 0.06));
+    else if (gap < 17.6) this.level = Math.min(1, this.level + 0.01);
     if (gap > 20.5) this.resolution = Math.max(low, this.resolution - (gap > 30 ? 0.08 : 0.04));
     else if (gap < 17.6) this.resolution = Math.min(high, this.resolution + 0.003);
     if (this.average > 27 && this.resolution <= low + 0.02 && this.row > 24 && mirroring) this.tooSlow = true;

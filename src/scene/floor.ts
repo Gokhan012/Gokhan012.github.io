@@ -47,7 +47,7 @@ export class Floor {
     fade: { value: new Vector2(0, 0.01) },
     seed: { value: 0 },
   };
-  private readonly material = new ShadowMaterial({ opacity: 0.5 });
+  private readonly material = new ShadowMaterial({ opacity: 0.62 });
   private readonly mesh = new Mesh(new PlaneGeometry(9000, 9000), this.material);
   /** Soft dark spot under the model. */
   private readonly spotMaterial = new MeshBasicMaterial({
@@ -109,8 +109,9 @@ export class Floor {
     this.uniforms.seed.value = seed;
   }
 
-  setShadow(quick: boolean) {
-    this.material.opacity = quick ? 0.42 : 0.62;
+  /** The hard shadows cover less than the soft ones and would look too dark. */
+  setShadow(hard: boolean) {
+    this.material.opacity = hard ? 0.42 : 0.62;
   }
 
   place(rig: CameraRig, from: Stop, to: Stop) {

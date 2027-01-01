@@ -101,6 +101,12 @@ export async function createScene(
       world.drive.press(key, pressed);
     },
     driveSpeed: () => world.drive.effort,
+    drawStill: (settled, shadows, detail) => {
+      stage.drawStill(settled, shadows, detail);
+    },
+    plainShadows: (plain) => {
+      stage.plainShadows(plain);
+    },
     dispose: (pageGone) => {
       gone = true;
       stage.dispose(pageGone);

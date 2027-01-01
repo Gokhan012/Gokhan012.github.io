@@ -66,4 +66,4 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2027-01-01 | "Siteye ekle" makes an entry visible at once | an entry that is public but not on the site helps nobody; before, it stayed hidden |
 | 2027-01-01 | Tests take the expected texts, orders and numbers from the content | Gökhan changes them in the panel, and that must not turn GitHub red |
 | 2027-01-01 | The browser tests run on ten machines per engine, the panel on its own | a part took up to 12 minutes |
-| 2027-01-01 | No finding of 4.10 and 4.11 was rejected | 15 findings, each reproduced or provable from the code |
+| 2027-01-01 | No finding of 4.10, 4.11 and 4.12 was rejected | 21 findings, each reproduced or provable from the code |

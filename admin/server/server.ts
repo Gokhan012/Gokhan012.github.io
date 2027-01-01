@@ -53,16 +53,16 @@ export async function startAdmin(root: string, makePreview: (files: Files, panel
       cannotPublishBecause: "Yayına alma adımı henüz hazır değil. Gönder, içeriği GitHub’a yollar; yayındaki siteyi değiştirmez.",
     };
   };
-  async function api(key: keyof Api, url: URL, req: IncomingMessage): Promise<Api[keyof Api]["get"]> {
+  async function api(key: keyof Api, url: URL, received: Buffer): Promise<Api[keyof Api]["get"]> {
     if (key === "POST /api/upload") {
       return upload(
         files,
-        await readBody(req, uploadLimit),
+        received,
         url.searchParams.get("draft") === "1",
         url.searchParams.get("understood") === "1",
       );
     }
-    const body = req.method === "GET" ? undefined : parseJson((await readBody(req, jsonLimit)).toString());
+    const body = key.startsWith("GET ") ? undefined : parseJson(received.toString());
     switch (key) {
       case "GET /api/state":
         return state();
@@ -153,13 +153,15 @@ export async function startAdmin(root: string, makePreview: (files: Files, panel
         throw new Failure(403, "Oturum anahtarı geçersiz.");
       if (!preview) throw new Failure(503, "Önizleme hazırlanıyor.");
       const key = (req.method + " " + url.pathname) as keyof Api;
+      // Received before its turn, so a slow upload does not keep the others waiting.
+      const received = write ? await readBody(req, key === "POST /api/upload" ? uploadLimit : jsonLimit) : Buffer.alloc(0);
       const answer = () => {
         if (write && repo.job && !repo.job.finished)
           throw new Failure(409, "Gönderme sürüyor. Bitince yeniden dene; yazdıkların duruyor.");
-        return api(key, url, req);
+        return api(key, url, received);
       };
       // The preview writes no file.
-      if (!write || key === "PUT /api/preview") respond(200, await api(key, url, req));
+      if (!write || key === "PUT /api/preview") respond(200, await api(key, url, received));
       else {
         const turn = lastWrite.then(answer);
         lastWrite = turn.catch(() => undefined);

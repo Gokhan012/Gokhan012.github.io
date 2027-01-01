@@ -88,7 +88,7 @@ export function DraftsView({
       id,
       list,
       entry,
-      changed: new Date().toISOString().slice(0, 16).replace("T", " "),
+      changed: "",
     };
     onOpen(id);
     void onSaveDraft(draft);

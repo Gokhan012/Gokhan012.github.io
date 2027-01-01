@@ -24,8 +24,9 @@ Kept by the conductor, one line per finished task. After every five tasks the sp
 | 4.9 | Antigravity | tests that follow the content | yes | 1 / 0 | tried with changed content; led to a real fault (amounts with 15 decimals) |
 | 4.10 | Antigravity | tour through the panel | yes | 7 / 0 | one high: error page in the preview of a draft |
 | 4.11 | Codex | review of panel, places and the conductor | yes | 8 / 0 | three high: typed text lost while saving, a draft overwritten by a second window; said clearly what it only read |
+| 4.12 | Codex | second round of the same review | yes | 6 / 0 | races between two windows and slow answers; one weak spot in a test of the conductor |
 
 Adjusted after these tasks:
-- Codex: reviews and servers stay with it. Over four reviews none of its 16 findings was false, so Antigravity reproduces only what the code does not prove.
+- Codex: reviews and servers stay with it. Over five reviews none of its 22 findings was false, so Antigravity reproduces only what the code does not prove.
 - Antigravity: strong in tours, measuring and single components. Large screens with much state come back incomplete when the server is not there yet: in future it gets the real server or smaller parts.
 - Conductor: joins both sides and always tries the result with a real browser before the review.

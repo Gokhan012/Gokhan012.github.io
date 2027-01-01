@@ -52,12 +52,13 @@ export function drafts(files: Files) {
 }
 /** `changed` tells which state of the draft a window has seen. Another window may have saved since then. */
 function sameDraft(files: Files, id: string, changed: string) {
+  // Empty: made in that window and never saved. So a draft that was deleted does not come back by accident.
   const saved = drafts(files).find((d) => d.id === id);
-  if (saved && saved.changed !== changed) throw conflict();
+  if ((saved?.changed ?? "") !== changed) throw conflict();
 }
 export function deleteDraft(files: Files, id: string, changed: string) {
   sameDraft(files, id, changed);
-  files.remove(draftsDir, id + ".json");
+  if (changed) files.remove(draftsDir, id + ".json");
 }
 export function saveDraft(files: Files, value: unknown) {
   const draft = readDraft(value);

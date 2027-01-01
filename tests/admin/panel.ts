@@ -55,10 +55,12 @@ async function step(name: string, run: () => Promise<void>) {
 try {
   const context = await browser.newContext({ viewport: { width: 1600, height: 950 } });
   const page = await context.newPage();
+  let edited = false;
   page.on("pageerror", (error) => {
     // Only the preview hydrates. When the content changes while its page starts, React builds the page again with the new
     // content, which is what should be seen; the steps below check that it is.
-    if (!error.message.startsWith("Hydration failed")) errors.push(error.message);
+    // Before the first edit such an error is a fault.
+    if (!edited || !error.message.startsWith("Hydration failed")) errors.push(error.message);
   });
   page.on("console", (message) => {
     // Only the panel itself. The preview reloads while it is being read.
@@ -117,6 +119,7 @@ try {
   });
 
   await step("an edit is in the page at once, marked, and asks before leaving", async () => {
+    edited = true;
     await menu(page, "Diğer yazılar");
     await page.getByRole("searchbox").fill(read("texts").portfolio.about.title.tr);
     await page.getByRole("button", { name: /Hakkımda › Başlık/ }).first().click();

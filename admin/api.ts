@@ -36,7 +36,7 @@ export interface Draft {
   id: string;
   list: "projects" | "certificates" | "experience" | "skills";
   entry: unknown;
-  /** Time of the last save. Sent back with every request about the draft; 409 when another window saved since then. */
+  /** Time of the last save, empty for a draft that was never saved. Sent back with every request about the draft; 409 when another window saved since then. */
   changed: string;
 }
 

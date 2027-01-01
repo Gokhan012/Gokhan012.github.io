@@ -45,7 +45,7 @@ Now: phase 4, ordered by Gökhan on 2027-01-01 (`docs/handoff/orders-2027-01.md`
 | 4.8 | Local admin panel. Brief: `docs/handoff/4.8-admin.md` | Codex server, Antigravity panel, conductor integration | `admin/**`, split in the brief | done |
 | 4.9 | Tests take expected texts and orders from the content | Antigravity | test files named in the task | done |
 | 4.10 | Tour through the panel as Gökhan would use it | Antigravity | `docs/reviews/4.10-panel-tour.md` | done |
-| 4.11 | Review of the panel, the new places and the changed tests | Codex | `docs/reviews/4.11-panel-and-places.md` | done |
+| 4.11 | Review of the panel, the new places and the changed tests | Codex | `docs/reviews/4.11-panel-and-places.md`, `4.12-second-round.md` | done |
 
 ## Phase 3: later
 

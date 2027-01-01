@@ -39,7 +39,7 @@ Phase 4. Part B is merged (4.2 to 4.5). Comparison of the final build: main 162,
 - GitHub has no graphics card and is slow: four tests there depended on time and were repaired without raising a limit.
 - Part C (4.6, Codex) is merged: all texts are JSON in `src/content/data/`, checked by one schema (`content-check/`) in the site, the build and later the panel. Invalid data stops the build with file, field and reason in Turkish. 437 images compared, 0 failed.
 - Part D (4.7): photo, CV per language, LinkedIn, "what I am looking for", languages, certificates, dates, and per project role, team, dates, links, pictures and video. Nothing is shown while empty. `/en/`, `sitemap.xml`.
-- Part E (4.8): the panel, `npm run admin`, guide `docs/ADMIN.md`. `npm run test:panel` does everything in a browser against a local test repository. A tour (4.10) and a review (4.11) found 15 things, all real, all repaired.
+- Part E (4.8): the panel, `npm run admin`, guide `docs/ADMIN.md`. `npm run test:panel` does everything in a browser against a local test repository. A tour (4.10) and two rounds of review (4.11, 4.12) found 21 things, all real, all repaired.
 - 4.9: the tests follow the content. With every text changed, projects reversed and entries removed, 174 of 174 browser tests passed.
 
 ## For the iPhone

@@ -135,6 +135,21 @@ test("admin boundaries, editing, private media, publishing to a bare remote and 
   await call("POST /api/drafts/delete", { id: draft.id, changed: "" }, 409);
   await call("POST /api/drafts/publish", { version, id: draft.id, changed: "" }, 409);
   assert.deepEqual((await state()).drafts, seen);
+  // A draft that was deleted in one window does not come back when the other saves an old edit of it.
+  const gone = { ...draft, id: "gone" };
+  const stamp = (await call("PUT /api/drafts", gone)).drafts.find((d) => d.id === "gone")?.changed ?? "";
+  await call("POST /api/drafts/delete", { id: "gone", changed: stamp });
+  await call("PUT /api/drafts", { ...gone, changed: stamp }, 409);
+  // An upload that stands still keeps nobody waiting.
+  const stuck = request(server.origin + "/api/upload", { method: "POST", headers: { ...headers, "content-length": 1000 } });
+  stuck.on("error", () => undefined);
+  stuck.write("half");
+  await wait(100);
+  await Promise.race([
+    call("POST /api/save", { content, version }),
+    wait(3000).then(() => assert.fail("The upload blocks the others.")),
+  ]);
+  stuck.destroy();
   const unsaved = structuredClone(content);
   unsaved.projects.push(project);
   assert.deepEqual((await call("PUT /api/preview", { content: unsaved })).problems, []);

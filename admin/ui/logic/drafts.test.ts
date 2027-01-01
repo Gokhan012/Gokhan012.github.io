@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Draft } from "../../api.ts";
-import { afterSaving, mergeDrafts } from "./drafts.ts";
+import { afterSaving, mergeDrafts, openDrafts } from "./drafts.ts";
 
 const draft = (tr: string, en: string, changed = "1"): Draft => ({
   id: "a",
@@ -35,6 +35,8 @@ describe("mergeDrafts", () => {
   });
   it("keeps the edit of a draft that was deleted in the other window", () => {
     const mine = draft("Benim", "");
-    expect(mergeDrafts([draft("Eski", "")], { a: mine }, []).edited).toEqual({ a: mine });
+    const { edited } = mergeDrafts([draft("Eski", "")], { a: mine }, []);
+    expect(edited).toEqual({ a: draft("Benim", "", "") });
+    expect(openDrafts([], edited)).toEqual([draft("Benim", "", "")]);
   });
 });

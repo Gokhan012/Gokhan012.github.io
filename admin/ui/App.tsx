@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { Content, Draft, Problem, State, Version } from "../api.ts";
 import appStyles from "./App.module.css";
@@ -30,7 +30,7 @@ import {
 import { newId, restoreDeletedItem } from "./logic/list.ts";
 import { mergeAfterConflict, type MergeConflict } from "./logic/merge.ts";
 import { readablePath } from "./logic/labels.ts";
-import { afterSaving, mergeDrafts } from "./logic/drafts.ts";
+import { afterSaving, mergeDrafts, openDrafts } from "./logic/drafts.ts";
 import { draftListPath, removeProject, restoreProject, withDraft } from "./logic/projects.ts";
 import { emptyEntry, type JsonSchema } from "./logic/schema.ts";
 
@@ -75,6 +75,11 @@ export function App({ client }: AppProps) {
   const [pendingJump, setPendingJump] = useState<PendingJump | null>(null);
   const confirmDialogRef = useRef<HTMLDialogElement>(null);
   const loadedRef = useRef(false);
+  /** The forms as they are now, for answers that arrive while someone goes on typing. */
+  const formsRef = useRef({ draftContent, editedDrafts });
+  useLayoutEffect(() => {
+    formsRef.current = { draftContent, editedDrafts };
+  }, [draftContent, editedDrafts]);
 
   // Initial load
   useEffect(() => {
@@ -152,7 +157,8 @@ export function App({ client }: AppProps) {
   // The draft that is open, as it is in its form right now.
   const openDraft = useMemo(() => {
     if (activeMenu !== "drafts" || !state) return null;
-    const saved = state.drafts.find((draft) => draft.id === draftId) ?? state.drafts[0];
+    const all = openDrafts(state.drafts, editedDrafts);
+    const saved = all.find((draft) => draft.id === draftId) ?? all[0];
     return saved ? (editedDrafts[saved.id] ?? saved) : null;
   }, [activeMenu, state, draftId, editedDrafts]);
 
@@ -253,6 +259,7 @@ export function App({ client }: AppProps) {
     let latestProblems = problems;
     let latestDrafts = state.drafts;
     const savedDrafts: Draft[] = [];
+    const answers: Draft[] = [];
 
     try {
       if (hasContentEdits) {
@@ -276,6 +283,7 @@ export function App({ client }: AppProps) {
         try {
           latestDrafts = await client.saveDraft(draft);
           savedDrafts.push(draft);
+          answers.push(...latestDrafts.filter(({ id }) => id === draft.id));
         } catch (err) {
           if (err instanceof ApiError && err.status === 409) setConflictOffer(true);
           const nameObj = isRecord(draft.entry) ? draft.entry.name ?? draft.entry.title : null;
@@ -300,7 +308,7 @@ export function App({ client }: AppProps) {
             : prev,
         );
         if (contentSaved) setProblems(latestProblems);
-        setEditedDrafts((prev) => afterSaving(prev, savedDrafts, latestDrafts));
+        setEditedDrafts((prev) => afterSaving(prev, savedDrafts, answers));
       }
 
       if (failures.length > 0) {
@@ -326,8 +334,9 @@ export function App({ client }: AppProps) {
     if (!state || !draftContent) return;
     try {
       const fresh = await client.getState();
-      const { merged, conflicts } = mergeAfterConflict(state.content, draftContent, fresh.content);
-      const drafts = mergeDrafts(state.drafts, editedDrafts, fresh.drafts);
+      const now = formsRef.current;
+      const { merged, conflicts } = mergeAfterConflict(state.content, now.draftContent ?? draftContent, fresh.content);
+      const drafts = mergeDrafts(state.drafts, now.editedDrafts, fresh.drafts);
       setState(fresh);
       setDraftContent(merged);
       setEditedDrafts(drafts.edited);
@@ -413,9 +422,9 @@ export function App({ client }: AppProps) {
   /** Shows what the server put into the files. What was typed since `before` stays, on top of it. */
   const takeOver = (next: State, before: Content) => {
     setState(next);
-    setDraftContent((now) =>
-      structuredClone(now ? mergeAfterConflict(before, now, next.content).merged : next.content),
-    );
+    const { merged, conflicts } = mergeAfterConflict(before, formsRef.current.draftContent ?? before, next.content);
+    setDraftContent(merged);
+    setMergeConflicts(conflicts);
     setProblems(next.problems);
   };
 
@@ -460,7 +469,7 @@ export function App({ client }: AppProps) {
       id,
       list: "projects",
       entry,
-      changed: new Date().toISOString().slice(0, 16).replace("T", " "),
+      changed: "",
     }).then(() => {
       setActiveMenu("drafts");
     });
@@ -829,7 +838,7 @@ export function App({ client }: AppProps) {
 
           {activeMenu === "drafts" && (
             <DraftsView
-              drafts={state.drafts}
+              drafts={openDrafts(state.drafts, editedDrafts)}
               editedDrafts={editedDrafts}
               current={openDraft}
               onOpen={setDraftId}

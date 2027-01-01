@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 
@@ -7,7 +7,6 @@ import { createServer, type ViteDevServer } from "vite";
 
 import { check } from "../../content-check/check.ts";
 import { data } from "../../src/content/raw.ts";
-import { siteConfig } from "../../vite.config.ts";
 
 const SITE = "https://gokhan012.github.io";
 const SLOW = { timeout: 90_000 };
@@ -128,7 +127,6 @@ test.describe("with other content", () => {
   test.describe.configure({ mode: "serial" });
   test.setTimeout(180_000);
   let server: ViteDevServer;
-  let content: Content = filled();
   let address: string;
 
   const open = async (page: Page, path: string) => {
@@ -139,11 +137,12 @@ test.describe("with other content", () => {
     await page.goto(address + path);
     await page.waitForLoadState("networkidle");
   };
-  const serve = async (next: Content) => {
-    content = next;
+  const serve = async (content: Content) => {
+    const file = test.info().outputPath("content.json");
+    await writeFile(file, JSON.stringify(content));
+    process.env.OTHER_CONTENT = file;
     server = await createServer({
-      ...siteConfig(() => content, MEDIA),
-      configFile: false,
+      configFile: resolve("tests/fixtures/other-content.config.ts"),
       logLevel: "error",
       cacheDir: `node_modules/.vite-places-${String(process.pid)}`,
       server: { host: "127.0.0.1", port: 0, hmr: false },
@@ -151,7 +150,9 @@ test.describe("with other content", () => {
     await server.listen();
     address = `http://127.0.0.1:${String((server.httpServer?.address() as AddressInfo).port)}`;
   };
-  test.afterEach(() => server.close());
+  test.afterEach(async () => {
+    await server.close();
+  });
 
   test("places without content leave nothing behind", async ({ page }) => {
     await serve(emptied());

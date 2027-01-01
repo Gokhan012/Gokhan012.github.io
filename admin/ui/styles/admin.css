@@ -1,0 +1,135 @@
+:root {
+  color-scheme: light dark;
+  --font-text: Saira, system-ui, -apple-system, sans-serif;
+  --font-head: "Saira Condensed", "Arial Narrow", system-ui, sans-serif;
+
+  --surface: #e6eeea;
+  --surface-alt: #f4f8f6;
+  --ink: #10231f;
+  --ink-muted: #2f4b44;
+  --line: rgba(16, 35, 31, 0.22);
+  --btn: #10231f;
+  --btn-ink: #ffffff;
+  --accent: #f0c26a;
+  --accent-ink: #211a08;
+  --warn-bg: #fff3d6;
+  --warn-border: #8a5a00;
+  --warn-ink: #211a08;
+  --err-bg: #fdecec;
+  --err-border: #a61b1b;
+  --err-ink: #5c0a0a;
+  --ok-bg: #e3f5ec;
+  --ok-border: #1b6b46;
+  --ok-ink: #0c3b25;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #10181c;
+    --surface-alt: #162228;
+    --ink: #e9f0ee;
+    --ink-muted: #b5c7c2;
+    --line: rgba(233, 240, 238, 0.22);
+    --btn: #e9f0ee;
+    --btn-ink: #10231f;
+    --warn-bg: #2e240e;
+    --warn-border: #f0c26a;
+    --warn-ink: #fff4d6;
+    --err-bg: #361316;
+    --err-border: #ff9b86;
+    --err-ink: #ffe5e0;
+    --ok-bg: #0f2c20;
+    --ok-border: #7fe0b0;
+    --ok-ink: #dffbed;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 16px / 1.5 var(--font-text);
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type="text"],
+input[type="url"],
+input[type="email"],
+input[type="number"],
+input[type="search"],
+textarea,
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

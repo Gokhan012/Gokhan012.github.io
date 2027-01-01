@@ -38,6 +38,7 @@ Phase 4. Part B is merged (4.2 to 4.5). Comparison of the final build: main 162,
 - Two rounds of review by Codex and a tour by Antigravity: 7 findings, all real, all repaired with tests. The scene is now built again when the browser takes the graphics card away, also while it is being built.
 - GitHub has no graphics card and is slow: four tests there depended on time and were repaired without raising a limit.
 - Part C (4.6, Codex) is merged: all texts are JSON in `src/content/data/`, checked by one schema (`content-check/`) in the site, the build and later the panel. Invalid data stops the build with file, field and reason in Turkish. 437 images compared, 0 failed.
+- Parts D and E are merged. Full check: 131 unit tests, 3 server tests, the panel from start to end, 263 browser tests. Comparison: main 162, scene 230, portfolio 45 images, 0 failed, worst 0.0631%, 0.0635%, 0.0027%.
 - Part D (4.7): photo, CV per language, LinkedIn, "what I am looking for", languages, certificates, dates, and per project role, team, dates, links, pictures and video. Nothing is shown while empty. `/en/`, `sitemap.xml`.
 - Part E (4.8): the panel, `npm run admin`, guide `docs/ADMIN.md`. `npm run test:panel` does everything in a browser against a local test repository. A tour (4.10) and two rounds of review (4.11, 4.12) found 21 things, all real, all repaired.
 - 4.9: the tests follow the content. With every text changed, projects reversed and entries removed, 174 of 174 browser tests passed.
@@ -47,13 +48,14 @@ Phase 4. Part B is merged (4.2 to 4.5). Comparison of the final build: main 162,
 
 ## Next
 - 1.8: Gökhan checks the build on his iPhone.
-- Phase 4, in this order: 4.2 to 4.5 (part B), 4.6 (C), 4.7 (D), 4.8 (E), final report.
+- Phase 4 (parts A to E) is done. Gökhan fills the empty places with `npm run admin`.
 - Running workers: `orca orchestration worker-list`.
 
 ## Open problems
 - Turning the board by hand draws up to 95 calls on wide screens and driving the robot 91, as in legacy (the budget of 90 is for transitions).
 
 ## Missing content, for the final report
-- New short English texts written by the conductor, to be read by Gökhan: "All settled" (CrewUp), "Home screen" (phone, screen readers only), the 404 line and "Project page".
+- New short English texts written by the conductor, to be read by Gökhan: "All settled" (CrewUp), "Home screen" (phone, screen readers only), the 404 line, "Project page", and the headings of the new places (`texts.portfolio.extras`).
 - Own share pictures for the project pages: only the speaker has one, the others use the picture of the site.
+- Empty places for the panel: photo, CV (Turkish, English), LinkedIn, "what I am looking for", languages, certificates; start and end of the two entries under education and experience; for all eight projects role, team, dates, pictures, video; links except CrewUp and SmartCapture.
 - Longer texts for TanıKode, Fiksera, the turnstile, SmartCapture and the speaker; screenshots and dates of all projects; his role in each.

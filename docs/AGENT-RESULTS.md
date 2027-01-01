@@ -15,3 +15,4 @@ Kept by the conductor, one line per finished task. After every five tasks the sp
 | 4.2b | Antigravity | reproducing findings | yes | - | F1 and F2 reproduced with measured values, F3 confirmed by reading and said so |
 | 4.3 | Antigravity | measuring, tests | sent back once | 15 groups / 0 | the first version compared copied colours instead of the drawn ones |
 | 4.7a | Antigravity | new components | yes | - | one wish for later: moving a zoomed picture |
+| 4.3 to 4.5 | Codex | review of the conductor | yes | 3 / 0 | black pictures after a lost graphics context, and two cases where a button pressed early did nothing; all repaired with tests |

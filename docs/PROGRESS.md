@@ -27,7 +27,7 @@ Newest orders (2027-01-01, later): parts A to E, full text in `docs/handoff/orde
 - 2.7: a button "Proje sayfası" / "Project page" on every card.
 - 2.3, slow phone line and processor slowed 4x, before -> after. Day, median of 5: text 1.31 -> 1.03 s, scene 9.94 -> 7.92 s, opening over 12.34 -> 10.28 s, 1403 -> 1105 KB. Night, median of 3: text 1.12 -> 1.35 s, scene 10.57 -> 8.73 s, opening over 12.96 -> 11.13 s, 1527 -> 1079 KB. The time of the text varies by about 0.3 s between runs, so it did not really change.
 - Last full check: 53 unit tests and 175 browser tests passed, none skipped.
-- GitHub: installing WebKit sometimes hangs there for up to 15 minutes, before any test starts. If a WebKit part is "cancelled" at "playwright install", run it again.
+- GitHub: installing a browser sometimes hung for up to 15 minutes. It now tries again by itself (`.github/scripts/install-browser.sh`): the cause was the Ubuntu mirror azure.archive.ubuntu.com; seen once in three runs, recovered by itself.
 - Comparisons after all of this: main 162, scene 230, portfolio 45 images, 0 failed; worst 0.0081%, 0.0010%, 0.0027%, as before.
 
 Phase 4 (branch `task/4-together` joins 4.2 touch repairs, 4.3, 4.4 and 4.5):

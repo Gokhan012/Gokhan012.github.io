@@ -36,11 +36,11 @@ Now: phase 4, ordered by Gökhan on 2027-01-01 (`docs/handoff/orders-2027-01.md`
 | ID | Task | Owner | Files | Status |
 |---|---|---|---|---|
 | 4.1 | Codex in the team: roles, review rules, record | Conductor | `CLAUDE.md`, `AGENTS.md`, `docs/**` | done |
-| 4.2 | Review of `develop` from scratch and repeated WebKit installation in CI. Brief: `docs/handoff/4.2-review.md` | Codex | reads everything; writes `docs/reviews/4.2-develop.md`, `.github/workflows/ci.yml` (browser job only) | doing |
+| 4.2 | Review of `develop` from scratch and repeated WebKit installation in CI. Brief: `docs/handoff/4.2-review.md` | Codex | reads everything; writes `docs/reviews/4.2-develop.md`, `.github/workflows/ci.yml` (browser job only) | done |
 | 4.3 | Contrast of driving, robot face, questions, laptop details and speaker. Brief: `docs/handoff/4.3-close-view-contrast.md` | Antigravity | `tests/e2e/a11y/close-contrast.spec.ts`, `tests/e2e/a11y/contrast-tools.ts`, `tests/e2e/a11y/scene-contrast.spec.ts` | done |
 | 4.4 | Graphics memory on the phone: list, peak per transition, lower it | Conductor | `src/scene/**`, `tests/speed/**` | done |
 | 4.5 | What the 8 seconds until the scene is ready are spent on; fix the largest item | Conductor | `src/scene/**`, `public/scene/**`, `tests/speed/**` | done |
-| 4.6 | Content as JSON with one schema. Brief: `docs/handoff/4.6-content-data.md` | Codex; scene texts and integration: conductor | listed in the brief; nothing in `src/scene/**`, `src/shell/**` | open |
+| 4.6 | Content as JSON with one schema. Brief: `docs/handoff/4.6-content-data.md` | Codex; scene texts and integration: conductor | listed in the brief; nothing in `src/scene/**`, `src/shell/**` | doing |
 | 4.7 | New places on the site, gallery, sitemap, `/en/` | Antigravity components (`src/components/gallery/**`, `src/components/portfolio/extra/**`), conductor routes and integration | as named | components ready, waits for 4.6 |
 | 4.8 | Local admin panel. Brief: `docs/handoff/4.8-admin.md` | Codex server, Antigravity panel, conductor integration | `admin/**`, split in the brief | open |
 

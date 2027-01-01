@@ -50,3 +50,6 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2027-01-01 | Where a colour is changed on purpose, the change is applied to the copy of `legacy/` that is photographed (`tests/baseline/corrections.ts`) | the limit stays at 0.1% and everything else is still compared with the original |
 | 2027-01-01 | In the face and speaker views the header has its plain ground, and on wide screens the texts beside the speaker are hidden | header and texts lay on the bright robot head or the dark laptop, down to a contrast of 1.04 |
 | 2027-01-01 | The letters "GA" and "T" in logos and the drawn taskbar icons are not measured | WCAG 1.4.3 exempts logos and decoration |
+| 2027-01-01 | After a lost graphics context the scene is built again instead of restored | most pictures are kept only on the graphics card since 4.4; the page looks the same afterwards, compared in three engines |
+| 2027-01-01 | What a visitor asks for before the scene can do it waits; a new choice of a stop takes it back | before, such a press was lost |
+| 2027-01-01 | `leave.spec.ts` allows at most three empty textures instead of exactly three | the third exists only if something was drawn before its picture had arrived; fewer is not a leak |

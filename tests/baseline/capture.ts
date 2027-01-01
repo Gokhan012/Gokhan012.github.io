@@ -36,6 +36,8 @@ declare global {
       ask(question: number): void;
       fetch(item?: string): void;
       board(action: string): void;
+      /** Only the app: moving pictures get the shadows of legacy. */
+      plainShadows?(plain: boolean): void;
       /** Legacy reads the pressed keys from here, the app has `press`. */
       keys?: Record<string, number>;
       press?(key: string, pressed: boolean): void;
@@ -260,6 +262,9 @@ async function open(browser: Browser, url: string, view: View, set: SetName, set
       await page.waitForTimeout(100);
     }
   }
+  // Soft shadows in moving pictures are new; tests/shadows/measure.ts compares those with their own settled picture. With
+  // the old shadows everything else in a moving picture still has to be as it was.
+  await page.evaluate(() => window.__gl?.plainShadows?.(true));
   // Legacy has no links from the cards to the project pages; everything around them has to stay as it was.
   if (target === "app") await page.addStyleTag({ content: "[data-page-link]{display:none!important}" });
   await page.evaluate(() => window.__test.settle());

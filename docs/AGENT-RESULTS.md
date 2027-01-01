@@ -25,6 +25,7 @@ Kept by the conductor, one line per finished task. After every five tasks the sp
 | 4.10 | Antigravity | tour through the panel | yes | 7 / 0 | one high: error page in the preview of a draft |
 | 4.11 | Codex | review of panel, places and the conductor | yes | 8 / 0 | three high: typed text lost while saving, a draft overwritten by a second window; said clearly what it only read |
 | 4.12 | Codex | second round of the same review | yes | 6 / 0 | races between two windows and slow answers; one weak spot in a test of the conductor |
+| 5.2 | Codex | review of the conductor, scene | yes | 10 / 2 | two rounds. Best find: no valid map on devices with small textures. Its full run showed the WebKit failures and it said openly that it could not name the cause; the conductor found it (shaders took 7 s longer to prepare) |
 
 Adjusted after these tasks:
 - Codex: reviews and servers stay with it. Over five reviews none of its 22 findings was false, so Antigravity reproduces only what the code does not prove.

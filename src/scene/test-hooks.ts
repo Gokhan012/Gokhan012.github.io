@@ -17,6 +17,8 @@ interface TestWindow {
     fetch(item?: FetchItem): void;
     board(action: BoardAction): void;
     press(key: DriveKey, pressed: boolean): void;
+    plainShadows(plain: boolean): void;
+    still(settled: boolean, shadows: boolean, detail?: number): void;
   };
 }
 
@@ -71,6 +73,12 @@ export function exposeScene(scene: SceneApi, go?: (stop: Stop) => void) {
     },
     board: (action) => {
       scene.board(action);
+    },
+    plainShadows: (plain) => {
+      scene.plainShadows(plain);
+    },
+    still: (settled, shadows, detail) => {
+      scene.drawStill(settled, shadows, detail);
     },
     press: (key, pressed) => {
       scene.drive(key, pressed);

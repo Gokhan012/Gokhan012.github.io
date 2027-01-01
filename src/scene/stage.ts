@@ -31,6 +31,7 @@ import type { PhoneScreen } from "./phone/screen";
 import { buildRobot } from "./models/robot";
 import { PASSES, Picture } from "./picture";
 import { listen } from "./pointer";
+import { preparePrograms } from "./programs";
 import { Quality } from "./quality";
 import { createRenderer, grainTexture, LIVE, setExposure, studioLight } from "./renderer";
 import { CameraRig } from "./rig";
@@ -88,6 +89,9 @@ export class Stage {
   private nextWarmUp: 1 | 2 | 3 | undefined = 1;
   /** Machines whose parts are all there. */
   private machines = 2;
+  private gone = false;
+  /** Programs are on their way; drawing something new would have to wait for them. */
+  private preparing = 0;
   private touch: { side: -1 | 1; share: number } | undefined;
   private seen = "";
   /** Sideways way of the model when a stop is skipped. */
@@ -111,7 +115,7 @@ export class Stage {
     this.room = new Room(renderer, () => {
       this.dirty = true;
     });
-    this.lights = new Lights(scene, rig.ground);
+    this.lights = new Lights(renderer, scene, rig.ground);
     scene.add(this.room.mesh);
     this.floor = new Floor(scene, model, this.room.mesh);
 
@@ -169,10 +173,20 @@ export class Stage {
   }
 
   /** The robot, then the laptop: their parts arrive after the board is shown. */
-  add(stop: 2 | 3, model: Model) {
+  async add(stop: 2 | 3, model: Model) {
     this.world.add(stop, model, this.model, this.grain);
+    this.stale = true;
+    await this.prepare();
     this.machines = stop + 1;
     this.stale = true;
+  }
+
+  /** Gets the programs of the graphics card ready while the page goes on. */
+  async prepare() {
+    this.preparing++;
+    this.lights.use();
+    await preparePrograms(this.renderer, this.scene, this.rig.camera, () => this.gone);
+    this.preparing--;
   }
 
   /** Something runs that autoplay must not interrupt. */
@@ -328,7 +342,14 @@ export class Stage {
       this.showLive();
     }
     this.fadeTouch(elapsed);
-    if (this.nextWarmUp && this.nextWarmUp < this.machines && from === to && now > this.nextWarmUp * WARM_UP_MS) this.warmUp(this.nextWarmUp);
+    if (
+      this.nextWarmUp &&
+      this.preparing === 0 &&
+      this.nextWarmUp < this.machines &&
+      from === to &&
+      now > this.nextWarmUp * WARM_UP_MS
+    )
+      this.warmUp(this.nextWarmUp);
     if (this.table.tick(motion, now)) this.dirty = true;
     this.moveMachines(motion, arrived, elapsed);
     this.placeMachines(motion);
@@ -414,6 +435,22 @@ export class Stage {
     else if (this.live && picture.started) picture.present(this.faceSeen);
   }
 
+  /** For measurements: the moving picture of this moment, and what it would become if everything stopped here. */
+  drawStill(settled: boolean, shadows: boolean, detail?: number) {
+    this.quality.fixed = detail;
+    this.lights.setOff(!shadows);
+    this.draw(this.motion, 0);
+    if (settled) while (this.picture.passes < PASSES) this.picture.refine(this.faceSeen);
+    this.lights.setOff(false);
+    this.quality.fixed = undefined;
+  }
+
+  /** For tests: moving pictures get the shadows of `legacy/`, so everything else in them can be compared. */
+  plainShadows(plain: boolean) {
+    this.lights.plain = plain;
+    this.dirty = true;
+  }
+
   private draw(motion: Motion, now: number) {
     const { floor, lights, model, picture, quality, renderer, rig, table } = this;
     const { from, to, progress } = motion;
@@ -442,14 +479,14 @@ export class Stage {
     lights.aim(rig.size, from, to, rig.share);
     floor.place(rig, from, to);
     this.room.update(motion, rig);
-    lights.quick();
+    lights.quick(this.scene, quality.detail);
     floor.reflect(renderer, this.scene, rig, table.moving);
-    floor.setShadow(true);
     const resting = picture.canRefine && !table.moving && !this.closeUp.zooming && !table.held && !table.turning;
+    floor.setShadow(lights.plain);
     picture.drawQuick(resting);
     floor.setShadow(false);
-    lights.sharp();
     if (resting && picture.started) picture.present(this.faceSeen);
+    lights.sharp();
     this.labels.update(to, model, rig, !table.moving && this.closeUp.away, table.turned);
   }
 
@@ -493,19 +530,22 @@ export class Stage {
 
   /** `pageGone`: the whole page is being left, not only this part of it. */
   dispose(pageGone = false) {
+    this.gone = true;
     removeEventListener("resize", this.forgetSize);
     this.stopListening();
     this.labels.dispose();
     this.speaker.dispose();
     this.picture.dispose();
     this.floor.dispose();
+    this.lights.dispose();
     this.room.dispose();
     this.studio.dispose();
     this.grain.dispose();
     this.world.decals.dispose();
     this.scene.traverse((object) => {
       if (object instanceof DirectionalLight) {
-        for (const target of [object.shadow.map, object.shadow.mapPass]) (target as WebGLRenderTarget | null)?.dispose();
+        for (const target of [object.shadow.map, object.shadow.mapPass])
+          (target as WebGLRenderTarget | null)?.dispose();
       }
       if (!(object instanceof Mesh)) return;
       const { geometry, material } = object as Mesh<BufferGeometry, Material | Material[]>;

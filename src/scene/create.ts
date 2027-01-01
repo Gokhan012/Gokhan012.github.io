@@ -5,18 +5,8 @@ import { buildLaptop } from "./models/laptop";
 import { buildRobot } from "./models/robot";
 import { drawQuestion, questionDuration } from "./laptop/question";
 import { PhoneScreen } from "./phone/screen";
+import { breathe } from "./programs";
 import { Stage } from "./stage";
-
-/** Lets the browser draw between two long pieces of work. Timers and frames may stand still in a test. */
-const breathe = () =>
-  new Promise<void>((done) => {
-    const { port1, port2 } = new MessageChannel();
-    port1.onmessage = () => {
-      port1.close();
-      done();
-    };
-    port2.postMessage(undefined);
-  });
 
 /**
  * Builds the board and the phone when their files are there; robot and laptop follow and are announced by `complete`.
@@ -49,11 +39,30 @@ export async function createScene(
   const addModels = async () => {
     const { robot, speaker } = await loadModels();
     if (gone) return;
-    stage.add(2, buildRobot(robot));
+    await stage.add(2, buildRobot(robot));
     await breathe();
-    if (!gone) stage.add(3, buildLaptop(speaker));
+    if (!gone) await stage.add(3, buildLaptop(speaker));
   };
   const complete = addModels();
+  complete.catch(() => undefined); // whoever gets the scene handles it
+  const end = (pageGone?: boolean) => {
+    gone = true;
+    stage.dispose(pageGone);
+  };
+  const abort = () => {
+    end();
+  };
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    await stage.prepare();
+  } catch (error) {
+    if (!gone) end(true);
+    throw error;
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
+  // `abort` has cleaned up already
+  if (signal.aborted) return undefined;
   return {
     complete,
     render: (motion, now) => {
@@ -101,9 +110,12 @@ export async function createScene(
       world.drive.press(key, pressed);
     },
     driveSpeed: () => world.drive.effort,
-    dispose: (pageGone) => {
-      gone = true;
-      stage.dispose(pageGone);
+    drawStill: (settled, shadows, detail) => {
+      stage.drawStill(settled, shadows, detail);
     },
+    plainShadows: (plain) => {
+      stage.plainShadows(plain);
+    },
+    dispose: end,
   };
 }

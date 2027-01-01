@@ -1,6 +1,7 @@
-import { DirectionalLight, HemisphereLight, type Scene, type Vector3 } from "three";
+import { DirectionalLight, HemisphereLight, type Scene, type Vector3, type WebGLRenderer } from "three";
 
 import { halton, mix } from "./math";
+import { MAP_HALF, QuickMap, SKY_PLACE, SKY_RANGE, SUN_PLACE, SUN_RANGE, skyPoint, sunPoint } from "./quick-shadows";
 import { LIVE, SMALL_PARTS } from "./renderer";
 
 /** Light thrown back by the table of each room. */
@@ -14,6 +15,9 @@ const TABLES = [
 const SUN_RADIUS = 23;
 const SKY_RADIUS = 13;
 const SUN_BIAS = -0.0004;
+const SKY_BIAS = -0.0006;
+/** So far in front of everything that nothing shades it. */
+const LIT = -10;
 
 /** Sun, sky and the light from the table. */
 export class Lights {
@@ -21,10 +25,19 @@ export class Lights {
   private readonly sun = new DirectionalLight(0xfff1e0, 1.55);
   /** Has no colour; its shadow finds corners the surrounding light cannot reach. */
   private readonly sky = new DirectionalLight(0xffffff, 0);
+  private readonly pair = [this.sun, this.sky] as const;
   private size = 1;
+  /** The hard shadows of `legacy/` in moving pictures: without WebGL 2, and in tests that compare the movement. */
+  plain: boolean;
+  /** Of the last moving picture. */
+  private detail = 1;
+  /** For measurements: no shadow falls anywhere. */
+  private off = false;
   private readonly ground: Vector3;
+  /** Missing without WebGL 2; then the old, cheaper shadows stay. */
+  private readonly map: QuickMap | undefined;
 
-  constructor(scene: Scene, ground: Vector3) {
+  constructor(renderer: WebGLRenderer, scene: Scene, ground: Vector3) {
     this.ground = ground;
     const { bounce, sun, sky } = this;
     sun.shadow.mapSize.set(1024, 1024);
@@ -32,8 +45,8 @@ export class Lights {
     sun.shadow.bias = SUN_BIAS;
     sky.shadow.mapSize.set(512, 512);
     sky.shadow.radius = SKY_RADIUS;
-    sky.shadow.bias = -0.0006;
-    for (const light of [sun, sky]) {
+    sky.shadow.bias = SKY_BIAS;
+    for (const light of this.pair) {
       light.castShadow = true;
       light.shadow.autoUpdate = false;
     }
@@ -41,7 +54,14 @@ export class Lights {
       light.layers.enable(LIVE);
       light.layers.enable(SMALL_PARTS);
     }
+    if (renderer.capabilities.isWebGL2) this.map = new QuickMap(renderer);
+    this.plain = !this.map;
     scene.add(bounce, sun, sun.target, sky, sky.target);
+  }
+
+  /** Before materials are prepared. */
+  use() {
+    this.map?.use();
   }
 
   setNight(night: boolean) {
@@ -64,13 +84,14 @@ export class Lights {
     sun.target.position.copy(this.ground);
     sky.target.position.copy(this.ground);
     this.place(-1);
-    const half = size * 1.15;
-    for (const light of [sun, sky]) {
+    const half = size * MAP_HALF;
+    for (const light of this.pair) {
       const { camera } = light.shadow;
       camera.left = camera.bottom = -half;
       camera.right = camera.top = half;
-      camera.near = size * (light === sun ? 0.5 : 0.3);
-      camera.far = size * 6;
+      const [near, far] = light === sun ? SUN_RANGE : SKY_RANGE;
+      camera.near = size * near;
+      camera.far = size * far;
       camera.updateProjectionMatrix();
     }
     this.sharp();
@@ -78,20 +99,18 @@ export class Lights {
 
   /** Light position for pass `pass` of the refined picture, or the plain position for -1. */
   private place(pass: number) {
-    const { sun, sky, size: s, ground: g } = this;
-    if (pass < 0) {
-      sun.position.set(g.x - s * 1.1, g.y + s * 2.4, g.z + s * 1.2);
-      sky.position.set(g.x - s * 0.15, g.y + s * 2.6, g.z + s * 0.5);
-    } else {
-      const u = (halton(pass, 2) - 0.5) * 0.62;
-      const v = (halton(pass, 3) - 0.5) * 0.62;
-      sun.position.set(g.x - s * (1.1 + u), g.y + s * (2.4 + v * 0.5), g.z + s * (1.2 - u));
-      const y = 0.12 + 0.88 * halton(pass, 5);
-      const angle = pass * 2.39996;
-      const k = Math.sqrt(1 - y * y);
-      sky.position.set(g.x + s * 2.7 * k * Math.cos(angle), g.y + s * 2.7 * y, g.z + s * 2.7 * k * Math.sin(angle));
-    }
+    const { sun, sky, size, ground } = this;
+    const angle = pass * 2.39996;
+    sun.position.set(...(pass < 0 ? SUN_PLACE : sunPoint(halton(pass, 2) - 0.5, halton(pass, 3) - 0.5)));
+    sky.position.set(...(pass < 0 ? SKY_PLACE : skyPoint(halton(pass, 5), angle)));
+    for (const light of this.pair) light.position.multiplyScalar(size).add(ground);
     this.updateShadows();
+  }
+
+  setOff(off: boolean) {
+    this.off = off;
+    this.sun.shadow.bias = off ? LIT : SUN_BIAS;
+    this.sky.shadow.bias = off ? LIT : SKY_BIAS;
   }
 
   updateShadows() {
@@ -99,11 +118,52 @@ export class Lights {
     this.sky.shadow.needsUpdate = true;
   }
 
-  /** Cheap shadows while something moves. */
-  quick() {
+  /** One picture with soft shadows while something moves. `detail`: 0 on slow devices, 1 on fast ones. */
+  quick(scene: Scene, detail: number) {
+    if (!this.map || this.plain) {
+      this.mirrored();
+      return;
+    }
+    this.map.draw(scene, this.ground, this.size, detail);
+    this.detail = detail;
+    this.soft();
+  }
+
+  /** Takes the shadows from the map of the last moving picture. */
+  private soft() {
+    const { sun, sky, size, detail } = this;
+    sun.shadow.radius = -1 - detail;
+    sky.shadow.radius = -8 - detail;
+    sun.shadow.normalBias = size * 0.005;
+    // Both lights have no map of their own now, but places are still looked up through them.
+    for (const light of this.pair) {
+      light.updateMatrixWorld();
+      light.target.updateMatrixWorld();
+      light.shadow.updateMatrices(light);
+      light.shadow.needsUpdate = false;
+    }
+  }
+
+  /**
+   * Between two passes of the refined picture: the light stands still for the lamps that are drawn over it, or they
+   * would flicker with its many places.
+   */
+  steady() {
+    if (!this.map || this.plain) return;
+    this.place(-1);
+    this.soft();
+  }
+
+  /** Cheap hard shadows, good enough for the blurred mirror picture on the floor of the settled picture. */
+  mirrored() {
+    this.updateShadows();
+    this.coarse(this.map ? 16 : 0);
+  }
+
+  private coarse(below: number) {
     const { sun, sky, size } = this;
-    sun.shadow.radius = -4;
-    sky.shadow.radius = -9;
+    sun.shadow.radius = -4 - below;
+    sky.shadow.radius = -9 - below;
     sun.shadow.normalBias = size * 0.0062;
     sky.shadow.normalBias = size * 0.012;
   }
@@ -121,12 +181,16 @@ export class Lights {
     this.place(pass);
     this.sun.shadow.radius = SUN_RADIUS * 0.45;
     this.sky.shadow.radius = 17;
-    this.sun.shadow.bias = SUN_BIAS - pass * 1e-7;
+    if (!this.off) this.sun.shadow.bias = SUN_BIAS - pass * 1e-7;
   }
 
   endRefine() {
     this.sun.shadow.radius = SUN_RADIUS;
     this.sky.shadow.radius = SKY_RADIUS;
-    this.sun.shadow.bias = SUN_BIAS;
+    if (!this.off) this.sun.shadow.bias = SUN_BIAS;
+  }
+
+  dispose() {
+    this.map?.dispose();
   }
 }

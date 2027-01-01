@@ -57,3 +57,13 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2027-01-01 | The scene is also built again when the graphics card is taken away while it is being built | first judged impossible; a test showed the page fell back to its texts for good |
 | 2027-01-01 | Tests press pause once React has taken over the button, and stop the scene before they look at one stop | on a machine without a graphics card the page is slow enough for a press to be lost or the scene to go on; no check was made weaker |
 | 2027-01-01 | The contrast test of the close views is three tests with the time limit of the other tests | one test for five views did not fit into 90 s without a graphics card; what it measures is the same |
+| 2027-01-01 | `/` is Turkish and `/en/` English; the button changes the address without loading the page again, and the title and addresses in the head follow | each page needs its own correct canonical address, and a navigation would start the scene anew |
+| 2027-01-01 | A saved choice of English wins on `/`, but a saved choice of Turkish does not change `/en/` | `/` is the address people know; `/en/` is a choice by itself |
+| 2027-01-01 | "Gönder" runs the content check and the build; the long browser tests run on GitHub after the push | the full check takes ten minutes on this computer, and texts from the panel can only break what the check and the build see |
+| 2027-01-01 | In the preview, pages and changes of content take turns | a change in the middle of a page mixed old and new modules and broke the first page |
+| 2027-01-01 | Drafts carry the time of their last save; an older one is refused and offered for joining | a second window silently overwrote the first |
+| 2027-01-01 | The preview shows a project only after the server has accepted it | an unfinished draft has no page, and the error page of the development server was shown |
+| 2027-01-01 | "Siteye ekle" makes an entry visible at once | an entry that is public but not on the site helps nobody; before, it stayed hidden |
+| 2027-01-01 | Tests take the expected texts, orders and numbers from the content | Gökhan changes them in the panel, and that must not turn GitHub red |
+| 2027-01-01 | The browser tests run on ten machines per engine, the panel on its own | a part took up to 12 minutes |
+| 2027-01-01 | No finding of 4.10 and 4.11 was rejected | 15 findings, each reproduced or provable from the code |

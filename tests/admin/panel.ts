@@ -141,7 +141,7 @@ try {
     await entry("text").getByLabel("Türkçe").fill("Açıklama");
     await entry("text").getByLabel("İngilizce").fill("Text");
     await entry("start").getByRole("textbox").fill("2026-13");
-    await expect(entry("start").getByText("Tarihi YYYY veya YYYY-AA biçiminde girin.")).toBeVisible();
+    await expect(entry("start").getByText("Tarihi YYYY veya YYYY-AA biçiminde yaz.")).toBeVisible();
     await expect(page.getByText("Önizleme, aşağıda işaretli alanlar düzelince yenilenir.")).toBeVisible();
     await entry("start").getByRole("textbox").fill("2026-06");
     await page.getByRole("button", { name: "Deneme kaydı yukarı taşı" }).click();

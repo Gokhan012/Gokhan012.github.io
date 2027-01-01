@@ -54,6 +54,8 @@ function filled(): Content {
   return copy;
 }
 
+const { extras } = data.texts.portfolio;
+
 /** The content with every optional place empty, whatever Gökhan has filled by then. */
 function emptied(): Content {
   const copy = structuredClone(data);
@@ -172,16 +174,16 @@ test.describe("with other content", () => {
     await open(page, "/");
     const about = page.locator("#hak");
     await expect(about.getByRole("img", { name: "Örnek fotoğraf" })).toBeVisible();
-    await expect(about.getByRole("link", { name: "Özgeçmiş (PDF)" })).toHaveAttribute("href", "/media/cv-tr.pdf");
-    await expect(about.getByRole("link", { name: "LinkedIn" })).toBeVisible();
+    await expect(about.getByRole("link", { name: extras.cv.tr })).toHaveAttribute("href", "/media/cv-tr.pdf");
+    await expect(about.getByRole("link", { name: extras.linkedin.tr })).toBeVisible();
     for (const words of ["Örnek arayış", "Örnekçe", "B2", "Örnek belge", "Örnek kurum"]) {
       await expect(about).toContainText(words);
     }
-    await expect(page.locator("#deneyim")).toContainText("Eyl 2022 – günümüz");
+    await expect(page.locator("#deneyim")).toContainText(`Eyl 2022 – ${extras.present.tr}`);
     await open(page, "/en/");
     await expect(about).toContainText("Example search");
-    await expect(about.getByRole("link", { name: /CV/ })).toHaveCount(0); // there is none in English
-    await expect(page.locator("#deneyim")).toContainText("Sep 2022 – present");
+    await expect(about.getByRole("link", { name: extras.cv.en })).toHaveCount(0); // there is none in English
+    await expect(page.locator("#deneyim")).toContainText(`Sep 2022 – ${extras.present.en}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
@@ -200,7 +202,7 @@ test.describe("with other content", () => {
     await expect(dialog.getByRole("img", { name: "Birinci ekran" })).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(dialog.getByRole("img", { name: "İkinci ekran" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Önceki görsel" }).click();
+    await dialog.getByRole("button", { name: extras.previous.tr }).click();
     const picture = dialog.getByRole("img", { name: "Birinci ekran" });
     await expect(picture).toBeVisible();
     // One finger to the left.

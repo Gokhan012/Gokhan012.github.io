@@ -6,7 +6,7 @@ import styles from "./CrewUpDemo.module.css";
 import { calculateDebts } from "./debts";
 
 export default function CrewUpDemo() {
-  const { text, playSound } = useSite();
+  const { text, language, playSound } = useSite();
   const copy = text.portfolio.demos.crewup;
   const [payers, setPayers] = useState<number[]>(() => copy.expenses.map((item) => item.payer));
 
@@ -15,6 +15,8 @@ export default function CrewUpDemo() {
     amount: item.amount,
     payer: payers[idx] ?? item.payer,
   }));
+  // A sum that cannot be divided by three has no end.
+  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 2, useGrouping: false });
   const { share, transfers } = calculateDebts(copy.people, expenses);
 
   const selectPayer = (expenseIdx: number, personIdx: number) => {
@@ -53,7 +55,7 @@ export default function CrewUpDemo() {
       </div>
       <div className={styles.debts} id="borc" aria-live="polite">
         <p>
-          {copy.perPerson} {share} {copy.currency}
+          {copy.perPerson} {format.format(share)} {copy.currency}
         </p>
         {transfers.length === 0 ? (
           <p>{copy.settled}</p>
@@ -62,7 +64,7 @@ export default function CrewUpDemo() {
             <div
               className={styles.transfer}
               key={`${transfer.from}-${transfer.to}`}
-              aria-label={`${transfer.from}, ${transfer.to}: ${transfer.amount} ${copy.currency}`}
+              aria-label={`${transfer.from}, ${transfer.to}: ${format.format(transfer.amount)} ${copy.currency}`}
             >
               <b>{transfer.from}</b>
               <svg viewBox="0 0 40 14" aria-hidden="true">
@@ -70,7 +72,7 @@ export default function CrewUpDemo() {
               </svg>
               <b>{transfer.to}</b>
               <span>
-                {transfer.amount} {copy.currency}
+                {format.format(transfer.amount)} {copy.currency}
               </span>
             </div>
           ))

@@ -3,24 +3,20 @@ import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { messages } from "../../src/content/site.ts";
+import { messages, projects, slugs } from "../../src/content/published.ts";
 
-const names = [
-  ["tanikode", "tanikode"],
-  ["crewup", "crewup"],
-  ["getir-gotur-robotu", "fetching-robot"],
-  ["fiksera", "fiksera"],
-  ["kutu", "kutu"],
-  ["yuz-taniyan-turnike", "face-recognition-turnstile"],
-  ["smartcapture", "smartcapture"],
-  ["ekranli-hoparlor", "speaker-with-a-screen"],
-] as const;
-const pages = names.flatMap(([tr, en]) => [
-  { path: `/projeler/${tr}/`, lang: "tr", other: `/en/projects/${en}/` },
-  { path: `/en/projects/${en}/`, lang: "en", other: `/projeler/${tr}/` },
+const visibleProjects = projects.flatMap((p) => {
+  const slug = slugs[p.id];
+  return slug ? [{ id: p.id, tr: slug.tr, en: slug.en }] : [];
+});
+
+const pages = visibleProjects.flatMap(({ tr, en }) => [
+  { path: `/projeler/${tr}/`, lang: "tr" as const, other: `/en/projects/${en}/` },
+  { path: `/en/projects/${en}/`, lang: "en" as const, other: `/projeler/${tr}/` },
 ]);
 
-test("every project page is ready without JavaScript and has its own title and description", () => {
+test("every visible project page is ready without JavaScript and has its own title and description", () => {
+  expect(visibleProjects.length).toBeGreaterThan(0);
   const titles = new Set<string>();
   const descriptions = new Set<string>();
   for (const { path, lang, other } of pages) {
@@ -28,7 +24,7 @@ test("every project page is ready without JavaScript and has its own title and d
     expect(html).toContain(`<html lang="${lang}"`);
     expect(html).toContain(`rel="canonical" href="https://gokhan012.github.io${path}"`);
     expect(html).toContain(`href="https://gokhan012.github.io${other}"`);
-    titles.add(/<title>(.*?)<\/title>/.exec(html)?.[1] + lang);
+    titles.add((/<title>(.*?)<\/title>/.exec(html)?.[1] ?? "") + lang);
     descriptions.add(/name="description" content="(.*?)"/.exec(html)?.[1] ?? "");
     const picture = /property="og:image" content="https:\/\/gokhan012\.github\.io(.*?)"/.exec(html)?.[1] ?? "missing";
     expect(readFileSync(join("build/client", picture)).length).toBeGreaterThan(1000);
@@ -55,25 +51,33 @@ test("project pages load without errors and fit the window", async ({ page }) =>
 });
 
 test("a project opens from the home page, changes language and leads back", async ({ page }) => {
+  const chosen = visibleProjects.find((p) => p.id === "kutu") ?? visibleProjects[0];
+  expect(chosen).toBeDefined();
+  if (!chosen) return;
+
   await page.goto("/");
-  await page.locator("#p-kutu h3 a").click();
-  await expect(page).toHaveURL(/\/projeler\/kutu\/$/);
-  await page.locator("#kilitle").click();
-  await expect(page.locator("#kilitle")).toHaveText(messages.tr.portfolio.demos.kutu.unlock);
+  await page.locator(`#p-${chosen.id} h3 a`).click();
+  await expect(page).toHaveURL(new RegExp(`/projeler/${chosen.tr}/$`));
+  if (chosen.id === "kutu") {
+    await page.locator("#kilitle").click();
+    await expect(page.locator("#kilitle")).toHaveText(messages.tr.portfolio.demos.kutu.unlock);
+  }
   await page.getByRole("link", { name: messages.tr.shell.header.changeLanguage }).click();
-  await expect(page).toHaveURL(/\/en\/projects\/kutu\/$/);
-  await expect(page.locator("#kilitle")).toHaveText(messages.en.portfolio.demos.kutu.lock);
+  await expect(page).toHaveURL(new RegExp(`/en/projects/${chosen.en}/$`));
+  if (chosen.id === "kutu") {
+    await expect(page.locator("#kilitle")).toHaveText(messages.en.portfolio.demos.kutu.lock);
+  }
   await page.getByRole("link", { name: messages.en.shell.header.sections.projeler, exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("#projeler h2")).toBeInViewport();
 });
 
-test("every project card has a clear link to its page in both languages", async ({ page }) => {
+test("every visible project card has a clear link to its page in both languages", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const links = page.locator("#projeler [data-page-link]");
   for (const language of ["tr", "en"] as const) {
     if (language === "en") await page.locator("#lang").click();
-    await expect(links).toHaveText(names.map(() => messages[language].portfolio.projects.page));
+    await expect(links).toHaveText(visibleProjects.map(() => messages[language].portfolio.projects.page));
     const targets = await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")));
     expect(targets.toSorted()).toEqual(
       pages.flatMap(({ path, lang }) => (lang === language ? [path] : [])).toSorted(),
@@ -84,7 +88,11 @@ test("every project card has a clear link to its page in both languages", async 
 });
 
 test("night mode is kept between the home page and a project page", async ({ page }) => {
-  await page.goto("/projeler/fiksera/");
+  const chosen = visibleProjects[0];
+  expect(chosen).toBeDefined();
+  if (!chosen) return;
+
+  await page.goto(`/projeler/${chosen.tr}/`);
   await page.getByRole("button", { name: messages.tr.shell.header.night }).click();
   await expect(page.locator("html")).toHaveClass(/night/);
   await page.reload();

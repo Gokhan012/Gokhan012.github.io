@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { messages } from "../../src/content/site.ts";
+import { messages, phoneApps, projects } from "../../src/content/published.ts";
 
 const { tr, en } = messages;
+const visibleIds = new Set(projects.map((p) => p.id));
 
 /** Opens the page and waits until the 3D scene answers. */
 async function openScene(page: Page, path = "/") {
@@ -52,9 +53,14 @@ test.describe("first screen", () => {
   });
 
   test("an app opens on the phone, is read out and closes with Escape", async ({ page }) => {
+    const appEntries = Object.entries(phoneApps);
+    const chosen = appEntries.find(([id]) => id === "crewup") ?? appEntries[0];
+    expect(chosen).toBeDefined();
+    if (!chosen) return;
+    const [appId, app] = chosen;
     await openStop(page, 1);
-    await pressUntil(page, "#app-crewup", "#appx");
-    await expect(page.locator("#appsay")).toContainText("CrewUp");
+    await pressUntil(page, `#app-${appId}`, "#appx");
+    await expect(page.locator("#appsay")).toContainText(app.name.tr);
     await expect(page.locator("#play")).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(page.locator("#appx")).toBeHidden();
@@ -135,6 +141,10 @@ test.describe("first screen", () => {
 
   test("the box demo and the board share one lock", async ({ page }) => {
     await openScene(page);
+    if (!visibleIds.has("kutu")) {
+      await expect(page.locator("#p-kutu")).toHaveCount(0);
+      return;
+    }
     await page.locator("#p-kutu").scrollIntoViewIfNeeded();
     await page.locator("#kilitle").click();
     await expect(page.locator("#kilitle")).toHaveText(tr.portfolio.demos.kutu.unlock);

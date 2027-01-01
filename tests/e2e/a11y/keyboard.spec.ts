@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { messages } from "../../../src/content/site";
+import { messages, projects } from "../../../src/content/published";
+import type { ProjectTag } from "../../../src/content/types";
+
+function findFilterThatHidesOne(): { tag: ProjectTag; hiddenId: string } {
+  for (const tag of ["web", "mobil", "masa", "donanim", "ai"] as const) {
+    const shown = projects.find((p) => p.tags.includes(tag));
+    const hidden = projects.find((p) => !p.tags.includes(tag));
+    if (shown && hidden) return { tag, hiddenId: hidden.id };
+  }
+  throw new Error("No tag hides a visible project");
+}
 
 interface FocusedInfo {
   domPath: string;
@@ -177,10 +187,11 @@ test.describe("keyboard navigation", () => {
       await expect(playBtn).toHaveAttribute("aria-label", messages.tr.shell.stage.startAutoplay);
     }
 
-    // Filter projects to "web" so hidden/filtered projects exist on the page to verify Tab skips them.
-    const webFilter = page.locator('#suz button[data-f="web"]');
-    await webFilter.click();
-    await expect(page.locator("#p-kutu")).toBeHidden();
+    // Filter projects so hidden/filtered projects exist on the page to verify Tab skips them.
+    const { tag, hiddenId } = findFilterThatHidesOne();
+    const filterBtn = page.locator(`#suz button[data-f="${tag}"]`);
+    await filterBtn.click();
+    await expect(page.locator(`#p-${hiddenId}`)).toBeHidden();
 
     // Reset sequential focus navigation starting point to the very top of the document
     // (blur() alone leaves Chromium's Tab starting point at the clicked filter button).

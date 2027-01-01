@@ -46,6 +46,9 @@ function difference(before: unknown, after: unknown, place: string, field: Field
           b = right.find((v) => identity(v) === id);
         difference(a, b, place + " › " + called(b ?? a), field.items ?? {}, changes);
       }
+    } else if ([...left, ...right].every((v) => typeof v === "string")) {
+      const list = (all: unknown[]) => all.map((v) => nameOf(show(v))).join(", ");
+      changes.push({ place, before: list(left), after: list(right) });
     } else
       for (let i = 0; i < Math.max(left.length, right.length); i++)
         difference(left[i], right[i], place + " › " + (i + 1), field.items ?? field.prefixItems?.[i] ?? {}, changes);

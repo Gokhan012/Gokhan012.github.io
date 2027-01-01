@@ -138,7 +138,7 @@ const NAMES: Record<string, string> = {
 };
 
 /** The keys whose own name says more than the title in the schema. */
-const OWN = new Set(["start", "end", "date"]);
+const OWN = new Set(["start", "end", "date", "tr", "en"]);
 
 export function nameOf(key: string, schema?: JsonSchema): string {
   if (OWN.has(key)) return NAMES[key] ?? key;

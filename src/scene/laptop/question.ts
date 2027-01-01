@@ -56,7 +56,7 @@ function drawTop(c: Draw, asked: string, time: number, say: Say) {
   box(c, 0, 0, 1440, 900, 0, "#0d1626");
   box(c, 40, 26, 60, 60, 14, "#39c5ee");
   write(c, "T", 70, 73, headFont(700, 48), "#0d1626", "center");
-  write(c, "TanıKode", 120, 74, headFont(700, 56), "#fff");
+  write(c, say(questionTexts.brand), 120, 74, headFont(700, 56), "#fff");
   c.font = textFont(500, 34);
   const sample = say(questionTexts.sample);
   write(c, sample, 1400 - c.measureText(sample).width, 70, textFont(500, 34), MUTED);
@@ -66,9 +66,9 @@ function drawTop(c: Draw, asked: string, time: number, say: Say) {
   fit(c, typed, 104, 169, textFont(600, 48), "#fff", 1270);
 }
 
-function drawCode(c: Draw, marked: readonly number[], time: number) {
+function drawCode(c: Draw, marked: readonly number[], time: number, say: Say) {
   box(c, 40, 222, 620, 590, 18, "#14213a");
-  write(c, codeSample.file, 66, 276, textFont(600, 36), MUTED);
+  write(c, say(codeSample.file), 66, 276, textFont(600, 36), MUTED);
   for (const [i, line] of codeSample.lines.entries()) {
     const y = 350 + i * 70;
     const lit = marked.includes(i);
@@ -97,8 +97,8 @@ function drawEvidence(c: Draw, { evidence }: CodeQuestion, time: number, checkAt
       c.arc(740, y + 37, 12, 0, 7);
       c.stroke();
     }
-    write(c, file, 780, y + 51, textFont(600, 40), refused ? "#c9a3a3" : "#fff");
-    const { width } = c.measureText(file);
+    write(c, say(file), 780, y + 51, textFont(600, 40), refused ? "#c9a3a3" : "#fff");
+    const { width } = c.measureText(say(file));
     if (refused) {
       c.strokeStyle = REFUSED;
       c.lineWidth = 4;
@@ -134,7 +134,7 @@ export function drawQuestion(c: Draw, index: number, time: number, say: Say) {
   const end = answerAt(asked);
   const checkAt = FIRST_CHECK + asked.evidence.length * PER_EVIDENCE;
   drawTop(c, say(asked.question), time, say);
-  drawCode(c, asked.marked, time);
+  drawCode(c, asked.marked, time, say);
   const font = textFont(600, 42);
   if (time >= end) {
     fit(

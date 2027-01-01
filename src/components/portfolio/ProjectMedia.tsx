@@ -16,7 +16,7 @@ const LAZY: Record<"crewup" | "fiksera" | "kutu" | "turnike" | "smart", LazyExot
 };
 
 /** The colours of a project's card. */
-export const projectTheme = (id: ProjectId) => `${styles.theme} ${styles[id] ?? ""}`;
+export const projectTheme = (id: ProjectId) => `${styles.theme} ${Object.hasOwn(styles, id) ? styles[id] : ""}`;
 
 /** What a project shows next to its text: a small sample to try, or a photo. */
 export function ProjectMedia({ id }: { id: ProjectId }) {
@@ -35,5 +35,7 @@ export function ProjectMedia({ id }: { id: ProjectId }) {
       />
     );
   }
-  return <LazyDemo demo={id} component={LAZY[id]} />;
+  if (!Object.hasOwn(LAZY, id)) return null;
+  const demo = id as keyof typeof LAZY;
+  return <LazyDemo demo={demo} component={LAZY[demo]} />;
 }

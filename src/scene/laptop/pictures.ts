@@ -1,5 +1,5 @@
 import { slideTexts } from "../../content/laptop-slides";
-import type { ProjectId } from "../../content/types";
+import type { SlideId } from "../../content/types";
 import { box, codeFont, dot, headFont, path, textFont, write, type Draw, type Say } from "../drawing";
 import { PI } from "../math";
 
@@ -192,7 +192,7 @@ export interface SlideLook {
   picture: Picture;
 }
 
-export const looks: Record<ProjectId, SlideLook> = {
+export const looks: Record<SlideId, SlideLook> = {
   tanikode: { background: "#0d1626", accent: "#39c5ee", picture: tanikode },
   fiksera: { background: "#f6e7d2", ink: "#2a1a12", accent: "#d9541e", accentText: "#b8420f", picture: fiksera },
   crewup: { background: "#4a22b8", accent: "#ffc36b", picture: crewup },

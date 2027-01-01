@@ -58,7 +58,7 @@ export class LaptopScreen {
 
   private drawOn(canvas: HTMLCanvasElement, index = this.index) {
     const question = this.question;
-    const asked = this.close && question >= 0 && index === 0;
+    const asked = this.close && question >= 0 && slides[index]?.id === "tanikode";
     const mode = asked
       ? (c: Draw) => {
           this.demo.draw(c, question, this.time);
@@ -113,9 +113,11 @@ export class LaptopScreen {
 
   /** Shows the answer to a sample question; opens the close view if needed. */
   ask(question: number) {
+    const index = slides.findIndex((slide) => slide.id === "tanikode");
+    if (index < 0) return;
     this.change = undefined;
     if (this.close) this.drawOn(this.before);
-    this.index = 0;
+    this.index = index;
     this.question = question;
     this.time = this.calm ? this.demo.duration(question) : 0;
     this.tellProject();

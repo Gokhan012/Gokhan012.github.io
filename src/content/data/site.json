@@ -1,0 +1,89 @@
+{
+  "home": {
+    "title": {
+      "tr": "Gökhan Arda",
+      "en": "Gökhan Arda"
+    },
+    "description": {
+      "tr": "Bilgisayar mühendisliği öğrencisi. Devre kartı, telefon, robot ve bilgisayar için geliştirdiğim projeler.",
+      "en": "Computer engineering student. Projects I built for circuit boards, phones, robots and computers."
+    }
+  },
+  "profile": {
+    "photo": {
+      "src": "",
+      "width": 0,
+      "height": 0,
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    },
+    "cv": {
+      "tr": "",
+      "en": ""
+    },
+    "linkedin": "",
+    "lookingFor": {
+      "on": false,
+      "text": {
+        "tr": "",
+        "en": ""
+      }
+    },
+    "languages": [],
+    "certificates": []
+  },
+  "sections": [
+    {
+      "id": "hak",
+      "visible": true
+    },
+    {
+      "id": "projeler",
+      "visible": true
+    },
+    {
+      "id": "yetenek",
+      "visible": true
+    },
+    {
+      "id": "deneyim",
+      "visible": true
+    },
+    {
+      "id": "iletisim",
+      "visible": true
+    }
+  ],
+  "quickOrder": [
+    "tanikode",
+    "fiksera",
+    "crewup",
+    "robot",
+    "kutu",
+    "turnike",
+    "smart",
+    "hoparlor"
+  ],
+  "skillOrder": [
+    "kutu",
+    "turnike",
+    "crewup",
+    "robot",
+    "hoparlor",
+    "tanikode",
+    "fiksera",
+    "smart"
+  ],
+  "slideOrder": [
+    "tanikode",
+    "fiksera",
+    "crewup",
+    "robot",
+    "hoparlor",
+    "kutu",
+    "turnike",
+    "smart"
+  ]
+}

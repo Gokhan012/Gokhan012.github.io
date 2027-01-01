@@ -1,0 +1,28 @@
+[
+  {
+    "id": "entry1",
+    "title": {
+      "tr": "İstanbul Beykent Üniversitesi",
+      "en": "Istanbul Beykent University"
+    },
+    "text": {
+      "tr": "Bilgisayar Mühendisliği öğrencisiyim. Bitirme projemde üç kişilik ekiple TanıKode’yi geliştiriyorum.",
+      "en": "I study Computer Engineering. For my graduation project I am building TanıKode in a team of three."
+    },
+    "start": "",
+    "end": ""
+  },
+  {
+    "id": "entry2",
+    "title": {
+      "tr": "YÖK Veri Analizi Okulu",
+      "en": "YÖK Data Analysis School"
+    },
+    "text": {
+      "tr": "Veri analizi derslerini aldım.",
+      "en": "I took its data analysis courses."
+    },
+    "start": "",
+    "end": ""
+  }
+]

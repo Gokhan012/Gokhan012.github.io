@@ -23,7 +23,7 @@
   border-bottom: 2px solid var(--page-line);
 }
 
-.lastSection .inner {
+.wrapper > :is(.section, .lastSection):last-of-type .inner {
   border-bottom: 0;
 }
 

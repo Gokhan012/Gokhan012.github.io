@@ -1,0 +1,232 @@
+{
+  "apps": {
+    "crewup": {
+      "name": {
+        "tr": "CrewUp",
+        "en": "CrewUp"
+      },
+      "kind": {
+        "tr": "Grupça etkinlik planlama",
+        "en": "Event planning for groups"
+      },
+      "description": {
+        "tr": "Kim geliyor, kim ne getiriyor, kim kime ne kadar borçlu: hepsi tek yerde.",
+        "en": "Who is coming, who brings what, who owes whom: all in one place."
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Fişi çek, tutar ve mağaza dolsun",
+            "en": "Snap a receipt to fill in the details"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Görevleri paylaş, ortak karara oy ver",
+            "en": "Share tasks and vote on plans"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Albüm, anı kartları ve mesajlaşma",
+            "en": "Album, memory cards and chat"
+          }
+        }
+      ],
+      "tools": {
+        "tr": "Flutter, Riverpod, Supabase, Gemini",
+        "en": "Flutter, Riverpod, Supabase, Gemini"
+      },
+      "state": {
+        "tr": "APK ve kaynak kodu GitHub’da",
+        "en": "APK and source on GitHub"
+      }
+    },
+    "kutu": {
+      "name": {
+        "tr": "Kutu",
+        "en": "Kutu"
+      },
+      "kind": {
+        "tr": "Telefondan yönetilen gerçek kutu",
+        "en": "A real box run from your phone"
+      },
+      "description": {
+        "tr": "Uygulama Bluetooth ile Arduino’ya bağlanır, kutunun kilidini telefondan yönetir.",
+        "en": "The app connects to an Arduino over Bluetooth and controls the lock from your phone."
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Kilidi aç, kapat, şifreyi değiştir",
+            "en": "Lock, unlock, change the passcode"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "LCD ekrana mesaj gönder",
+            "en": "Send a message to the LCD"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Sensör verilerini canlı izle",
+            "en": "Watch sensor data live"
+          }
+        }
+      ],
+      "tools": {
+        "tr": ".NET MAUI, Arduino, HC-05 / HC-06",
+        "en": ".NET MAUI, Arduino, HC-05 / HC-06"
+      },
+      "state": {
+        "tr": "Tamamlandı",
+        "en": "Finished"
+      }
+    },
+    "robot": {
+      "name": {
+        "tr": "Robot",
+        "en": "Robot"
+      },
+      "kind": {
+        "tr": "Ev robotunun yüzü ve beyni",
+        "en": "The home robot’s face and brain"
+      },
+      "description": {
+        "tr": "Telefon robotun gövdesine oturur; ekranı yüz, kamerası göz, işlemcisi beyin olur.",
+        "en": "The phone sits in the robot’s body. Its screen is the face, its camera the eyes, its processor the brain."
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Duygularını gösteren canlı yüz",
+            "en": "A lively face that shows feelings"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Getireceği eşya gözlerine yansır",
+            "en": "Its eyes show what it will fetch"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Telefonda çalışan yapay zekâ hedefi",
+            "en": "Goal: AI that runs on the phone"
+          }
+        }
+      ],
+      "tools": {
+        "tr": "Android, Qwen 3.5 4B",
+        "en": "Android, Qwen 3.5 4B"
+      },
+      "state": {
+        "tr": "Geliştiriliyor",
+        "en": "In progress"
+      }
+    }
+  },
+  "phoneTexts": {
+    "myApps": {
+      "tr": "Geliştirdiğim uygulamalar",
+      "en": "Apps I built"
+    },
+    "tapAnIcon": {
+      "tr": "Tanıtımı için simgeye dokun",
+      "en": "Tap an icon to learn more"
+    },
+    "about": {
+      "tr": "Uygulama hakkında",
+      "en": "About this app"
+    },
+    "tools": {
+      "tr": "Teknolojiler",
+      "en": "Technologies"
+    }
+  },
+  "crewUpSample": {
+    "title": {
+      "tr": "Sahil kampı",
+      "en": "Beach camp"
+    },
+    "summary": {
+      "tr": "Cumartesi, 6 kişi geliyor",
+      "en": "Saturday, 6 people coming"
+    },
+    "tasks": [
+      {
+        "name": {
+          "tr": "Çadır",
+          "en": "Tent"
+        },
+        "who": {
+          "tr": "Ece",
+          "en": "Ece"
+        },
+        "colour": "#ff6f7d"
+      },
+      {
+        "name": {
+          "tr": "Mangal",
+          "en": "Barbecue"
+        },
+        "who": {
+          "tr": "Gökhan",
+          "en": "Gökhan"
+        },
+        "colour": "#0091ff"
+      },
+      {
+        "name": {
+          "tr": "İçecek",
+          "en": "Drinks"
+        },
+        "who": {
+          "tr": "Bekliyor",
+          "en": "Waiting"
+        },
+        "colour": "#fca035"
+      }
+    ],
+    "owed": {
+      "tr": "Sana borçlular",
+      "en": "They owe you"
+    },
+    "amount": {
+      "tr": "240 TL",
+      "en": "240 TL"
+    },
+    "remind": {
+      "tr": "Hatırlat",
+      "en": "Remind"
+    },
+    "tabs": [
+      {
+        "tr": "Etkinlik",
+        "en": "Event"
+      },
+      {
+        "tr": "Görev",
+        "en": "Tasks"
+      },
+      {
+        "tr": "Sohbet",
+        "en": "Chat"
+      },
+      {
+        "tr": "Ben",
+        "en": "Me"
+      }
+    ]
+  }
+}

@@ -8,7 +8,7 @@ const LENGTH = 1640;
 export const phoneBackCanvas = () => createCanvas(LENGTH, WIDTH);
 
 /** Back cover of the phone, drawn upright onto the lying texture. */
-export function drawPhoneBack(canvas: HTMLCanvasElement) {
+export function drawPhoneBack(canvas: HTMLCanvasElement, say: Say) {
   const c = contextOf(canvas);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, LENGTH, WIDTH);
@@ -43,7 +43,7 @@ export function drawPhoneBack(canvas: HTMLCanvasElement) {
   c.fillRect(-900, -330, 1800, 660);
   c.restore();
   write(c, "GA", WIDTH / 2, 800, headFont(700, 96), "rgba(226,240,250,.8)", "center");
-  write(c, "Gökhan Arda", WIDTH / 2, 1500, textFont(500, 34), "rgba(226,240,250,.7)", "center");
+  write(c, say(prints.author), WIDTH / 2, 1500, textFont(500, 34), "rgba(226,240,250,.7)", "center");
 }
 
 export const batteryCanvas = () => createCanvas(512, 496);

@@ -37,6 +37,7 @@ Phase 4. Part B is merged (4.2 to 4.5). Comparison of the final build: main 162,
 - 4.5: `node tests/speed/profile.ts` shows where the time goes. Largest part: 280 KB of robot and speaker before the first picture. Now they come after it: scene 6.95 -> 5.25 s, opening over 9.35 -> 7.64 s (median of 3, same session).
 - Two rounds of review by Codex and a tour by Antigravity: 7 findings, all real, all repaired with tests. The scene is now built again when the browser takes the graphics card away, also while it is being built.
 - GitHub has no graphics card and is slow: four tests there depended on time and were repaired without raising a limit.
+- Part C (4.6, Codex) is merged: all texts are JSON in `src/content/data/`, checked by one schema (`content-check/`) in the site, the build and later the panel. Invalid data stops the build with file, field and reason in Turkish. 437 images compared, 0 failed.
 - 4.7a: components for the new places and the gallery are ready on `task/4.7-sections`, not connected yet (needs 4.6).
 
 ## For the iPhone

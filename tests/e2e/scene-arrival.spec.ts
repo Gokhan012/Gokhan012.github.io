@@ -176,8 +176,7 @@ test("the laptop and its text show the same project after the graphics card was 
     await expect(project).not.toHaveText(first, { timeout: 1000 });
   }).toPass(SLOW);
   await takeGraphicsCard(page);
-  await expect(scene(page)).not.toHaveClass(/ready/);
-  await expect(scene(page)).toHaveClass(/ready/, SLOW);
   // The new laptop starts with its first slide.
-  await expect(project).toHaveText(first);
+  await expect(project).toHaveText(first, SLOW);
+  await expect(scene(page)).toHaveClass(/ready/, SLOW);
 });

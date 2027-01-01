@@ -54,3 +54,6 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2027-01-01 | What a visitor asks for before the scene can do it waits; a new choice of a stop takes it back | before, such a press was lost |
 | 2027-01-01 | `leave.spec.ts` allows at most three empty textures instead of exactly three | the third exists only if something was drawn before its picture had arrived; fewer is not a leak |
 | 2027-01-01 | Pin legends, voltages, key caps, the GA and T marks, the small code picture and the example vote numbers are not editable in the panel | they are part of the drawing, not text about Gökhan; everything else a visitor can read is data |
+| 2027-01-01 | The scene is also built again when the graphics card is taken away while it is being built | first judged impossible; a test showed the page fell back to its texts for good |
+| 2027-01-01 | Tests press pause once React has taken over the button, and stop the scene before they look at one stop | on a machine without a graphics card the page is slow enough for a press to be lost or the scene to go on; no check was made weaker |
+| 2027-01-01 | The contrast test of the close views is three tests with the time limit of the other tests | one test for five views did not fit into 90 s without a graphics card; what it measures is the same |

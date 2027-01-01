@@ -5,6 +5,7 @@ import { slides } from "../../../src/content/laptop-slides";
 import { phoneApps, phoneTexts } from "../../../src/content/phone-apps";
 import { projects, skills } from "../../../src/content/projects";
 import { messages } from "../../../src/content/site";
+import { pauseAutoplay } from "../autoplay";
 import { collectExclusiveStrings } from "../../unit/a11y/texts";
 
 const { trOnly, enOnly } = collectExclusiveStrings(messages.tr, messages.en, [
@@ -194,6 +195,9 @@ test.describe("names, structure and language purity", () => {
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#hak h2")).toBeVisible();
+    // The h1 belongs to the first stop: the scene must not go on to the next one while the page is looked at.
+    await pauseAutoplay(page);
+    await expect.poll(async () => (await auditStructure(page)).h1Count).toBe(1);
     for (const id of [
       "#hak",
       "#p-crewup",

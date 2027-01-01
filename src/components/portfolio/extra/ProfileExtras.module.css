@@ -1,0 +1,178 @@
+.root {
+  display: grid;
+  gap: 32px;
+  margin-top: 40px;
+}
+
+.identity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 28px;
+  align-items: center;
+}
+
+.photo {
+  flex: none;
+  width: 112px;
+  height: auto;
+  border: 2px solid var(--page-line);
+  border-radius: 18px;
+  object-fit: cover;
+  display: block;
+}
+
+.intro {
+  display: grid;
+  gap: 14px;
+  flex: 1 1 240px;
+}
+
+.lookingFor {
+  max-width: 56ch;
+  font-size: clamp(18px, 4.2vw, 21px);
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.primaryLink,
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.primaryLink {
+  border: 2px solid var(--page-button);
+  background: var(--page-button);
+  color: var(--page-button-ink);
+}
+
+.secondaryLink {
+  border: 2px solid currentColor;
+  background: none;
+  color: var(--page-ink);
+}
+
+.block {
+  padding-top: 24px;
+  border-top: 2px solid var(--page-line);
+}
+
+.heading {
+  font-size: 28px;
+  margin-bottom: 14px;
+}
+
+.langList {
+  display: grid;
+  gap: 12px 28px;
+  margin: 0;
+}
+
+.langItem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding-top: 10px;
+  border-top: 2px solid var(--page-line);
+}
+
+.langItem:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.langItem dt {
+  font: 600 22px / 1.2 var(--font-head);
+}
+
+.langItem dd {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.certList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0;
+}
+
+.certItem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 2px solid var(--page-line);
+}
+
+.certItem:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.certMain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.certName {
+  font: 600 22px / 1.2 var(--font-head);
+}
+
+.certIssuer {
+  font-size: 16px;
+}
+
+.certMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.certLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+@media (min-width: 960px) {
+  .photo {
+    width: 128px;
+  }
+
+  .langList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .langItem {
+    flex-direction: column;
+    padding-top: 12px;
+    border-top: 2px solid var(--page-line);
+  }
+
+  .langItem:first-child {
+    padding-top: 12px;
+    border-top: 2px solid var(--page-line);
+  }
+}

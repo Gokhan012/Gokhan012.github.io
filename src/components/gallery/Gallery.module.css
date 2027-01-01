@@ -1,0 +1,57 @@
+.root {
+  display: grid;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumbButton {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid var(--page-line);
+  border-radius: 14px;
+  background: none;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.thumbButton:hover,
+.thumbButton:focus-visible {
+  border-color: var(--page-ink);
+}
+
+.thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.videoWrap {
+  margin: 0;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  border: 2px solid var(--page-line);
+  border-radius: 14px;
+  background: var(--contact);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumbButton {
+    transition: none;
+  }
+}

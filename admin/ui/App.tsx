@@ -27,7 +27,7 @@ import {
 } from "./logic/content.ts";
 import { newId, restoreDeletedItem } from "./logic/list.ts";
 import { mergeAfterConflict, type MergeConflict } from "./logic/merge.ts";
-import type { JsonSchema } from "./logic/schema.ts";
+import { emptyEntry, type JsonSchema } from "./logic/schema.ts";
 
 export interface AppProps {
   client: AdminClient;
@@ -202,27 +202,79 @@ export function App({ client }: AppProps) {
     setConflictOffer(false);
     setMergeConflicts([]);
     setBannerOk(null);
+
+    const failures: string[] = [];
+    let contentSaved = false;
+    let latestVersion = state.version;
+    let latestProblems = problems;
+    let latestDrafts = state.drafts;
+    const savedDraftIds: string[] = [];
+
     try {
-      const res = await client.save(draftContent, state.version);
-      setState((prev) =>
-        prev
-          ? {
-              ...prev,
-              content: structuredClone(draftContent),
-              version: res.version,
-              problems: res.problems,
-              unsent: true,
-            }
-          : prev,
-      );
-      setProblems(res.problems);
-      setBannerOk("Değişikliklerin kaydedildi.");
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.problems.length > 0) setProblems(err.problems);
-        if (err.status === 409) setConflictOffer(true);
+      if (hasContentEdits) {
+        try {
+          const res = await client.save(draftContent, state.version);
+          contentSaved = true;
+          latestVersion = res.version;
+          latestProblems = res.problems;
+        } catch (err) {
+          if (err instanceof ApiError) {
+            if (err.problems.length > 0) setProblems(err.problems);
+            if (err.status === 409) setConflictOffer(true);
+          }
+          const msg = err instanceof Error ? err.message : "Bilinmeyen hata.";
+          failures.push(`Site içeriği kaydedilemedi: ${msg}`);
+        }
       }
-      setBannerError(err instanceof Error ? err.message : "Kaydetme sırasında bir hata oluştu; yazdıkların kaybolmadı.");
+
+      const dirtyDraftList = Object.values(editedDrafts);
+      for (const draft of dirtyDraftList) {
+        try {
+          latestDrafts = await client.saveDraft(draft);
+          savedDraftIds.push(draft.id);
+        } catch (err) {
+          const nameObj = isRecord(draft.entry) ? draft.entry.name ?? draft.entry.title : null;
+          const draftLabel =
+            isLocalizedValue(nameObj) && (nameObj.tr || nameObj.en) ? nameObj.tr || nameObj.en : draft.id;
+          const msg = err instanceof Error ? err.message : "Bilinmeyen hata.";
+          failures.push(`Taslak kaydedilemedi (${draftLabel}): ${msg}`);
+        }
+      }
+
+      if (contentSaved || savedDraftIds.length > 0) {
+        setState((prev) =>
+          prev
+            ? {
+                ...prev,
+                content: contentSaved ? structuredClone(draftContent) : prev.content,
+                version: latestVersion,
+                problems: latestProblems,
+                unsent: contentSaved ? true : prev.unsent,
+                drafts: latestDrafts,
+              }
+            : prev,
+        );
+        if (contentSaved) setProblems(latestProblems);
+        if (savedDraftIds.length > 0) {
+          const savedSet = new Set(savedDraftIds);
+          setEditedDrafts((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !savedSet.has(k))));
+        }
+      }
+
+      if (failures.length > 0) {
+        setBannerError(failures.join(" "));
+        if (contentSaved && savedDraftIds.length === 0) {
+          setBannerOk("Site içeriği kaydedildi ancak bazı taslaklar kaydedilemedi.");
+        } else if (!contentSaved && savedDraftIds.length > 0) {
+          setBannerOk(`${String(savedDraftIds.length)} taslak kaydedildi ancak site içeriği kaydedilemedi.`);
+        }
+      } else if (contentSaved && savedDraftIds.length > 0) {
+        setBannerOk("Site değişiklikleri ve taslaklar kaydedildi.");
+      } else if (savedDraftIds.length > 0) {
+        setBannerOk("Taslaklar kaydedildi.");
+      } else if (contentSaved) {
+        setBannerOk("Değişikliklerin kaydedildi.");
+      }
     } finally {
       setSaving(false);
     }
@@ -340,26 +392,17 @@ export function App({ client }: AppProps) {
   };
 
   const handleStartDraftProject = () => {
-    const id = newId("taslak");
+    const projectItemSchema = schemas?.projects.items ?? {};
+    const entry = emptyEntry(projectItemSchema, "taslak");
+    const id = isRecord(entry) && typeof entry.id === "string" && entry.id ? entry.id : newId("taslak");
+    if (isRecord(entry)) {
+      entry.id = id;
+      entry.visible = false;
+    }
     void handleSaveDraft({
       id,
       list: "projects",
-      entry: {
-        id,
-        visible: false,
-        slug: { tr: id, en: id },
-        name: { tr: "Yeni Proje Taslağı", en: "" },
-        description: { tr: "", en: "" },
-        role: { tr: "", en: "" },
-        team: { tr: "", en: "" },
-        start: "",
-        end: "",
-        points: [],
-        links: [],
-        chapters: [],
-        screenshots: [],
-        video: { src: "", poster: "", alt: { tr: "", en: "" } },
-      },
+      entry,
       changed: new Date().toISOString().slice(0, 16).replace("T", " "),
     }).then(() => {
       setActiveMenu("drafts");
@@ -405,7 +448,7 @@ export function App({ client }: AppProps) {
       <header className={appStyles.topbar}>
         <div className={appStyles.brand}>
           <h1>Yönetim Paneli</h1>
-          {dirty.hasChanges ? (
+          {hasAnyUnsaved ? (
             <span className={layoutStyles.badgeDirty}>Değişti</span>
           ) : state.unsent ? (
             <span className={layoutStyles.badgeMissing}>Gönderilmedi</span>
@@ -447,7 +490,7 @@ export function App({ client }: AppProps) {
         </div>
 
         <div className={appStyles.topActions}>
-          {dirty.hasChanges && (
+          {hasAnyUnsaved && (
             <button type="button" onClick={handleRevert}>
               Değişiklikleri geri al
             </button>
@@ -455,7 +498,7 @@ export function App({ client }: AppProps) {
           <button
             type="button"
             className={layoutStyles.primaryBtn}
-            disabled={!hasContentEdits || saving}
+            disabled={!hasAnyUnsaved || saving}
             onClick={() => void handleSave()}
           >
             {saving ? "Kaydediliyor..." : "Kaydet"}
@@ -481,7 +524,7 @@ export function App({ client }: AppProps) {
         <nav className={appStyles.sidebar} aria-label="Bölüm menüsü">
           <ul className={appStyles.navList}>
             {MENU_ENTRIES.map((entry) => {
-              const isDirty = dirty.dirtyMenus.has(entry.id);
+              const isDirty = dirty.dirtyMenus.has(entry.id) || (entry.id === "drafts" && hasDirtyDrafts);
               const missingCount = missing.byMenu[entry.id];
               return (
                 <li key={entry.id}>
@@ -584,6 +627,7 @@ export function App({ client }: AppProps) {
           {activeMenu === "projects" && (
             <ProjectsForm
               projects={projectsList}
+              projectSchema={schemaOf("projects").items ?? {}}
               slideOrder={Array.isArray(siteObj.slideOrder) ? siteObj.slideOrder.map(String) : []}
               media={state.media}
               selectedIndex={selectedProject}

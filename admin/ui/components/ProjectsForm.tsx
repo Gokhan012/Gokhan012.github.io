@@ -4,6 +4,7 @@ import type { MediaFile, Problem } from "../../api.ts";
 import type { UploadOptions } from "../client.ts";
 import { isLocalizedValue, isRecord, pathKey, type PathSegment } from "../logic/content.ts";
 import { newId, removeListItem, reorderList } from "../logic/list.ts";
+import { emptyEntry, slugifyTurkish, type JsonSchema } from "../logic/schema.ts";
 import styles from "./Layout.module.css";
 import { LocalizedField } from "./LocalizedField.tsx";
 import { MediaField } from "./MediaField.tsx";
@@ -11,6 +12,7 @@ import { PublicRepoWarning } from "./PublicRepoWarning.tsx";
 
 export interface ProjectsFormProps {
   projects: readonly unknown[];
+  projectSchema: JsonSchema;
   slideOrder: readonly string[];
   media: readonly MediaFile[];
   selectedIndex: number;
@@ -24,33 +26,10 @@ export interface ProjectsFormProps {
   onUndoableDelete: (message: string, listPath: readonly PathSegment[], index: number, removedItem: unknown) => void;
 }
 
-function makeBlankProject() {
-  const id = newId("proje");
-  return {
-    id,
-    visible: true,
-    slug: { tr: id, en: id },
-    name: { tr: "Yeni Proje", en: "" },
-    tags: [],
-    inProgress: false,
-    description: { tr: "", en: "" },
-    tools: { tr: "", en: "" },
-    role: { tr: "", en: "" },
-    team: { tr: "", en: "" },
-    start: "",
-    end: "",
-    points: [],
-    links: [],
-    quick: { description: { tr: "", en: "" }, tools: { tr: "", en: "" } },
-    chapters: [],
-    screenshots: [],
-    video: { src: "", poster: "", alt: { tr: "", en: "" } },
-  };
-}
-
-/** Hand-crafted Projects manager with draft-first creation, reordering, visibility switch, inline media picker, and screenshot order. */
+/** Hand-crafted Projects manager with schema-driven entry creation, slug suggestion, reordering, inline media picker, and laptop slide guard. */
 export function ProjectsForm({
   projects,
+  projectSchema,
   slideOrder,
   media,
   selectedIndex,
@@ -115,7 +94,8 @@ export function ProjectsForm({
           <button
             type="button"
             onClick={() => {
-              const next = [...projects, makeBlankProject()];
+              const blank = emptyEntry(projectSchema, "proje");
+              const next = [...projects, blank];
               onChange(["projects"], next);
               onSelectIndex(next.length - 1);
             }}
@@ -222,8 +202,19 @@ export function ProjectsForm({
           <LocalizedField
             label="Proje adı"
             value={isLocalizedValue(active.name) ? active.name : { tr: "", en: "" }}
-            onChange={(v) => {
-              onChange(["projects", safeIndex, "name"], v);
+            onChange={(nextName) => {
+              const prevName = isLocalizedValue(active.name) ? active.name : { tr: "", en: "" };
+              const prevSlug = isLocalizedValue(active.slug) ? active.slug : { tr: "", en: "" };
+              const prevSuggested = slugifyTurkish(prevName.tr);
+              const nextSuggested = slugifyTurkish(nextName.tr);
+              const nextSlug = { ...prevSlug };
+              if (nextSuggested && (prevSlug.tr === "" || prevSlug.tr === prevSuggested || prevSlug.tr === activeId)) {
+                nextSlug.tr = nextSuggested;
+              }
+              if (nextSuggested && (prevSlug.en === "" || prevSlug.en === prevSuggested || prevSlug.en === activeId)) {
+                nextSlug.en = nextSuggested;
+              }
+              onChange(["projects", safeIndex], { ...active, name: nextName, slug: nextSlug });
             }}
             maxLength={60}
             dirty={dirtyPaths.has(`projects.${String(safeIndex)}.name`)}

@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Problem } from "../../api.ts";
 import { isLocalizedValue, isRecord, pathKey, type PathSegment } from "../logic/content.ts";
 import { removeListItem, reorderList } from "../logic/list.ts";
-import { createEmptyValue, schemaToField, type FieldDescriptor, type JsonSchema } from "../logic/schema.ts";
+import { emptyEntry, schemaToField, type FieldDescriptor, type JsonSchema } from "../logic/schema.ts";
 import styles from "./Layout.module.css";
 import { LocalizedField } from "./LocalizedField.tsx";
 import { PublicRepoWarning } from "./PublicRepoWarning.tsx";
@@ -280,7 +280,7 @@ function FieldNode({
               type="button"
               className={styles.primaryBtn}
               onClick={() => {
-                onChange(path, [...items, createEmptyValue(itemField)]);
+                onChange(path, [...items, emptyEntry(itemField.rawSchema)]);
               }}
             >
               + Yeni ekle

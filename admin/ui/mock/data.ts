@@ -23,6 +23,28 @@ const mediaSchema: JsonSchema = {
     height: { type: "integer", title: "Yükseklik" },
     alt: loc("Alternatif metin", false, undefined, true),
   },
+  required: ["src", "width", "height", "alt"],
+};
+
+const pointSchema: JsonSchema = {
+  type: "object",
+  title: "Madde",
+  properties: {
+    id: { type: "string", title: "Kimlik" },
+    text: loc("Madde", true),
+  },
+  required: ["id", "text"],
+};
+
+const linkSchema: JsonSchema = {
+  type: "object",
+  title: "Bağlantı",
+  properties: {
+    id: { type: "string", title: "Kimlik" },
+    href: { type: "string", title: "Bağlantı" },
+    label: loc("Bağlantı metni"),
+  },
+  required: ["id", "href", "label"],
 };
 
 /** Mock JSON schemas mirroring content-check/schema.ts from task/4.6-content. Removable when connected to admin/server. */
@@ -65,6 +87,7 @@ export const MOCK_SCHEMA: Record<ContentName, JsonSchema> = {
                 name: loc("Dil"),
                 level: loc("Seviye"),
               },
+              required: ["id", "name", "level"],
             },
           },
           certificates: {
@@ -81,6 +104,7 @@ export const MOCK_SCHEMA: Record<ContentName, JsonSchema> = {
                 href: { type: "string", title: "Bağlantı", optional: true },
                 file: { type: "string", title: "Dosya", optional: true },
               },
+              required: ["id", "name", "issuer", "date", "href", "file"],
             },
           },
         },
@@ -114,17 +138,102 @@ export const MOCK_SCHEMA: Record<ContentName, JsonSchema> = {
       properties: {
         id: { type: "string", title: "Kimlik" },
         visible: { type: "boolean", title: "Görünür" },
-        slug: loc("Sayfa adresi"),
+        slug: loc("Adres"),
         name: loc("Proje adı", false, 60),
         tags: { type: "array", title: "Etiketler", items: { type: "string", enum: ["mobil", "masa", "web", "donanim", "ai"] } },
         inProgress: { type: "boolean", title: "Geliştiriliyor" },
         description: loc("Açıklama", true, 260),
+        points: { type: "array", title: "Maddeler", items: pointSchema },
         tools: loc("Araçlar", false, undefined, true),
+        links: { type: "array", title: "Bağlantılar", items: linkSchema },
+        quick: {
+          type: "object",
+          title: "Hızlı bakış",
+          properties: {
+            description: loc("Özet", true),
+            tools: loc("Araçlar"),
+          },
+          required: ["description", "tools"],
+        },
+        chapters: {
+          type: "array",
+          title: "Bölümler",
+          items: {
+            type: "object",
+            title: "Bölüm",
+            properties: {
+              id: { type: "string", title: "Kimlik" },
+              title: loc("Başlık", false, 19),
+              text: loc("Metin", true, 117),
+            },
+            required: ["id", "title", "text"],
+          },
+        },
+        slide: {
+          type: "object",
+          title: "Dizüstü slaytı",
+          optional: true,
+          properties: {
+            title: loc("Başlık", false, 29),
+            summary: loc("Özet", false, 49),
+            tools: loc("Araçlar", false, 31),
+            about: loc("Hakkında", true, 133),
+            allTools: loc("Tüm araçlar", false, 52),
+            points: { type: "array", title: "Maddeler", maxItems: 3, items: pointSchema },
+          },
+          required: ["title", "summary", "tools", "about", "allTools", "points"],
+        },
         role: loc("Rol", false, 80, true),
         team: loc("Ekip", false, 80, true),
         start: { type: "string", title: "Başlangıç", optional: true },
         end: { type: "string", title: "Bitiş", optional: true },
+        screenshots: {
+          type: "array",
+          title: "Ekran görüntüleri",
+          items: {
+            type: "object",
+            title: "Ekran görüntüsü",
+            properties: {
+              id: { type: "string", title: "Kimlik" },
+              src: { type: "string", title: "Dosya", optional: true },
+              width: { type: "integer", title: "Genişlik" },
+              height: { type: "integer", title: "Yükseklik" },
+              alt: loc("Alternatif metin", false, undefined, true),
+            },
+            required: ["id", "src", "width", "height", "alt"],
+          },
+        },
+        video: {
+          type: "object",
+          title: "Video",
+          properties: {
+            src: { type: "string", title: "Dosya", optional: true },
+            poster: { type: "string", title: "Kapak görseli", optional: true },
+            alt: loc("Video açıklaması", false, undefined, true),
+          },
+          required: ["src", "poster", "alt"],
+        },
       },
+      required: [
+        "id",
+        "visible",
+        "slug",
+        "name",
+        "tags",
+        "inProgress",
+        "description",
+        "points",
+        "tools",
+        "links",
+        "quick",
+        "chapters",
+        "role",
+        "team",
+        "start",
+        "end",
+        "screenshots",
+        "video",
+      ],
     },
   },
   experience: {
@@ -139,8 +248,9 @@ export const MOCK_SCHEMA: Record<ContentName, JsonSchema> = {
         text: loc("Açıklama", true, 320),
         start: { type: "string", title: "Başlangıç (YYYY veya YYYY-AA)", optional: true },
         end: { type: "string", title: "Bitiş (YYYY veya YYYY-AA)", optional: true },
+        ongoing: { type: "boolean", title: "Devam ediyor" },
       },
-      required: ["id", "title", "text"],
+      required: ["id", "title", "text", "start", "end", "ongoing"],
     },
   },
   skills: {
@@ -154,7 +264,7 @@ export const MOCK_SCHEMA: Record<ContentName, JsonSchema> = {
         name: loc("Yetenek", false, 60),
         projects: { type: "array", title: "İlgili projeler", items: { type: "string", title: "Proje" } },
       },
-      required: ["id", "name"],
+      required: ["id", "name", "projects"],
     },
   },
   phone: {
@@ -263,10 +373,28 @@ export const MOCK_SCHEMA: Record<ContentName, JsonSchema> = {
       },
       portfolio: {
         type: "object",
-        title: "İletişim",
+        title: "İletişim ve ek yazılar",
         properties: {
           email: { type: "string", title: "E-posta adresi" },
           githubHref: { type: "string", title: "GitHub adresi" },
+          extras: {
+            type: "object",
+            title: "Ek etiketler",
+            properties: {
+              cv: loc("Özgeçmiş düğmesi"),
+              linkedin: loc("LinkedIn düğmesi"),
+              languages: loc("Diller başlığı"),
+              certificates: loc("Sertifikalar başlığı"),
+              showCertificate: loc("Sertifika bağlantısı"),
+              role: loc("Rol başlığı"),
+              team: loc("Ekip başlığı"),
+              dates: loc("Tarih başlığı"),
+              present: loc("Süren tarih"),
+              gallery: loc("Görseller bölümü"),
+              enlarged: loc("Büyütülmüş görsel"),
+              close: loc("Görseli kapat"),
+            },
+          },
         },
       },
       notFound: {
@@ -401,6 +529,7 @@ export const MOCK_CONTENT: Content = {
       text: { tr: "Lisans eğitimi ve bitirme projesi.", en: "Undergraduate degree and graduation project." },
       start: "2021-09",
       end: "2026-06",
+      ongoing: false,
     },
   ],
   skills: [
@@ -467,6 +596,20 @@ export const MOCK_CONTENT: Content = {
     portfolio: {
       email: "ornek@example.com",
       githubHref: "https://github.com/Gokhan012",
+      extras: {
+        cv: { tr: "Özgeçmiş", en: "CV" },
+        linkedin: { tr: "LinkedIn", en: "LinkedIn" },
+        languages: { tr: "Diller", en: "Languages" },
+        certificates: { tr: "Sertifikalar", en: "Certificates" },
+        showCertificate: { tr: "Sertifikayı gör", en: "View certificate" },
+        role: { tr: "Rol", en: "Role" },
+        team: { tr: "Ekip", en: "Team" },
+        dates: { tr: "Tarih", en: "Dates" },
+        present: { tr: "Devam ediyor", en: "Present" },
+        gallery: { tr: "Görseller", en: "Gallery" },
+        enlarged: { tr: "Büyütülmüş görsel", en: "Enlarged image" },
+        close: { tr: "Kapat", en: "Close" },
+      },
     },
     notFound: {
       title: { tr: "Sayfa bulunamadı", en: "Page not found" },

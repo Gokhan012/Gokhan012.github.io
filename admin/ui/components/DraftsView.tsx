@@ -2,7 +2,7 @@ import type { Content, Draft, MediaFile, Problem } from "../../api.ts";
 import type { UploadOptions } from "../client.ts";
 import { isLocalizedValue, isRecord, setAtPath, type PathSegment } from "../logic/content.ts";
 import { newId } from "../logic/list.ts";
-import { createEmptyValue, schemaToField, type JsonSchema } from "../logic/schema.ts";
+import { emptyEntry, slugifyTurkish, type JsonSchema } from "../logic/schema.ts";
 import styles from "./Layout.module.css";
 import { LocalizedField } from "./LocalizedField.tsx";
 import { MediaField } from "./MediaField.tsx";
@@ -68,10 +68,13 @@ export function DraftsView({
   onUndoableDelete,
 }: DraftsViewProps) {
   const createDraft = (list: Draft["list"]) => {
-    const id = newId("taslak");
     const itemSchema = itemSchemaForDraft(list, schemas);
-    const entry = createEmptyValue(schemaToField(itemSchema, LIST_LABELS[list]), "taslak");
-    if (isRecord(entry)) entry.id = id;
+    const entry = emptyEntry(itemSchema, "taslak");
+    const id = isRecord(entry) && typeof entry.id === "string" && entry.id ? entry.id : newId("taslak");
+    if (isRecord(entry)) {
+      entry.id = id;
+      if ("visible" in entry) entry.visible = false;
+    }
     const draft: Draft = {
       id,
       list,
@@ -197,7 +200,24 @@ export function DraftsView({
                     <LocalizedField
                       label="Proje adı"
                       value={isLocalizedValue(entryObj.name) ? entryObj.name : { tr: "", en: "" }}
-                      onChange={(v) => updateEntry(["draft", "name"], v)}
+                      onChange={(nextName) => {
+                        const prevName = isLocalizedValue(entryObj.name) ? entryObj.name : { tr: "", en: "" };
+                        const prevSlug = isLocalizedValue(entryObj.slug) ? entryObj.slug : { tr: "", en: "" };
+                        const prevSuggested = slugifyTurkish(prevName.tr);
+                        const nextSuggested = slugifyTurkish(nextName.tr);
+                        const nextSlug = { ...prevSlug };
+                        if (nextSuggested && (prevSlug.tr === "" || prevSlug.tr === prevSuggested || prevSlug.tr === current.id)) {
+                          nextSlug.tr = nextSuggested;
+                        }
+                        if (nextSuggested && (prevSlug.en === "" || prevSlug.en === prevSuggested || prevSlug.en === current.id)) {
+                          nextSlug.en = nextSuggested;
+                        }
+                        onEditDraft({
+                          ...current,
+                          entry: { ...entryObj, name: nextName, slug: nextSlug },
+                          changed: new Date().toISOString().slice(0, 16).replace("T", " "),
+                        });
+                      }}
                     />
                     <LocalizedField
                       label="Sayfa adresi"

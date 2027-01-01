@@ -1,0 +1,96 @@
+{
+  "slideTexts": {
+    "question": {
+      "tr": "Değişirse ne etkilenir?",
+      "en": "What does a change affect?"
+    },
+    "proof": {
+      "tr": "3 yer bulundu, kanıtlı",
+      "en": "3 places found, with proof"
+    },
+    "ideas": [
+      {
+        "tr": "Mahalle takas dolabı",
+        "en": "Street swap cupboard"
+      },
+      {
+        "tr": "Sessiz çalışma haritası",
+        "en": "Quiet study map"
+      },
+      {
+        "tr": "Ders notu arşivi",
+        "en": "Lecture note archive"
+      }
+    ],
+    "unlocked": {
+      "tr": "KİLİT AÇIK",
+      "en": "UNLOCKED"
+    },
+    "live": {
+      "tr": "Canlı, geçebilir",
+      "en": "Live, may pass"
+    },
+    "copy": {
+      "tr": "Kopyala",
+      "en": "Copy"
+    }
+  },
+  "prints": {
+    "board": {
+      "tr": "GÖKHAN KART",
+      "en": "GÖKHAN BOARD"
+    },
+    "version": {
+      "tr": "Gökhan Arda, sürüm 1.0",
+      "en": "Gökhan Arda, version 1.0"
+    },
+    "reset": {
+      "tr": "SIFIRLA",
+      "en": "RESET"
+    },
+    "power": {
+      "tr": "GÜÇ",
+      "en": "PWR"
+    },
+    "data": {
+      "tr": "VERİ",
+      "en": "DATA"
+    },
+    "design": {
+      "tr": "Tasarım: Gökhan Arda",
+      "en": "Design: Gökhan Arda"
+    },
+    "place": {
+      "tr": "İstanbul, 2026",
+      "en": "Istanbul, 2026"
+    },
+    "battery": {
+      "tr": "GÖKHAN PİL",
+      "en": "GÖKHAN BATTERY"
+    },
+    "rechargeable": {
+      "tr": "Li-Po, şarj edilebilir",
+      "en": "Li-Po, rechargeable"
+    },
+    "warning": {
+      "tr": "Ezmeyin, delmeyin, ateşe atmayın",
+      "en": "Do not crush, pierce or burn"
+    },
+    "song": {
+      "tr": "İlk Ses",
+      "en": "First Sound"
+    },
+    "author": {
+      "tr": "Gökhan Arda",
+      "en": "Gökhan Arda"
+    },
+    "chip": {
+      "tr": "GÖKHAN MCU",
+      "en": "GÖKHAN MCU"
+    },
+    "spec": {
+      "tr": "8 bit, 16 MHz",
+      "en": "8 bit, 16 MHz"
+    }
+  }
+}

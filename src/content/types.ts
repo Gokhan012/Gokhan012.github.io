@@ -1,39 +1,15 @@
-// Shared by every track. Only the conductor changes this file.
-
-export type Language = "tr" | "en";
-
-/** The same text in both languages. */
-export type Localized = Record<Language, string>;
-
-export type ProjectId =
-  | "tanikode"
-  | "crewup"
-  | "robot"
-  | "fiksera"
-  | "kutu"
-  | "turnike"
-  | "smart"
-  | "hoparlor";
-
-export type ProjectTag = "mobil" | "masa" | "web" | "donanim" | "ai";
-
-/** One project. The page, the quick view and later the project pages are all fed by this. */
-export interface Project {
-  id: ProjectId;
-  name: Localized;
-  tags: readonly ProjectTag[];
-  /** Shows the "in progress" badge. */
-  inProgress?: boolean;
-  description: Localized;
-  points: readonly Localized[];
-  /** Tools as one line, written exactly as in legacy. */
-  tools: Localized;
-  link?: { href: string; label: Localized };
-  /** The shorter texts of the quick view. */
-  quick: { description: Localized; tools: Localized };
-}
-
-export interface Skill {
-  name: Localized;
-  projects: readonly ProjectId[];
-}
+import type { Content, knownProjects } from "../../content-check/schema";
+export type { Content };
+export type Localized = Content["site"]["home"]["title"];
+export type Language = keyof Localized;
+export type ProjectData = Content["projects"][number];
+export type ProjectId = ProjectData["id"];
+export type SlideId = (typeof knownProjects)[number];
+export type ProjectTag = ProjectData["tags"][number];
+export type Skill = Omit<Content["skills"][number], "id">;
+export type Project = Pick<ProjectData, "id" | "name" | "tags" | "description" | "tools" | "quick"> &
+  Partial<Pick<ProjectData, "role" | "team" | "start" | "end" | "screenshots" | "video">> & {
+    inProgress?: boolean;
+    points: Localized[];
+    link?: Omit<ProjectData["links"][number], "id">;
+  };

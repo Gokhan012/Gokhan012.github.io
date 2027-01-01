@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { sectionIds } from "../../content/site";
 import type { ProjectId, ProjectTag } from "../../content/types";
 import { AboutSection } from "./AboutSection";
 import { ContactFooter } from "./ContactFooter";
@@ -26,13 +27,16 @@ export function Portfolio() {
     requestAnimationFrame(scrollToTarget);
   };
 
+  const sections = {
+    hak: <AboutSection key="hak" />,
+    projeler: <ProjectsSection key="projeler" activeFilter={activeFilter} onFilterChange={setActiveFilter} />,
+    yetenek: <SkillsSection key="yetenek" onSelectProject={selectProjectFromSkills} />,
+    deneyim: <ExperienceSection key="deneyim" />,
+    iletisim: <ContactFooter key="iletisim" />,
+  };
   return (
     <div id="son" className={styles.wrapper}>
-      <AboutSection />
-      <ProjectsSection activeFilter={activeFilter} onFilterChange={setActiveFilter} />
-      <SkillsSection onSelectProject={selectProjectFromSkills} />
-      <ExperienceSection />
-      <ContactFooter />
+      {sectionIds.map((id) => sections[id])}
     </div>
   );
 }

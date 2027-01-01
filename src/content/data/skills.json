@@ -1,0 +1,80 @@
+[
+  {
+    "id": "skill1",
+    "name": {
+      "tr": "C# ve .NET",
+      "en": "C# and .NET"
+    },
+    "projects": [
+      "kutu",
+      "tanikode",
+      "fiksera",
+      "smart"
+    ]
+  },
+  {
+    "id": "skill2",
+    "name": {
+      "tr": "Flutter",
+      "en": "Flutter"
+    },
+    "projects": [
+      "crewup"
+    ]
+  },
+  {
+    "id": "skill3",
+    "name": {
+      "tr": "Python",
+      "en": "Python"
+    },
+    "projects": [
+      "turnike"
+    ]
+  },
+  {
+    "id": "skill4",
+    "name": {
+      "tr": "React",
+      "en": "React"
+    },
+    "projects": [
+      "fiksera"
+    ]
+  },
+  {
+    "id": "skill5",
+    "name": {
+      "tr": "Arduino ve ESP32",
+      "en": "Arduino and ESP32"
+    },
+    "projects": [
+      "kutu",
+      "robot"
+    ]
+  },
+  {
+    "id": "skill6",
+    "name": {
+      "tr": "Yapay zekâ",
+      "en": "AI"
+    },
+    "projects": [
+      "turnike",
+      "crewup",
+      "robot",
+      "tanikode"
+    ]
+  },
+  {
+    "id": "skill7",
+    "name": {
+      "tr": "3B tasarım",
+      "en": "3D design"
+    },
+    "projects": [
+      "robot",
+      "hoparlor"
+    ]
+  }
+]

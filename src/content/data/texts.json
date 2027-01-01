@@ -1,0 +1,855 @@
+{
+  "shell": {
+    "intro": {
+      "tr": "Devre kartından telefona, robottan bilgisayara yazılım geliştiriyorum.",
+      "en": "I build software for circuit boards, phones, robots and computers."
+    },
+    "quickView": {
+      "tr": "Hızlı bakış",
+      "en": "Quick view"
+    },
+    "header": {
+      "otherLanguage": {
+        "tr": "EN",
+        "en": "TR"
+      },
+      "changeLanguage": {
+        "tr": "İngilizceye geç",
+        "en": "Switch to Turkish"
+      },
+      "night": {
+        "tr": "Gece modu",
+        "en": "Night mode"
+      },
+      "sound": {
+        "tr": "Ses efektleri",
+        "en": "Sound effects"
+      },
+      "sectionsLabel": {
+        "tr": "Bölümler",
+        "en": "Sections"
+      },
+      "sections": {
+        "hak": {
+          "tr": "Hakkımda",
+          "en": "About me"
+        },
+        "projeler": {
+          "tr": "Projeler",
+          "en": "Projects"
+        },
+        "deneyim": {
+          "tr": "Deneyim",
+          "en": "Experience"
+        },
+        "iletisim": {
+          "tr": "İletişim",
+          "en": "Contact"
+        }
+      },
+      "stopsLabel": {
+        "tr": "Duraklar",
+        "en": "Stops"
+      },
+      "stops": [
+        {
+          "tr": "Kart",
+          "en": "Board"
+        },
+        {
+          "tr": "Telefon",
+          "en": "Phone"
+        },
+        {
+          "tr": "Robot",
+          "en": "Robot"
+        },
+        {
+          "tr": "PC",
+          "en": "PC"
+        }
+      ]
+    },
+    "stage": {
+      "preparing": {
+        "tr": "Kart hazırlanıyor",
+        "en": "Getting the board ready"
+      },
+      "model": {
+        "tr": "3B model. Sağ ve sol ok tuşlarıyla çevir.",
+        "en": "3D model. Turn it with the left and right arrow keys."
+      },
+      "dragHint": {
+        "tr": "Sağa sola çevir",
+        "en": "Drag to turn"
+      },
+      "down": {
+        "tr": "Aşağı in",
+        "en": "Scroll down"
+      },
+      "startAutoplay": {
+        "tr": "Kendiliğinden geçişi başlat",
+        "en": "Start automatic playback"
+      },
+      "stopAutoplay": {
+        "tr": "Kendiliğinden geçişi durdur",
+        "en": "Stop automatic playback"
+      },
+      "closeView": {
+        "tr": "Yakın görünümü kapat",
+        "en": "Close the close-up"
+      }
+    },
+    "phone": {
+      "title": {
+        "tr": "Kart cebe girdi",
+        "en": "Board in a pocket"
+      },
+      "text": {
+        "tr": "İçinde geliştirdiğim Android uygulamaları var. Birini aç.",
+        "en": "It holds the Android apps I built. Open one."
+      },
+      "homeScreen": {
+        "tr": "Ana ekran",
+        "en": "Home screen"
+      }
+    },
+    "robot": {
+      "title": {
+        "tr": "Telefon yüz oldu",
+        "en": "A phone for a face"
+      },
+      "text": {
+        "tr": "Dört teker, bir kol, bir hazne. Beyni ve yüzü, gövdeye gömülü bir telefon.",
+        "en": "Four wheels, an arm, a basket. Its brain and face are a phone."
+      },
+      "showAnimations": {
+        "tr": "Animasyonlarını göster",
+        "en": "Show animations"
+      },
+      "previousAnimation": {
+        "tr": "Önceki animasyon",
+        "en": "Previous animation"
+      },
+      "nextAnimation": {
+        "tr": "Sonraki animasyon",
+        "en": "Next animation"
+      },
+      "animations": [
+        {
+          "tr": "Selam veriyor",
+          "en": "Saying hi"
+        },
+        {
+          "tr": "Disko dansı",
+          "en": "Disco dance"
+        },
+        {
+          "tr": "Kahve içiyor",
+          "en": "Drinking coffee"
+        },
+        {
+          "tr": "Kolayı buldu",
+          "en": "Found the cola"
+        },
+        {
+          "tr": "Jonglörlük yapıyor",
+          "en": "Juggling"
+        },
+        {
+          "tr": "Kalp yapıyor",
+          "en": "Making a heart"
+        },
+        {
+          "tr": "Sakız patlatıyor",
+          "en": "Popping gum"
+        },
+        {
+          "tr": "Arıyor",
+          "en": "Searching"
+        },
+        {
+          "tr": "Kelebek konuyor",
+          "en": "A butterfly lands"
+        },
+        {
+          "tr": "Alkışlıyor",
+          "en": "Clapping"
+        },
+        {
+          "tr": "Robot dansı",
+          "en": "Robot dance"
+        },
+        {
+          "tr": "Kar tanesi yakalıyor",
+          "en": "Catching a snowflake"
+        },
+        {
+          "tr": "Esniyor",
+          "en": "Yawning"
+        },
+        {
+          "tr": "Uyuyor",
+          "en": "Sleeping"
+        }
+      ],
+      "drive": {
+        "tr": "Robotu sür",
+        "en": "Drive the robot"
+      },
+      "forward": {
+        "tr": "İleri",
+        "en": "Forward"
+      },
+      "back": {
+        "tr": "Geri",
+        "en": "Back"
+      },
+      "left": {
+        "tr": "Sola dön",
+        "en": "Turn left"
+      },
+      "right": {
+        "tr": "Sağa dön",
+        "en": "Turn right"
+      },
+      "fetchLabel": {
+        "tr": "Ne getirsin?",
+        "en": "What should it fetch?"
+      },
+      "items": {
+        "can": {
+          "tr": "Kola",
+          "en": "Cola"
+        },
+        "elma": {
+          "tr": "Elma",
+          "en": "Apple"
+        },
+        "bardak": {
+          "tr": "Bardak",
+          "en": "Cup"
+        }
+      },
+      "fetchAll": {
+        "tr": "Hepsini topla",
+        "en": "Collect all"
+      },
+      "fetchRest": {
+        "tr": "Kalanları topla",
+        "en": "Collect the rest"
+      },
+      "startAgain": {
+        "tr": "Baştan başlat",
+        "en": "Start again"
+      },
+      "working": {
+        "tr": "Çalışıyor…",
+        "en": "Working…"
+      },
+      "distanceUnit": {
+        "tr": "cm",
+        "en": "cm"
+      },
+      "cameraLooks": {
+        "tr": "Kamera bakıyor",
+        "en": "Camera is looking"
+      },
+      "cameraSees": {
+        "tr": "Kamera görüyor:",
+        "en": "Camera sees:"
+      },
+      "says": {
+        "start": {
+          "tr": "Birini seç, gidip alsın. Ya da oklarla sen sür.",
+          "en": "Pick one and it will fetch it. Or drive with the arrows."
+        },
+        "toCan": {
+          "tr": "Kolaya yanaşıyor.",
+          "en": "Moving up to the cola."
+        },
+        "toElma": {
+          "tr": "Elmaya yanaşıyor.",
+          "en": "Moving up to the apple."
+        },
+        "toBardak": {
+          "tr": "Bardağa yanaşıyor.",
+          "en": "Moving up to the cup."
+        },
+        "grabbed": {
+          "tr": "Kavradı, haznesine koyuyor.",
+          "en": "Got it, putting it in the basket."
+        },
+        "next": {
+          "tr": "Aldım. Sıradaki hangisi?",
+          "en": "Got it. Which one next?"
+        },
+        "all": {
+          "tr": "Hepsi haznede. İstersen onlarla gez.",
+          "en": "All in the basket. Drive around with them."
+        },
+        "blocked": {
+          "tr": "Önümde bir şey var, geri çekiliyorum.",
+          "en": "Something is in the way, backing up."
+        },
+        "returning": {
+          "tr": "Eşyaları yerine koyuyor.",
+          "en": "Putting the items back."
+        }
+      }
+    },
+    "laptop": {
+      "title": {
+        "tr": "Hepsi burada yazıldı",
+        "en": "All written here"
+      },
+      "previousProject": {
+        "tr": "Önceki proje",
+        "en": "Previous project"
+      },
+      "nextProject": {
+        "tr": "Sonraki proje",
+        "en": "Next project"
+      },
+      "details": {
+        "tr": "Ayrıntıları göster",
+        "en": "Show details"
+      },
+      "zoomOut": {
+        "tr": "Uzaklaş",
+        "en": "Zoom out"
+      },
+      "ask": {
+        "tr": "TanıKode’ye soru sor",
+        "en": "Ask TanıKode a question"
+      },
+      "gathering": {
+        "tr": "Ekranda kanıt topluyor…",
+        "en": "Gathering evidence on the screen…"
+      },
+      "sampleNote": {
+        "tr": "Örnek gösterim: cevaplar hazır, proje hâlâ geliştiriliyor.",
+        "en": "Sample demo: the answers are prepared, the project is still in development."
+      }
+    },
+    "board": {
+      "locked": {
+        "tr": "Kutu kilitlendi",
+        "en": "Box locked"
+      },
+      "unlocked": {
+        "tr": "Kilit açıldı",
+        "en": "Unlocked"
+      },
+      "byBluetooth": {
+        "tr": "Komut telefondan Bluetooth ile geldi.",
+        "en": "The command came from the phone over Bluetooth."
+      },
+      "restarted": {
+        "tr": "Kart yeniden başladı",
+        "en": "Board restarted"
+      },
+      "fromStart": {
+        "tr": "Program baştan çalışıyor.",
+        "en": "The program is running from the start."
+      },
+      "running": {
+        "tr": "Program çalışıyor",
+        "en": "Program running"
+      },
+      "lights": {
+        "tr": "Işıklar sırayla yanıyor.",
+        "en": "The lights turn on one by one."
+      }
+    }
+  },
+  "portfolio": {
+    "about": {
+      "title": {
+        "tr": "Hakkımda",
+        "en": "About me"
+      },
+      "lead": {
+        "tr": "Bir fikri kâğıtta bırakmayı sevmiyorum. Kasasını çiziyor, devresini bağlıyor, uygulamasını yazıyorum.",
+        "en": "I don’t like leaving an idea on paper. I draw the case, wire the circuit and write the app."
+      },
+      "facts": [
+        {
+          "id": "fact1",
+          "label": {
+            "tr": "Okul",
+            "en": "University"
+          },
+          "value": {
+            "tr": "İstanbul Beykent Üniversitesi, Bilgisayar Mühendisliği",
+            "en": "Istanbul Beykent University, Computer Engineering"
+          }
+        },
+        {
+          "id": "fact2",
+          "label": {
+            "tr": "Ekip",
+            "en": "Team"
+          },
+          "value": {
+            "tr": "Projelerde çoğunlukla ekibi yöneten kişiyim",
+            "en": "I usually lead the team"
+          }
+        },
+        {
+          "id": "fact3",
+          "label": {
+            "tr": "Şu an",
+            "en": "Right now"
+          },
+          "value": {
+            "tr": "TanıKode, Fiksera ve getir götür robotu",
+            "en": "TanıKode, Fiksera and the fetching robot"
+          }
+        }
+      ]
+    },
+    "projects": {
+      "title": {
+        "tr": "Projeler",
+        "en": "Projects"
+      },
+      "filterLabel": {
+        "tr": "Projeleri süz",
+        "en": "Filter projects"
+      },
+      "filters": {
+        "all": {
+          "tr": "Hepsi",
+          "en": "All"
+        },
+        "mobil": {
+          "tr": "Mobil",
+          "en": "Mobile"
+        },
+        "masa": {
+          "tr": "Masaüstü",
+          "en": "Desktop"
+        },
+        "web": {
+          "tr": "Web",
+          "en": "Web"
+        },
+        "donanim": {
+          "tr": "Donanım",
+          "en": "Hardware"
+        },
+        "ai": {
+          "tr": "Yapay zekâ",
+          "en": "AI"
+        }
+      },
+      "inProgress": {
+        "tr": "Geliştiriliyor",
+        "en": "In progress"
+      },
+      "page": {
+        "tr": "Proje sayfası",
+        "en": "Project page"
+      },
+      "tryOnLaptop": {
+        "tr": "Laptopta dene",
+        "en": "Try it on the laptop"
+      },
+      "playSpeaker": {
+        "tr": "Masadaki hoparlörü çal",
+        "en": "Play the speaker on the desk"
+      },
+      "speakerAlt": {
+        "tr": "Ekranlı hoparlör",
+        "en": "Speaker with a screen"
+      }
+    },
+    "demos": {
+      "tanikode": {
+        "steps": [
+          {
+            "title": {
+              "tr": "Soru",
+              "en": "Question"
+            },
+            "text": {
+              "tr": "Geliştirici kod hakkında soru soruyor.",
+              "en": "The developer asks about the code."
+            }
+          },
+          {
+            "title": {
+              "tr": "Kanıt",
+              "en": "Evidence"
+            },
+            "text": {
+              "tr": "Koddaki ilgili satırlar bulunuyor.",
+              "en": "The relevant lines are found."
+            }
+          },
+          {
+            "title": {
+              "tr": "Taslak",
+              "en": "Draft"
+            },
+            "text": {
+              "tr": "Yerel yapay zekâ bu satırlarla cevap yazıyor.",
+              "en": "The local AI writes an answer from those lines."
+            }
+          },
+          {
+            "title": {
+              "tr": "Denetim",
+              "en": "Check"
+            },
+            "text": {
+              "tr": "Derleyici verisinde karşılığı olmayan çıkarılıyor.",
+              "en": "Anything compiler data does not support is removed."
+            }
+          }
+        ]
+      },
+      "crewup": {
+        "prompt": {
+          "tr": "Kim ödedi? Adına dokun, borçlar yeniden hesaplansın.",
+          "en": "Who paid? Tap a name and the debts are worked out again."
+        },
+        "whoPaid": {
+          "tr": "kim ödedi?",
+          "en": "who paid?"
+        },
+        "perPerson": {
+          "tr": "Kişi başı",
+          "en": "Each person’s share:"
+        },
+        "settled": {
+          "tr": "Ödeşildi",
+          "en": "All settled"
+        },
+        "currency": {
+          "tr": "TL",
+          "en": "TL"
+        },
+        "people": [
+          {
+            "tr": "Ece",
+            "en": "Ece"
+          },
+          {
+            "tr": "Mert",
+            "en": "Mert"
+          },
+          {
+            "tr": "Gökhan",
+            "en": "Gökhan"
+          }
+        ],
+        "expenses": [
+          {
+            "name": {
+              "tr": "Market",
+              "en": "Groceries"
+            },
+            "amount": 480,
+            "payer": 0
+          },
+          {
+            "name": {
+              "tr": "Benzin",
+              "en": "Fuel"
+            },
+            "amount": 360,
+            "payer": 1
+          },
+          {
+            "name": {
+              "tr": "Kamp yeri",
+              "en": "Campsite"
+            },
+            "amount": 600,
+            "payer": 2
+          }
+        ]
+      },
+      "robotFace": {
+        "title": {
+          "tr": "Ondan bir şey iste",
+          "en": "Ask it for something"
+        },
+        "description": {
+          "tr": "Bu, robotun kendi yüzü. Eşya seçince onu aklına getirir ve gözlerine yansıtır. Dokununca tepki verir, parmağını izler.",
+          "en": "This is the robot’s own face. Pick an item and it pictures it in its eyes. It reacts to touch and follows your finger."
+        },
+        "canvasLabel": {
+          "tr": "Robotun yüzü: iki göz",
+          "en": "The robot’s face: two eyes"
+        },
+        "cola": {
+          "tr": "Kola",
+          "en": "Cola"
+        },
+        "apple": {
+          "tr": "Elma",
+          "en": "Apple"
+        },
+        "cup": {
+          "tr": "Bardak",
+          "en": "Cup"
+        },
+        "dance": {
+          "tr": "Dans et",
+          "en": "Dance"
+        }
+      },
+      "fiksera": {
+        "prompt": {
+          "tr": "Beğendiğin fikre oy ver, sıralama değişsin.",
+          "en": "Vote for an idea you like and watch the order change."
+        },
+        "pointsUnit": {
+          "tr": "puan",
+          "en": "points"
+        },
+        "ideas": [
+          {
+            "id": "dolap",
+            "title": {
+              "tr": "Mahalle takas dolabı",
+              "en": "Street swap cupboard"
+            },
+            "votes": 128
+          },
+          {
+            "id": "harita",
+            "title": {
+              "tr": "Sessiz çalışma haritası",
+              "en": "Quiet study map"
+            },
+            "votes": 126
+          },
+          {
+            "id": "arsiv",
+            "title": {
+              "tr": "Ders notu arşivi",
+              "en": "Lecture note archive"
+            },
+            "votes": 125
+          }
+        ]
+      },
+      "kutu": {
+        "lockedLine": {
+          "tr": "KUTU KİLİTLİ",
+          "en": "BOX LOCKED"
+        },
+        "unlockedLine": {
+          "tr": "KUTU AÇIK",
+          "en": "BOX UNLOCKED"
+        },
+        "defaultMessage": {
+          "tr": "Merhaba",
+          "en": "Hello"
+        },
+        "inputLabel": {
+          "tr": "Ekrana mesaj yolla",
+          "en": "Send a message to the screen"
+        },
+        "placeholder": {
+          "tr": "En çok 16 harf",
+          "en": "Up to 16 characters"
+        },
+        "lock": {
+          "tr": "Kilitle",
+          "en": "Lock"
+        },
+        "unlock": {
+          "tr": "Kilidi aç",
+          "en": "Unlock"
+        }
+      },
+      "turnike": {
+        "eyeOpenness": {
+          "tr": "Göz açıklığı",
+          "en": "Eye openness"
+        },
+        "waiting": {
+          "tr": "Kırpma bekleniyor",
+          "en": "Waiting for a blink"
+        },
+        "watching": {
+          "tr": "Gözlere bakıyor",
+          "en": "Watching the eyes"
+        },
+        "liveOk": {
+          "tr": "Göz kırptı: canlı, geçebilir",
+          "en": "Blinked: live person, may pass"
+        },
+        "photoNo": {
+          "tr": "Hiç kırpmadı: fotoğraf, geçemez",
+          "en": "Never blinked: a photo, no entry"
+        },
+        "blinkButton": {
+          "tr": "Göz kırp",
+          "en": "Blink"
+        },
+        "photoButton": {
+          "tr": "Fotoğraf göster",
+          "en": "Show a photo"
+        }
+      },
+      "smartCapture": {
+        "frameLabel": {
+          "tr": "Seçim çerçevesi. Oklarla taşı, Shift ve oklarla boyutlandır.",
+          "en": "Selection frame. Move with the arrows, resize with Shift and the arrows."
+        },
+        "captureButton": {
+          "tr": "Yakala",
+          "en": "Capture"
+        },
+        "hint": {
+          "tr": "Çerçeveyi sürükle, köşesinden boyutlandır.",
+          "en": "Drag the frame, resize it from the corner."
+        },
+        "capturedUnit": {
+          "tr": "piksel yakalandı",
+          "en": "pixels captured"
+        },
+        "canvasLabel": {
+          "tr": "Yakalanan bölüm",
+          "en": "Captured area"
+        }
+      }
+    },
+    "skills": {
+      "title": {
+        "tr": "Yetenekler",
+        "en": "Skills"
+      },
+      "prompt": {
+        "tr": "Bir araca dokun, onunla yaptıklarım kalsın.",
+        "en": "Tap a tool to see what I made with it."
+      }
+    },
+    "experience": {
+      "title": {
+        "tr": "Eğitim ve deneyim",
+        "en": "Education and experience"
+      }
+    },
+    "contact": {
+      "title": {
+        "tr": "Sıradaki makineyi birlikte yapalım",
+        "en": "Let’s build the next machine together"
+      },
+      "lead": {
+        "tr": "Proje, staj ya da iş için yazabilirsin.",
+        "en": "Write to me about a project, an internship or a job."
+      },
+      "email": "gokhan28012arda@gmail.com",
+      "githubHref": "https://github.com/Gokhan012",
+      "githubLabel": {
+        "tr": "GitHub: Gokhan012",
+        "en": "GitHub: Gokhan012"
+      },
+      "copy": {
+        "tr": "Adresi kopyala",
+        "en": "Copy address"
+      },
+      "copied": {
+        "tr": "Kopyalandı",
+        "en": "Copied"
+      },
+      "copyFailed": {
+        "tr": "Kopyalanamadı, basılı tut",
+        "en": "Could not copy, press and hold"
+      },
+      "quickView": {
+        "tr": "Hızlı bakış",
+        "en": "Quick view"
+      },
+      "subjectGroupLabel": {
+        "tr": "Konu",
+        "en": "Subject"
+      },
+      "subjects": {
+        "proje": {
+          "tr": "Proje fikri",
+          "en": "Project idea"
+        },
+        "staj": {
+          "tr": "Staj",
+          "en": "Internship"
+        },
+        "is": {
+          "tr": "İş teklifi",
+          "en": "Job offer"
+        }
+      },
+      "noteLabel": {
+        "tr": "Notun",
+        "en": "Your note"
+      },
+      "notePlaceholder": {
+        "tr": "Merhaba Gökhan,",
+        "en": "Hi Gökhan,"
+      },
+      "openEmail": {
+        "tr": "E-posta uygulamasında aç",
+        "en": "Open in email app"
+      },
+      "howMadeSummary": {
+        "tr": "Bu site nasıl yapıldı?",
+        "en": "How was this site made?"
+      },
+      "howMadeParagraphs": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Robot, gerçek tasarım dosyasından alındı. Kart özgün bir çizimdir ve Arduino ile bağlantısı yoktur; Arduino sahibinin tescilli markasıdır. Hoparlör de kendi tasarım dosyamdan alındı. Odalar bilgisayarda kuruldu; ahşap, taş, mobilya ve ışık kayıtları Poly Haven’dan (CC0). Telefon ve bilgisayar modelleri ile ekran görüntüleri temsilidir. Bu sayfa Three.js ile, hazır şablon kullanılmadan yapıldı.",
+            "en": "The robot comes from its real design file. The board is an original drawing with no connection to Arduino, which is a trademark of its owner. The speaker also comes from my own design file. The rooms were built on a computer with wood, stone, furniture and light captures from Poly Haven (CC0). The phone and computer models and the screenshots are illustrative. This page was made with Three.js and no template."
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Sayfadaki denemeler, projelerin fikrini gösteren küçük örneklerdir; yazdıkların hiçbir yere kaydedilmez.",
+            "en": "The demos on this page are small samples that show the idea of each project; nothing you type is stored."
+          }
+        }
+      ]
+    },
+    "quickView": {
+      "close": {
+        "tr": "Kapat",
+        "en": "Close"
+      },
+      "name": {
+        "tr": "Gökhan Arda",
+        "en": "Gökhan Arda"
+      },
+      "bio": {
+        "tr": "Bilgisayar mühendisliği öğrencisi, İstanbul Beykent Üniversitesi. Mobil, masaüstü ve gömülü yazılım geliştiriyorum; projelerde çoğunlukla ekibi yöneten kişiyim.",
+        "en": "Computer engineering student at Istanbul Beykent University. I build mobile, desktop and embedded software, and I usually lead the team."
+      },
+      "projectsTitle": {
+        "tr": "Projeler",
+        "en": "Projects"
+      }
+    }
+  },
+  "notFound": {
+    "title": {
+      "tr": "Sayfa bulunamadı",
+      "en": "Page not found"
+    },
+    "heading": {
+      "tr": "Bu adreste bir şey yok",
+      "en": "There is nothing at this address."
+    },
+    "back": {
+      "tr": "Ana sayfaya dön",
+      "en": "Back to the home page"
+    }
+  }
+}

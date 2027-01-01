@@ -112,13 +112,16 @@ export function drawHome(c: Draw, { say, locale, crewUpLogo }: PageSources) {
   const date = new Date().toLocaleDateString(locale(), { day: "numeric", month: "long", weekday: "long" });
   write(c, timeNow(), WIDTH / 2, 292, headFont(600, 190), "#fff", "center");
   write(c, date, WIDTH / 2, 352, textFont(500, 38), "#fff", "center");
+  if (!spots.length) return homeLine(c, "#fff");
   box(c, 56, 420, WIDTH - 112, 112, 34, "rgba(12,18,40,.42)");
   write(c, say(phoneTexts.myApps), 92, 470, textFont(600, 34), "#fff");
   write(c, say(phoneTexts.tapAnIcon), 92, 511, textFont(500, 28), "rgba(255,255,255,.85)");
   for (const { id, x, y, size } of spots) {
     iconShadow(c, x, y, size, size * 0.24, ["rgba(10,8,30,.45)", 26, 12]);
     icon(c, id, x, y, size, crewUpLogo);
-    const { name } = phoneApps[id];
+    const app = phoneApps[id];
+    if (!app) continue;
+    const name = say(app.name);
     c.font = textFont(600, 36);
     const room = c.measureText(name).width + 36;
     box(c, x + (size - room) / 2, y + size + 14, room, 54, 20, "rgba(12,18,40,.42)");
@@ -129,6 +132,7 @@ export function drawHome(c: Draw, { say, locale, crewUpLogo }: PageSources) {
 
 export function drawIntro(c: Draw, id: PhoneAppId, { say, crewUpLogo }: PageSources) {
   const app = phoneApps[id];
+  if (!app) return;
   const { accent, top } = looks[id];
   c.fillStyle = PAPER;
   c.fillRect(0, 0, WIDTH, HEIGHT);
@@ -143,7 +147,7 @@ export function drawIntro(c: Draw, id: PhoneAppId, { say, crewUpLogo }: PageSour
   backButton(c);
   iconShadow(c, WIDTH / 2 - 112, 140, 224, 54, ["rgba(0,0,0,.35)", 34, 16]);
   icon(c, id, WIDTH / 2 - 112, 140, 224, crewUpLogo);
-  write(c, app.name, WIDTH / 2, 548, headFont(700, 92), DARK, "center");
+  write(c, say(app.name), WIDTH / 2, 548, headFont(700, 92), DARK, "center");
   let y = paragraph(c, say(app.kind), WIDTH / 2, 600, 560, 42, textFont(600, 34), accent, "center");
   y = paragraph(c, say(app.description), 52, y + 26, 536, 46, textFont(500, 34), "#37423f") + 6;
   for (const point of app.points) {
@@ -160,7 +164,7 @@ export function drawIntro(c: Draw, id: PhoneAppId, { say, crewUpLogo }: PageSour
   }
   box(c, 40, 1096, 560, 112, 28, "#eeece5");
   write(c, say(app.state), 68, 1142, textFont(600, 30), DARK);
-  write(c, app.tools, 68, 1184, textFont(500, 27), "#4d5854");
+  write(c, say(app.tools), 68, 1184, textFont(500, 27), "#4d5854");
   box(c, 40, 1236, 560, 118, 36, accent);
   write(c, say(phoneTexts.about), WIDTH / 2, 1310, textFont(600, 42), "#fff", "center");
   homeLine(c, DARK);
@@ -168,6 +172,7 @@ export function drawIntro(c: Draw, id: PhoneAppId, { say, crewUpLogo }: PageSour
 
 export function drawAbout(c: Draw, id: PhoneAppId, { say, crewUpLogo }: PageSources) {
   const app = phoneApps[id];
+  if (!app) return;
   const { accent, top } = looks[id];
   c.fillStyle = PAPER;
   c.fillRect(0, 0, WIDTH, HEIGHT);
@@ -176,7 +181,7 @@ export function drawAbout(c: Draw, id: PhoneAppId, { say, crewUpLogo }: PageSour
   statusBar(c, "#fff");
   backButton(c);
   icon(c, id, 146, 92, 132, crewUpLogo);
-  write(c, app.name, 304, 164, headFont(700, 66), "#fff");
+  write(c, say(app.name), 304, 164, headFont(700, 66), "#fff");
   write(c, say(phoneTexts.about), 306, 208, textFont(500, 31), "#fff");
   let y = 378;
   for (const { title, text } of app.about) {
@@ -186,7 +191,7 @@ export function drawAbout(c: Draw, id: PhoneAppId, { say, crewUpLogo }: PageSour
   c.fillStyle = "#dedbd2";
   c.fillRect(48, 1272, 544, 2);
   write(c, say(phoneTexts.tools), 48, 1314, textFont(600, 28), DARK);
-  write(c, app.tools, 48, 1354, textFont(500, 28), "#4d5854");
+  write(c, say(app.tools), 48, 1354, textFont(500, 28), "#4d5854");
   homeLine(c, DARK);
 }
 
@@ -226,7 +231,7 @@ export function drawCrewUpSample(c: Draw, say: Say) {
   }
   box(c, 36, 1096, 568, 166, 32, "#0072dd");
   write(c, say(owed), 70, 1156, textFont(500, 31), "#fff");
-  write(c, amount, 70, 1226, headFont(700, 66), "#fff");
+  write(c, say(amount), 70, 1226, headFont(700, 66), "#fff");
   box(c, 410, 1144, 166, 70, 35, "#fff");
   write(c, say(remind), 493, 1190, textFont(600, 28), "#0072dd", "center");
   for (const [i, tab] of tabs.entries()) {

@@ -1,4 +1,5 @@
-import { projects } from "../../content/projects";
+import { canAsk } from "../../content/laptop-slides";
+import { links, projects } from "../../content/projects";
 import { projectPath } from "../../content/projects/pages";
 import type { ProjectTag } from "../../content/types";
 import { useSite } from "../../shell/site";
@@ -63,7 +64,7 @@ export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectio
                 </h3>
                 {project.inProgress && <span className={styles.badge}>{copy.inProgress}</span>}
                 <p>{pick(project.description)}</p>
-                {project.id === "tanikode" && hasScene && (
+                {project.id === "tanikode" && canAsk && hasScene && (
                   <button type="button" className={styles.action} id="ldene" onClick={tryOnLaptop}>
                     {copy.tryOnLaptop}
                   </button>
@@ -74,11 +75,11 @@ export function ProjectsSection({ activeFilter, onFilterChange }: ProjectsSectio
                   ))}
                   {toolsText && <li className={styles.tools}>{toolsText}</li>}
                 </ul>
-                {project.link && (
-                  <a className={styles.link} href={project.link.href} target="_blank" rel="noopener">
-                    {pick(project.link.label)}
+                {links[project.id]?.map((link) => (
+                  <a key={link.id} className={styles.link} href={link.href} target="_blank" rel="noopener">
+                    {pick(link.label)}
                   </a>
-                )}
+                ))}
                 {project.id === "hoparlor" && hasScene && (
                   <button type="button" className={styles.action} id="dinle" onClick={playSpeaker}>
                     {copy.playSpeaker}

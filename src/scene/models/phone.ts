@@ -1,5 +1,6 @@
 import { ExtrudeGeometry, Path, Shape as Outline, Vector3 } from "three";
 
+import { phoneApps } from "../../content/phone-apps";
 import { sceneLabels } from "../../content/scene-labels";
 import { fromGeometry, join, rotation, slab, type Shape } from "../geometry";
 import type { Finish, FinishName } from "../materials";
@@ -135,7 +136,7 @@ export function buildPhone(): Model {
     glass: plate("glass", PHONE_GLASS, "glass", at(0, 0, GLASS_LIFT), upright),
     parts,
     labels: [
-      label(at(-70, 0, 5), toward(0, 0, 1), text.apps, true),
+      ...(Object.keys(phoneApps).length ? [label(at(-70, 0, 5), toward(0, 0, 1), text.apps, true)] : []),
       label(at(78, 0, 5), toward(0, 0, 1), text.frontCamera),
       label(at(22, -39.5, 0), toward(0, -1, 0), text.volume),
       label(at(46, -39.5, 0), toward(0, -1, 0), text.power),

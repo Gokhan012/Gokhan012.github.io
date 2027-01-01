@@ -1,0 +1,380 @@
+{
+  "board": {
+    "chip": [
+      {
+        "tr": "Mikrodenetleyici",
+        "en": "Microcontroller"
+      },
+      {
+        "tr": "Dokun, yüklediğim program çalışsın",
+        "en": "Tap to run my program"
+      }
+    ],
+    "bluetooth": [
+      {
+        "tr": "Bluetooth modülü",
+        "en": "Bluetooth module"
+      },
+      {
+        "tr": "Dokun, kutunun kilidi açılsın",
+        "en": "Tap to unlock the box"
+      }
+    ],
+    "pins": [
+      {
+        "tr": "Dijital pinler",
+        "en": "Digital pins"
+      },
+      {
+        "tr": "Kilit, LCD ekran ve sensörler",
+        "en": "Lock, LCD and sensors"
+      }
+    ],
+    "usb": [
+      {
+        "tr": "USB girişi",
+        "en": "USB port"
+      },
+      {
+        "tr": "Kod yükleme ve besleme",
+        "en": "Code upload and power"
+      }
+    ],
+    "power": [
+      {
+        "tr": "Güç girişi",
+        "en": "Power input"
+      },
+      {
+        "tr": "Bilgisayardan ayrıyken buradan beslenir",
+        "en": "Powers it away from the computer"
+      }
+    ],
+    "programming": [
+      {
+        "tr": "Programlama pinleri",
+        "en": "Programming pins"
+      },
+      {
+        "tr": "Çipe doğrudan erişim",
+        "en": "Direct access to the chip"
+      }
+    ],
+    "antenna": [
+      {
+        "tr": "Anten",
+        "en": "Antenna"
+      },
+      {
+        "tr": "Kablosuz bağlantı",
+        "en": "Wireless link"
+      }
+    ],
+    "solder": [
+      {
+        "tr": "Lehim noktaları",
+        "en": "Solder joints"
+      },
+      {
+        "tr": "Pinler karta burada bağlanır",
+        "en": "Where the pins join the board"
+      }
+    ],
+    "memory": [
+      {
+        "tr": "Bellek",
+        "en": "Memory"
+      },
+      {
+        "tr": "Kapanınca da silinmeyen kayıtlar",
+        "en": "Keeps its data when switched off"
+      }
+    ]
+  },
+  "phone": {
+    "apps": [
+      {
+        "tr": "Uygulamalarım",
+        "en": "My apps"
+      },
+      {
+        "tr": "Tanıtımı için bir simgeye dokun",
+        "en": "Tap an icon to learn more"
+      }
+    ],
+    "frontCamera": [
+      {
+        "tr": "Ön kamera",
+        "en": "Front camera"
+      },
+      {
+        "tr": "Robotta yüzleri bununla izleyecek",
+        "en": "The robot will follow faces with it"
+      }
+    ],
+    "volume": [
+      {
+        "tr": "Ses tuşları",
+        "en": "Volume keys"
+      },
+      {
+        "tr": "",
+        "en": ""
+      }
+    ],
+    "power": [
+      {
+        "tr": "Güç tuşu",
+        "en": "Power key"
+      },
+      {
+        "tr": "",
+        "en": ""
+      }
+    ],
+    "sim": [
+      {
+        "tr": "SIM yuvası",
+        "en": "SIM tray"
+      },
+      {
+        "tr": "",
+        "en": ""
+      }
+    ],
+    "frame": [
+      {
+        "tr": "Metal çerçeve",
+        "en": "Metal frame"
+      },
+      {
+        "tr": "165,8 mm boy, 8,8 mm kalınlık",
+        "en": "165.8 mm tall, 8.8 mm thick"
+      }
+    ],
+    "cameras": [
+      {
+        "tr": "Dörtlü kamera",
+        "en": "Four cameras"
+      },
+      {
+        "tr": "Ana, geniş açı, makro, derinlik",
+        "en": "Main, wide, macro, depth"
+      }
+    ],
+    "back": [
+      {
+        "tr": "Arka kapak",
+        "en": "Back cover"
+      },
+      {
+        "tr": "Robotun gövdesine bu yüz oturuyor",
+        "en": "This side sits against the robot"
+      }
+    ]
+  },
+  "robot": {
+    "face": [
+      {
+        "tr": "Yüzü bir telefon",
+        "en": "Its face is a phone"
+      },
+      {
+        "tr": "Dokun, animasyonlarını göstersin",
+        "en": "Tap to see its animations"
+      }
+    ],
+    "distance": [
+      {
+        "tr": "Mesafe sensörü",
+        "en": "Distance sensor"
+      },
+      {
+        "tr": "Önündeki engeli ölçer",
+        "en": "Measures obstacles ahead"
+      }
+    ],
+    "arm": [
+      {
+        "tr": "Robot kolu",
+        "en": "Robot arm"
+      },
+      {
+        "tr": "Kola kutusunu kavrayacak",
+        "en": "Will grip a cola can"
+      }
+    ],
+    "wheel": [
+      {
+        "tr": "Motorlu teker",
+        "en": "Motor wheel"
+      },
+      {
+        "tr": "12 volt, dakikada 110 devir",
+        "en": "12 volts, 110 rpm"
+      }
+    ],
+    "handle": [
+      {
+        "tr": "Hazne tutamağı",
+        "en": "Basket handle"
+      },
+      {
+        "tr": "Hazne elle kaldırılıp çıkar",
+        "en": "The basket lifts out by hand"
+      }
+    ],
+    "wheels": [
+      {
+        "tr": "Motorlu teker",
+        "en": "Motor wheel"
+      },
+      {
+        "tr": "Dört tekerin dördü de çekiyor",
+        "en": "All four wheels drive"
+      }
+    ],
+    "basket": [
+      {
+        "tr": "Hazne",
+        "en": "Basket"
+      },
+      {
+        "tr": "En az 2,5 litre eşya alır",
+        "en": "Holds at least 2.5 litres"
+      }
+    ],
+    "foldingArm": [
+      {
+        "tr": "Katlanan kol",
+        "en": "Folding arm"
+      },
+      {
+        "tr": "Yolda güvertenin üstüne yatar",
+        "en": "Lies flat on the deck when moving"
+      }
+    ],
+    "stop": [
+      {
+        "tr": "Acil durdurma",
+        "en": "Emergency stop"
+      },
+      {
+        "tr": "Basınca robotu durdurur",
+        "en": "Press to stop the robot"
+      }
+    ],
+    "mainSwitch": [
+      {
+        "tr": "Ana anahtar",
+        "en": "Main switch"
+      },
+      {
+        "tr": "Bütün robotu açıp kapatır",
+        "en": "Turns the whole robot on and off"
+      }
+    ],
+    "charging": [
+      {
+        "tr": "Şarj girişi",
+        "en": "Charging port"
+      },
+      {
+        "tr": "İçeride 11,1 voltluk batarya var",
+        "en": "There is an 11.1-volt battery inside"
+      }
+    ]
+  },
+  "laptop": {
+    "speaker": [
+      {
+        "tr": "Ekranlı hoparlör",
+        "en": "Speaker with a screen"
+      },
+      {
+        "tr": "Kendi tasarımım. Dokun, çalsın",
+        "en": "My own design. Tap to play"
+      }
+    ],
+    "speakerBack": [
+      {
+        "tr": "Hoparlörün arkası",
+        "en": "Back of the speaker"
+      },
+      {
+        "tr": "Tip-C girişi ve güç anahtarı",
+        "en": "USB-C port and power switch"
+      }
+    ],
+    "touchpad": [
+      {
+        "tr": "Touchpad",
+        "en": "Touchpad"
+      },
+      {
+        "tr": "Sağı sonraki, solu önceki proje",
+        "en": "Right: next project, left: previous"
+      }
+    ],
+    "screen": [
+      {
+        "tr": "Ekran",
+        "en": "Screen"
+      },
+      {
+        "tr": "Dokun, proje ayrıntıları büyüsün",
+        "en": "Tap to zoom in on the project"
+      }
+    ],
+    "computer": [
+      {
+        "tr": "Bilgisayarım",
+        "en": "My computer"
+      },
+      {
+        "tr": "Core Ultra 7 255HX, 8 GB ekran kartı",
+        "en": "Core Ultra 7 255HX, 8 GB graphics"
+      }
+    ],
+    "leftPorts": [
+      {
+        "tr": "Sol portlar",
+        "en": "Left ports"
+      },
+      {
+        "tr": "Ağ, HDMI, iki Tip-C ve kulaklık",
+        "en": "Network, HDMI, two USB-C and audio"
+      }
+    ],
+    "rightPorts": [
+      {
+        "tr": "Sağ portlar",
+        "en": "Right ports"
+      },
+      {
+        "tr": "İki USB ve hava çıkışı",
+        "en": "Two USB ports and an air vent"
+      }
+    ],
+    "vents": [
+      {
+        "tr": "Hava çıkışları",
+        "en": "Air vents"
+      },
+      {
+        "tr": "Yerel yapay zekâ çalışınca ısınan yer",
+        "en": "Gets warm when local AI runs"
+      }
+    ],
+    "lid": [
+      {
+        "tr": "Kapak",
+        "en": "Lid"
+      },
+      {
+        "tr": "Kendi imzam",
+        "en": "My own mark"
+      }
+    ]
+  }
+}

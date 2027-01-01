@@ -1,3 +1,5 @@
+import { prints } from "../../content/laptop-slides";
+import type { Say } from "../drawing";
 import { contextOf, createCanvas, headFont, path, textFont, write } from "../drawing";
 import { keys } from "../models/laptop";
 
@@ -60,11 +62,11 @@ export function drawKeyboard(canvas: HTMLCanvasElement) {
 
 export const lidCanvas = () => createCanvas(1420, 960);
 
-export function drawLid(canvas: HTMLCanvasElement) {
+export function drawLid(canvas: HTMLCanvasElement, say: Say) {
   const c = contextOf(canvas);
   c.clearRect(0, 0, 1420, 960);
   write(c, "GA", 1060, 520, headFont(700, 190), "rgba(214,226,236,.85)", "center");
-  write(c, "Gökhan Arda", 1060, 590, textFont(500, 44), "rgba(214,226,236,.6)", "center");
+  write(c, say(prints.author), 1060, 590, textFont(500, 44), "rgba(214,226,236,.6)", "center");
 }
 
 /** Arrows on the two halves of the touchpad. */

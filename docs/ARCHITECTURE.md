@@ -32,7 +32,7 @@ Read this before touching `src/scene`. Code comments in `legacy/` are Turkish.
 
 ## Rendering
 
-- While something moves: `moveDraw()` renders into a multisample target with dynamic resolution `res` and cheap shadows.
+- While something moves: `moveDraw()` renders into a multisample target with dynamic resolution `res`. Its shadows look like those of the refined image: `quick-shadows.ts` draws the depth of the scene from 16 points of the sun and 16 directions of the sky into one map, with one call per object, and every pixel averages what they see. How many of them are used follows the measured frame time (`quality.ts`, `detail`).
 - At rest: `refine()` accumulates 32 jittered frames; `present()` blends the rough frame into the refined one.
 - Things that change at rest (screens, LEDs, robot face) are on layer 1 and drawn over the refined image (`live()`). Do not reset accumulation for them: that caused the "shadows keep breaking" bug.
 - The room is a full-screen quad behind the models; the floor receives real shadows and a small mirrored render.
@@ -46,7 +46,8 @@ Read this before touching `src/scene`. Code comments in `legacy/` are Turkish.
 ## Known traps
 
 - `let gl` must exist before saved night/language settings are applied.
-- Shadow radius below 0 selects the fast shadow branch in the patched shader.
+- Shadow radius below 0 also leaves out the fine surface grain. From -15 to 0 it asks for the soft shadows of the moving picture, below -15 for the old hard ones. Those are still used for the small mirrored picture at rest, without WebGL 2, and by the comparison with `legacy/` (`plainShadows`).
+- Moving pictures are compared with their own settled picture: `node tests/shadows/measure.ts`. Frame times: `node tests/shadows/frame-time.ts`.
 - iOS plays audio only after a tap; the audio context is created inside the click.
 - `navigator.clipboard`, `localStorage` and pointer capture can throw. They are wrapped on purpose.
 

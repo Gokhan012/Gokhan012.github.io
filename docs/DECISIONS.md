@@ -67,3 +67,9 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2027-01-01 | Tests take the expected texts, orders and numbers from the content | Gökhan changes them in the panel, and that must not turn GitHub red |
 | 2027-01-01 | The browser tests run on ten machines per engine, the panel on its own | a part took up to 12 minutes |
 | 2027-01-01 | No finding of 4.10, 4.11 and 4.12 was rejected | 21 findings, each reproduced or provable from the code |
+| 2027-01-02 | Moving frames differ from `legacy/` on purpose: they are compared with their own settled frame (`tests/shadows/measure.ts`). Settled frames still have to match `legacy/` within 0.1% | Gökhan saw hard, stair-stepped shadows jump to soft ones whenever something stopped |
+| 2027-01-02 | The comparison with `legacy/` switches the old shadows on in moving frames | so the pose, colours and everything else in them stay checked at 0.1%; only the shadows themselves are left to the new measurement |
+| 2027-01-02 | Moving frames draw the sun from 16 points and the sky from 16 directions in one call per object, instead of a wider filter on one shadow map | tried first: searching for what throws the shadow and widening the filter left holes, dots and lost shadows at contact points. Real shadows from many points need no guessing, and draw calls fall from 85 to 73 |
+| 2027-01-02 | No noise in the filter: two neighbouring pixels look at different points and share the result | noise would crawl over a moving picture |
+| 2027-01-02 | The mirrored picture on the floor keeps its old shadows at rest | with the new ones the settled robot differed in 0.14% of the pixels |
+| 2027-01-02 | Left different: the settled picture is slightly out of focus in front and behind, and has a fine surface grain | both belong to the settled picture, not to its shadows; grain would flicker in motion |

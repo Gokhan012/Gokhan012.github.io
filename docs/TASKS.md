@@ -47,6 +47,15 @@ Now: phase 4, ordered by Gökhan on 2027-01-01 (`docs/handoff/orders-2027-01.md`
 | 4.10 | Tour through the panel as Gökhan would use it | Antigravity | `docs/reviews/4.10-panel-tour.md` | done |
 | 4.11 | Review of the panel, the new places and the changed tests | Codex | `docs/reviews/4.11-panel-and-places.md`, `4.12-second-round.md` | done |
 
+## Phase 5: shading
+
+Order of 2027-01-01: moving and settled pictures look the same to the eye.
+
+| Id | Task | Owner | Files | State |
+|---|---|---|---|---|
+| 5.1 | Soft shadows while something moves, equal in darkness to the settled ones, steps by frame time, no visible change when the picture settles. Checks: `tests/shadows/measure.ts`, settled frames within 0.1% of legacy, at most 90 draw calls in transitions, at most 10 MB more graphics memory | Conductor | `src/scene/**`, `tests/shadows/**`, `tests/baseline/capture.ts` | in review |
+| 5.2 | Review of 5.1 | Codex | `docs/reviews/5.1-shadows.md` | open |
+
 ## Phase 3: later
 
 - Three.js upgrade, on its own branch, judged only by baseline comparison

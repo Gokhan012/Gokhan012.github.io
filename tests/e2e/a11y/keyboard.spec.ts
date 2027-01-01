@@ -162,6 +162,7 @@ async function collectVisibleControls(page: Page): Promise<ExpectedControl[]> {
 test.describe("keyboard navigation", () => {
   test("Tab visits every visible control once in reading order with visible focus outlines and skips hidden controls", async ({
     page,
+    browserName,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#hak h2")).toBeVisible();
@@ -235,6 +236,33 @@ test.describe("keyboard navigation", () => {
     expect(hiddenFocused, "Tab must never land on a hidden control").toEqual([]);
     expect(duplicates, "Tab must not visit the same control twice before leaving the document").toEqual([]);
     expect(missingOutline, "Every focused control must show a visible focus outline").toEqual([]);
+
+    // Safari's Tab key leaves out links until its setting for them is changed (on a Mac also with Option+Tab).
+    // No key does that in Playwright's WebKit, so there each link takes the focus directly.
+    if (browserName === "webkit") {
+      // The stops in the header are only there at the top of the page.
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      await expect(playBtn).toBeVisible();
+      for (const link of expectedControls.filter((ctrl) => ctrl.label.startsWith("<a") && !seenPaths.has(ctrl.domPath))) {
+        await page.evaluate((path) => {
+          const element = path
+            .split(">")
+            .reduce<Element | null | undefined>((parent, step) => {
+              const [tag = "", index] = step.split(":");
+              if (tag.includes("#")) return document.getElementById(tag.slice(tag.indexOf("#") + 1));
+              return (parent ?? document.body).children[Number(index)];
+            }, null);
+          if (element instanceof HTMLElement) element.focus();
+        }, link.domPath);
+        const info = await inspectActiveElement(page);
+        expect(info.domPath, `${link.label} must take the focus`).toBe(link.domPath);
+        expect(info.hidden, `${link.label} must be visible`).toBe(false);
+        expect(info.hasVisibleOutline, `${link.label} must show a focus outline`).toBe(true);
+        seenPaths.add(info.domPath);
+      }
+    }
 
     const missed = expectedControls
       .filter((ctrl) => !seenPaths.has(ctrl.domPath))

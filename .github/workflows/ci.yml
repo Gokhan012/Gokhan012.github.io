@@ -34,13 +34,14 @@ jobs:
         with:
           path: build/client
 
-  # These machines draw the 3D scene with the processor, so four of them share the browser tests.
+  # These machines draw the 3D scene with the processor, so they share the browser tests.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
+        browser: [chromium, webkit]
         part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
@@ -49,13 +50,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build
-      - run: npm run test:e2e -- --shard=${{ matrix.part }}/4
+      - run: npm run test:e2e -- ${{ matrix.browser == 'webkit' && '--project=webkit-phone' || '--project=phone --project=desktop' }} --shard=${{ matrix.part }}/4
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.part }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.part }}
           path: |
             playwright-report
             test-results

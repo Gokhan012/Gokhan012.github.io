@@ -39,6 +39,18 @@ export function SiteProvider({ fixedLanguage, children }: Props) {
     if (!fixedLanguage && readSetting("dil") === "en") setLanguageState("en"); // eslint-disable-line react-hooks/set-state-in-effect
     if (readSetting("gece")) setNightState(true);
   }, [fixedLanguage]);
+  // The browser may bring this page back as it was left, after the settings were changed on another page.
+  useEffect(() => {
+    const readAgain = ({ persisted }: PageTransitionEvent) => {
+      if (!persisted) return;
+      if (!fixedLanguage) setLanguageState(readSetting("dil") === "en" ? "en" : defaultLanguage);
+      setNightState(!!readSetting("gece"));
+    };
+    addEventListener("pageshow", readAgain);
+    return () => {
+      removeEventListener("pageshow", readAgain);
+    };
+  }, [fixedLanguage]);
   useLayoutEffect(() => {
     document.documentElement.lang = language;
     stage.setLanguage(language);

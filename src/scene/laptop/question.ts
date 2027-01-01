@@ -75,7 +75,7 @@ function drawCode(c: Draw, marked: readonly number[], time: number) {
     if (lit && time > 700) {
       box(c, 40, y - 48, 620, 66, 0, `rgba(255,212,121,${String(0.2 * clamp((time - 700) / 300))})`);
     }
-    write(c, String(codeSample.firstLine + i), 60, y, codeFont(500, 32), "#7f92b0");
+    write(c, String(codeSample.firstLine + i), 60, y, codeFont(500, 32), lit ? "#aab9d2" : "#7f92b0");
     fit(c, line, 118, y, codeFont(500, 36), lit ? "#ffd479" : "#d7e3f5", 524);
   }
 }

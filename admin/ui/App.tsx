@@ -873,7 +873,12 @@ export function App({ client }: AppProps) {
         open={sendOpen}
         onClose={() => {
           setSendOpen(false);
+        }}
+        onFinished={() => {
           void client.getHistory().then(setHistory);
+          void client.getState().then((now) => {
+            setState((prev) => prev && { ...prev, unsent: now.unsent });
+          });
         }}
         loadChanges={() => client.getChanges()}
         startSend={() => client.send(state.version)}

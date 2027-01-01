@@ -6,6 +6,8 @@ import styles from "./Layout.module.css";
 export interface SendDialogProps {
   open: boolean;
   onClose: () => void;
+  /** The job is over, sent or not. */
+  onFinished: () => void;
   loadChanges: () => Promise<{ changes: readonly Change[]; files: readonly string[] }>;
   startSend: () => Promise<Job>;
   pollJob: () => Promise<Job | null>;
@@ -25,6 +27,7 @@ const STEP_LABELS: Record<Job["steps"][number]["state"], string> = {
 export function SendDialog({
   open,
   onClose,
+  onFinished,
   loadChanges,
   startSend,
   pollJob,
@@ -43,7 +46,8 @@ export function SendDialog({
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
-      setJob(null);
+      // Opened again while it is still sending: go on showing that.
+      setJob((current) => (current && !current.finished ? current : null));
       setError(null);
       setLoading(true);
       loadChanges()
@@ -62,11 +66,13 @@ export function SendDialog({
   }, [open, loadChanges]);
 
   useEffect(() => {
-    if (!open || !job || job.finished) return;
+    if (!job || job.finished) return;
     const timer = window.setInterval(() => {
       pollJob()
         .then((next) => {
-          if (next) setJob(next);
+          if (!next) return;
+          setJob(next);
+          if (next.finished) onFinished();
         })
         .catch((err: unknown) => {
           setError(err instanceof Error ? err.message : "İşlem durumu alınamadı.");
@@ -75,7 +81,7 @@ export function SendDialog({
     return () => {
       window.clearInterval(timer);
     };
-  }, [open, job, pollJob]);
+  }, [job, pollJob, onFinished]);
 
   const handleStart = async () => {
     setError(null);

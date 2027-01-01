@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -43,6 +43,8 @@ export function repository() {
   git("add", ".");
   git("commit", "-m", "Initial content");
   git("push", "-u", "origin", "develop");
+  // On Linux the link is a file for git, which "node_modules/" in .gitignore does not cover.
+  appendFileSync(join(root, ".git/info/exclude"), "node_modules\n");
   symlinkSync(resolve("node_modules"), join(root, "node_modules"), "junction");
   return { root, git, dir, remote };
 }

@@ -29,9 +29,10 @@ function called(v: unknown): string {
 }
 function difference(before: unknown, after: unknown, place: string, field: Field, changes: Change[]) {
   if (show(before) === show(after)) return;
-  if (Array.isArray(before) && Array.isArray(after)) {
-    const left: unknown[] = before,
-      right: unknown[] = after;
+  if (Array.isArray(before) || Array.isArray(after)) {
+    // A new or deleted entry brings or takes whole lists.
+    const left: unknown[] = Array.isArray(before) ? before : [],
+      right: unknown[] = Array.isArray(after) ? after : [];
     if ([...left, ...right].every(identity)) {
       const ids = Array.from(new Set([...left, ...right].map(identity)));
       if (show(left.map(identity)) !== show(right.map(identity)))
@@ -62,7 +63,7 @@ function difference(before: unknown, after: unknown, place: string, field: Field
         changes,
       );
     }
-  } else changes.push({ place, before: readable(before), after: readable(after) });
+  } else if (show(before) || show(after)) changes.push({ place, before: readable(before), after: readable(after) });
 }
 const keys = names.map((n) => dataDir + "/" + n + ".json");
 const remote = "refs/remotes/origin/develop";

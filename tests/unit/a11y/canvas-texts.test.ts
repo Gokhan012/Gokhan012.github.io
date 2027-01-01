@@ -1,278 +1,217 @@
 import { describe, expect, it } from "vitest";
 
-import { looks as laptopLooks } from "../../../src/scene/laptop/pictures.ts";
-import { looks as phoneLooks } from "../../../src/scene/phone/pages.ts";
-import { compositeOver, contrastRatio, parseCssColor, type Rgba } from "./contrast.ts";
+import { codeQuestions } from "../../../src/content/code-questions.ts";
+import { slides } from "../../../src/content/laptop-slides.ts";
+import type { Language, Localized } from "../../../src/content/types.ts";
+import type { Draw, Say } from "../../../src/scene/drawing.ts";
+import { drawPage, SCREEN as LAPTOP_SCREEN } from "../../../src/scene/laptop/page.ts";
+import type { PictureSources } from "../../../src/scene/laptop/pictures.ts";
+import { drawQuestion, questionDuration } from "../../../src/scene/laptop/question.ts";
+import { SpeakerScreen } from "../../../src/scene/laptop/speaker.ts";
+import {
+  appIds,
+  drawAbout,
+  drawCrewUpSample,
+  drawHome,
+  drawIntro,
+  HEIGHT as PHONE_HEIGHT,
+  WIDTH as PHONE_WIDTH,
+  type PageSources,
+} from "../../../src/scene/phone/pages.ts";
+import { contrastRatio, requiredContrast } from "./contrast.ts";
+import { createRecordingCanvas, formatHex, type RecordingContext2D } from "./recording-canvas.ts";
 
-interface CanvasTextPair {
-  screen: string;
+/**
+ * Display width of each 3D screen on a 430 px wide phone (in CSS pixels) divided by its canvas pixel width.
+ * Used to convert canvas font sizes into rendered CSS pixels for the WCAG large-text threshold
+ * (>= 24 px, or >= 18.66 px bold).
+ */
+const PHONE_430_SCALE = {
+  /** Phone screen (640 x 1430) fills ~340 px wide in close view on a 430 px phone. */
+  phone: 340 / PHONE_WIDTH,
+  /** Laptop screen (1440 x 900) fills ~390 px wide in close view on a 430 px phone. */
+  laptop: 390 / LAPTOP_SCREEN.width,
+  /** Speaker 3.5" screen (620 x 470) fills ~180 px wide in close view on a 430 px phone. */
+  speaker: 180 / 620,
+  /** CrewUp sample (640 x 1430) is drawn at height 600*1.32 inside the 1440 px laptop screen. */
+  crewUpSample: (390 / LAPTOP_SCREEN.width) * ((600 * 1.32) / PHONE_HEIGHT),
+} as const;
+
+/** Logo letters and purely decorative symbols exempt under WCAG 1.4.3. */
+const EXEMPT: readonly { viewPrefix: string; text: string; reason: string }[] = [
+  { viewPrefix: "laptop:", text: "GA", reason: "Logo letters (GA brand badge in taskbar)" },
+  { viewPrefix: "laptop:", text: "‹›", reason: "Decorative taskbar code icon" },
+  { viewPrefix: "laptop:", text: ">_", reason: "Decorative taskbar terminal icon" },
+  { viewPrefix: "laptop:", text: "▲", reason: "Decorative vote arrow symbol in Fiksera illustration" },
+  { viewPrefix: "laptop:question:", text: "T", reason: "Logo letter (TanıKode brand badge)" },
+  { viewPrefix: "laptop:question:", text: "›", reason: "Decorative prompt chevron" },
+];
+
+interface CheckedText {
   view: string;
-  label: string;
+  lang: Language;
+  text: string;
   fg: string;
-  bg: string;
-  /** Optional semi-transparent surface drawn over `bg` before the text. */
-  surface?: string;
-  /** Minimum WCAG AA ratio: 3 for large display headings, 4.5 for regular text. */
-  limit: 3 | 4.5;
+  worstBg: string;
+  canvasPx: number;
+  shownPx: number;
+  weight: number;
+  ratio: number;
+  limit: number;
 }
 
-function parseColor(raw: string): Rgba {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("#")) {
-    const hex = trimmed.slice(1);
-    if (hex.length === 3) {
-      const [h0 = "0", h1 = "0", h2 = "0"] = hex;
-      const r = parseInt(h0 + h0, 16);
-      const g = parseInt(h1 + h1, 16);
-      const b = parseInt(h2 + h2, 16);
-      return { r, g, b, a: 1 };
+const isExempt = (view: string, text: string) =>
+  EXEMPT.some((e) => view.startsWith(e.viewPrefix) && text === e.text);
+
+const sayFor = (lang: Language): Say => (entry: Localized) => entry[lang];
+
+const DUMMY_SOURCES: PictureSources = {
+  crewUp: {} as HTMLCanvasElement,
+  face: {} as HTMLCanvasElement,
+};
+
+const DUMMY_LOGO = { complete: false, naturalWidth: 0 } as unknown as HTMLImageElement;
+
+function evaluateContext(view: string, lang: Language, ctx: RecordingContext2D, scale: number): CheckedText[] {
+  const out: CheckedText[] = [];
+  for (const item of ctx.texts) {
+    if (isExempt(view, item.text)) continue;
+    let worstRatio = Infinity;
+    let worstBg = item.samples[0]?.bg ?? { r: 0, g: 0, b: 0, a: 1 };
+    for (const s of item.samples) {
+      const r = contrastRatio(item.fg, s.bg);
+      if (r < worstRatio) {
+        worstRatio = r;
+        worstBg = s.bg;
+      }
     }
-    if (hex.length === 6) {
-      const r = parseInt(hex.slice(0, 2), 16);
-      const g = parseInt(hex.slice(2, 4), 16);
-      const b = parseInt(hex.slice(4, 6), 16);
-      return { r, g, b, a: 1 };
-    }
-  }
-  const parsed = parseCssColor(trimmed);
-  if (!parsed) throw new Error(`Cannot parse color "${raw}"`);
-  return parsed;
-}
-
-function toHex(c: Rgba): string {
-  const hex = (n: number) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0");
-  return `#${hex(c.r)}${hex(c.g)}${hex(c.b)}`;
-}
-
-/** Samples an evenly spaced linear gradient at `t` in [0, 1]. */
-function sampleGradient(stops: readonly string[], t: number): string {
-  const clamped = Math.min(1, Math.max(0, t));
-  const scaled = clamped * (stops.length - 1);
-  const idx = Math.min(stops.length - 2, Math.floor(scaled));
-  const f = scaled - idx;
-  const stopA = stops[idx];
-  const stopB = stops[idx + 1];
-  if (!stopA || !stopB) throw new Error("Gradient needs at least two stops");
-  const a = parseColor(stopA);
-  const b = parseColor(stopB);
-  return toHex({
-    r: a.r + (b.r - a.r) * f,
-    g: a.g + (b.g - a.g) * f,
-    b: a.b + (b.b - a.b) * f,
-    a: 1,
-  });
-}
-
-function effectiveBg(pair: CanvasTextPair): Rgba {
-  const base = parseColor(pair.bg);
-  if (!pair.surface) return base;
-  return compositeOver(parseColor(pair.surface), base);
-}
-
-function buildPairs(): CanvasTextPair[] {
-  const pairs: CanvasTextPair[] = [];
-
-  // 1. Laptop slides, details, and taskbar (src/scene/laptop/page.ts + pictures.ts)
-  for (const [id, look] of Object.entries(laptopLooks)) {
-    const dark = !look.ink;
-    const ink = look.ink ?? "#fff";
-    const bg = look.background;
-    const accent = look.accent;
-
-    // Slide view
-    pairs.push(
-      { screen: "laptop", view: `slide:${id}`, label: "title", fg: ink, bg, limit: 3 },
-      { screen: "laptop", view: `slide:${id}`, label: "summary", fg: ink, bg, limit: 4.5 },
-      { screen: "laptop", view: `slide:${id}`, label: "tools", fg: accent, bg, limit: 4.5 },
-    );
-
-    // Details view
-    const pillSurface = dark ? "rgba(255,255,255,0.13)" : "rgba(0,0,0,0.09)";
-    pairs.push(
-      { screen: "laptop", view: `details:${id}`, label: "title", fg: ink, bg, limit: 3 },
-      { screen: "laptop", view: `details:${id}`, label: "about/points", fg: ink, bg, limit: 4.5 },
-      { screen: "laptop", view: `details:${id}`, label: "tools pill", fg: ink, bg, surface: pillSurface, limit: 4.5 },
-      { screen: "laptop", view: `details:${id}`, label: "slide counter", fg: ink, bg, limit: 4.5 },
-    );
-
-    // Taskbar (drawn over every slide/details/question)
-    const barSurface = dark ? "rgba(6,9,14,0.72)" : "rgba(255,255,255,0.78)";
-    const barInk = dark ? "#e8edf4" : "#23272e";
-    pairs.push(
-      { screen: "laptop", view: `taskbar:${id}`, label: "GA badge", fg: dark ? "#0b0f16" : "#fff", bg: accent, limit: 4.5 },
-      { screen: "laptop", view: `taskbar:${id}`, label: "clock", fg: barInk, bg, surface: barSurface, limit: 4.5 },
-    );
-  }
-
-  // Shared taskbar icons (independent of slide)
-  pairs.push(
-    { screen: "laptop", view: "taskbar", label: "code icon ‹›", fg: "#fff", bg: "#2f6fd0", limit: 4.5 },
-    { screen: "laptop", view: "taskbar", label: "terminal icon >_", fg: "#8ff0c8", bg: "#20242b", limit: 4.5 },
-  );
-
-  // 2. Laptop project pictures (src/scene/laptop/pictures.ts)
-  pairs.push(
-    { screen: "laptop", view: "picture:tanikode", label: "code keyword", fg: "#ffd479", bg: "#14213a", limit: 4.5 },
-    { screen: "laptop", view: "picture:tanikode", label: "code text", fg: "#d7e3f5", bg: "#14213a", limit: 4.5 },
-    { screen: "laptop", view: "picture:tanikode", label: "highlighted code keyword", fg: "#ffd479", bg: "#1f3d63", limit: 4.5 },
-    { screen: "laptop", view: "picture:tanikode", label: "highlighted code text", fg: "#d7e3f5", bg: "#1f3d63", limit: 4.5 },
-    { screen: "laptop", view: "picture:tanikode", label: "question", fg: "#39c5ee", bg: "#0a1220", limit: 4.5 },
-    { screen: "laptop", view: "picture:tanikode", label: "proof", fg: "#7fe0b0", bg: "#0a1220", limit: 4.5 },
-
-    { screen: "laptop", view: "picture:fiksera", label: "vote badge 1 (128)", fg: "#fff", bg: "#d9541e", limit: 4.5 },
-    { screen: "laptop", view: "picture:fiksera", label: "vote badge 2 (94)", fg: "#fff", bg: "#2f7f79", limit: 4.5 },
-    { screen: "laptop", view: "picture:fiksera", label: "vote badge 3 (71)", fg: "#fff", bg: "#8a4fb0", limit: 4.5 },
-    { screen: "laptop", view: "picture:fiksera", label: "idea title", fg: "#2a1a12", bg: "#fff", limit: 4.5 },
-
-    { screen: "laptop", view: "picture:kutu", label: "unlocked label", fg: "#8ff0c8", bg: "#12352f", limit: 4.5 },
-    { screen: "laptop", view: "picture:turnike", label: "live pill", fg: "#0c2a22", bg: "#5fe3b1", limit: 4.5 },
-    { screen: "laptop", view: "picture:smart", label: "copy button", fg: "#20242c", bg: "#fff", limit: 4.5 },
-  );
-
-  // 3. Laptop question demo (src/scene/laptop/question.ts)
-  pairs.push(
-    { screen: "laptop", view: "question", label: "T badge", fg: "#0d1626", bg: "#39c5ee", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "TanıKode title", fg: "#fff", bg: "#0d1626", limit: 3 },
-    { screen: "laptop", view: "question", label: "sample demo tag", fg: "#9fb2cd", bg: "#0d1626", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "prompt chevron ›", fg: "#39c5ee", bg: "#1b2b49", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "prompt question", fg: "#fff", bg: "#1b2b49", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "code filename", fg: "#9fb2cd", bg: "#14213a", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "line numbers", fg: "#7f92b0", bg: "#14213a", limit: 4.5 },
-    {
-      screen: "laptop",
-      view: "question",
-      label: "line numbers (marked row)",
-      fg: "#7f92b0",
-      bg: "#14213a",
-      surface: "rgba(255,212,121,0.2)",
-      limit: 4.5,
-    },
-    { screen: "laptop", view: "question", label: "code line", fg: "#d7e3f5", bg: "#14213a", limit: 4.5 },
-    {
-      screen: "laptop",
-      view: "question",
-      label: "marked code line",
-      fg: "#ffd479",
-      bg: "#14213a",
-      surface: "rgba(255,212,121,0.2)",
-      limit: 4.5,
-    },
-    { screen: "laptop", view: "question", label: "status searching/checking", fg: "#39c5ee", bg: "#0d1626", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "status verified", fg: "#7fe0b0", bg: "#0d1626", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "status not found", fg: "#ffd479", bg: "#0d1626", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "evidence file (confirmed)", fg: "#fff", bg: "#14213a", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "evidence line (confirmed)", fg: "#9fb2cd", bg: "#14213a", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "evidence file (refused)", fg: "#c9a3a3", bg: "#2b1f2c", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "evidence note (refused)", fg: "#ff9b86", bg: "#2b1f2c", limit: 4.5 },
-    { screen: "laptop", view: "question", label: "answer text", fg: "#08131f", bg: "#39c5ee", limit: 4.5 },
-  );
-
-  // 4. Speaker screen (src/scene/laptop/speaker.ts)
-  // Background is a diagonal gradient from #141a26 to #0b0e14; #141a26 is the lighter (worst-case) end.
-  pairs.push(
-    { screen: "speaker", view: "speaker", label: "song title", fg: "#fff", bg: "#141a26", limit: 3 },
-    { screen: "speaker", view: "speaker", label: "artist name", fg: "#a9b4c4", bg: "#141a26", limit: 4.5 },
-  );
-
-  // 5. Phone home screen (src/scene/phone/pages.ts -> drawHome)
-  const homeStops = ["#1c2f5e", "#7a4a78", "#e88a5c", "#f6c48a"] as const;
-  const homeAt = (y: number) => sampleGradient(homeStops, y / 1430);
-  pairs.push(
-    { screen: "phone", view: "phone:home", label: "status bar time", fg: "#fff", bg: homeAt(54), limit: 4.5 },
-    { screen: "phone", view: "phone:home", label: "big clock", fg: "#fff", bg: homeAt(292), limit: 3 },
-    { screen: "phone", view: "phone:home", label: "date", fg: "#fff", bg: homeAt(352), limit: 4.5 },
-    {
-      screen: "phone",
-      view: "phone:home",
-      label: "myApps banner title",
-      fg: "#fff",
-      bg: homeAt(470),
-      surface: "rgba(12,18,40,0.42)",
-      limit: 4.5,
-    },
-    {
-      screen: "phone",
-      view: "phone:home",
-      label: "tapAnIcon banner subtitle",
-      fg: "rgba(255,255,255,0.85)",
-      bg: homeAt(511),
-      surface: "rgba(12,18,40,0.42)",
-      limit: 4.5,
-    },
-    // Row 0 icons (crewup, kutu) have labels at y = 862 over the sky gradient
-    { screen: "phone", view: "phone:home", label: "row-0 app label (y=862)", fg: "#fff", bg: homeAt(862), limit: 4.5 },
-    // Row 1 icon (robot) has label at y = 1184 over the second hill (#6b3a5e)
-    { screen: "phone", view: "phone:home", label: "row-1 app label (y=1184)", fg: "#fff", bg: "#6b3a5e", limit: 4.5 },
-  );
-
-  // 6. Phone app intro & about screens (src/scene/phone/pages.ts -> drawIntro, drawAbout)
-  const DARK = "#14201e";
-  const PAPER = "#fbfaf7";
-  for (const [id, { accent, top }] of Object.entries(phoneLooks)) {
-    const topMid = sampleGradient(top, 0.5);
-    // Intro
-    pairs.push(
-      { screen: "phone", view: `phone:intro:${id}`, label: "status bar time", fg: "#fff", bg: top[0], limit: 4.5 },
-      { screen: "phone", view: `phone:intro:${id}`, label: "app name", fg: DARK, bg: PAPER, limit: 3 },
-      { screen: "phone", view: `phone:intro:${id}`, label: "app kind", fg: accent, bg: PAPER, limit: 4.5 },
-      { screen: "phone", view: `phone:intro:${id}`, label: "description", fg: "#37423f", bg: PAPER, limit: 4.5 },
-      { screen: "phone", view: `phone:intro:${id}`, label: "points", fg: DARK, bg: PAPER, limit: 4.5 },
-      { screen: "phone", view: `phone:intro:${id}`, label: "state", fg: DARK, bg: "#eeece5", limit: 4.5 },
-      { screen: "phone", view: `phone:intro:${id}`, label: "tools", fg: "#4d5854", bg: "#eeece5", limit: 4.5 },
-      { screen: "phone", view: `phone:intro:${id}`, label: "about button", fg: "#fff", bg: accent, limit: 4.5 },
-    );
-
-    // About
-    pairs.push(
-      { screen: "phone", view: `phone:about:${id}`, label: "status bar time", fg: "#fff", bg: top[0], limit: 4.5 },
-      { screen: "phone", view: `phone:about:${id}`, label: "header name (mid)", fg: "#fff", bg: topMid, limit: 3 },
-      { screen: "phone", view: `phone:about:${id}`, label: "header subtitle (mid)", fg: "#fff", bg: topMid, limit: 4.5 },
-      { screen: "phone", view: `phone:about:${id}`, label: "section title", fg: accent, bg: PAPER, limit: 4.5 },
-      { screen: "phone", view: `phone:about:${id}`, label: "section body", fg: "#2b3532", bg: PAPER, limit: 4.5 },
-      { screen: "phone", view: `phone:about:${id}`, label: "tools heading", fg: DARK, bg: PAPER, limit: 4.5 },
-      { screen: "phone", view: `phone:about:${id}`, label: "tools text", fg: "#4d5854", bg: PAPER, limit: 4.5 },
-    );
-  }
-
-  // 7. CrewUp sample screen shown on the laptop (src/scene/phone/pages.ts -> drawCrewUpSample)
-  pairs.push(
-    { screen: "phone", view: "crewup-sample", label: "status bar time", fg: "#1d1926", bg: "#ffb36b", limit: 4.5 },
-    { screen: "phone", view: "crewup-sample", label: "title", fg: "#10202c", bg: "#f6f9fe", limit: 3 },
-    { screen: "phone", view: "crewup-sample", label: "summary", fg: "#4b5f70", bg: "#f6f9fe", limit: 4.5 },
-    { screen: "phone", view: "crewup-sample", label: "task name", fg: "#10202c", bg: "#fff", limit: 4.5 },
-    { screen: "phone", view: "crewup-sample", label: "task assignee", fg: "#4b5f70", bg: "#fff", limit: 4.5 },
-    { screen: "phone", view: "crewup-sample", label: "owed label", fg: "#fff", bg: "#0072dd", limit: 4.5 },
-    { screen: "phone", view: "crewup-sample", label: "owed amount", fg: "#fff", bg: "#0072dd", limit: 3 },
-    { screen: "phone", view: "crewup-sample", label: "remind button", fg: "#0072dd", bg: "#fff", limit: 4.5 },
-    { screen: "phone", view: "crewup-sample", label: "active tab", fg: "#0072dd", bg: "#f6f9fe", limit: 4.5 },
-    { screen: "phone", view: "crewup-sample", label: "inactive tab", fg: "#66798a", bg: "#f6f9fe", limit: 4.5 },
-  );
-
-  return pairs;
-}
-
-describe("canvas texture text contrast (laptop, phone, speaker)", () => {
-  it("every text/ground pair meets WCAG AA contrast", () => {
-    const results = buildPairs().map((pair) => {
-      const fg = parseColor(pair.fg);
-      const bg = effectiveBg(pair);
-      const ratio = contrastRatio(fg, bg);
-      return { ...pair, resolvedBg: toHex(bg), ratio };
+    const shownPx = item.fontSize * scale;
+    const limit = requiredContrast(shownPx, item.fontWeight);
+    out.push({
+      view,
+      lang,
+      text: item.text.slice(0, 40),
+      fg: item.fg.a < 0.999 ? `${formatHex(item.fg)}@${item.fg.a.toFixed(2)}` : formatHex(item.fg),
+      worstBg: formatHex(worstBg),
+      canvasPx: Math.round(item.fontSize),
+      shownPx: Number(shownPx.toFixed(1)),
+      weight: item.fontWeight,
+      ratio: worstRatio,
+      limit,
     });
+  }
+  return out;
+}
 
-    const sorted = [...results].sort((a, b) => a.ratio - b.ratio);
-    const worst24 = sorted.slice(0, 24);
-    const failures = sorted.filter((r) => r.ratio + 0.01 < r.limit);
+function recordSpeaker(say: Say): RecordingContext2D {
+  const { canvas, ctx } = createRecordingCanvas(620, 470);
+  const globalDoc = globalThis as unknown as { document?: unknown };
+  const hadDocument = "document" in globalDoc;
+  const previousDocument = globalDoc.document;
+  globalDoc.document = { createElement: () => canvas };
+  try {
+    const speaker = new SpeakerScreen(say);
+    speaker.redraw();
+    speaker.dispose();
+  } finally {
+    if (hadDocument) globalDoc.document = previousDocument;
+    else delete globalDoc.document;
+  }
+  return ctx;
+}
 
+function runAllDrawings(): CheckedText[] {
+  const results: CheckedText[] = [];
+
+  for (const lang of ["tr", "en"] as const) {
+    const say = sayFor(lang);
+    const phoneSources: PageSources = {
+      say,
+      locale: () => (lang === "tr" ? "tr-TR" : "en-US"),
+      crewUpLogo: DUMMY_LOGO,
+    };
+
+    // 1. Laptop slides and details (every slide)
+    for (const [index, slide] of slides.entries()) {
+      for (const mode of ["slide", "details"] as const) {
+        const { canvas, ctx } = createRecordingCanvas(LAPTOP_SCREEN.width, LAPTOP_SCREEN.height);
+        drawPage(canvas, index, mode, say, DUMMY_SOURCES);
+        results.push(...evaluateContext(`laptop:${mode}:${slide.id}`, lang, ctx, PHONE_430_SCALE.laptop));
+      }
+    }
+
+    // 2. Laptop question demo (every question, while working and at the end)
+    for (const qIndex of codeQuestions.keys()) {
+      const states = [
+        { name: "working", time: 2500 },
+        { name: "answer", time: questionDuration(qIndex) },
+      ] as const;
+      for (const { name, time } of states) {
+        const { canvas, ctx } = createRecordingCanvas(LAPTOP_SCREEN.width, LAPTOP_SCREEN.height);
+        drawPage(
+          canvas,
+          0,
+          (c) => {
+            drawQuestion(c, qIndex, time, say);
+          },
+          say,
+          DUMMY_SOURCES,
+        );
+        results.push(...evaluateContext(`laptop:question:${qIndex}:${name}`, lang, ctx, PHONE_430_SCALE.laptop));
+      }
+    }
+
+    // 3. Speaker screen
+    const speakerCtx = recordSpeaker(say);
+    results.push(...evaluateContext("speaker", lang, speakerCtx, PHONE_430_SCALE.speaker));
+
+    // 4. Phone home screen
+    {
+      const { ctx } = createRecordingCanvas(PHONE_WIDTH, PHONE_HEIGHT);
+      drawHome(ctx as unknown as Draw, phoneSources);
+      results.push(...evaluateContext("phone:home", lang, ctx, PHONE_430_SCALE.phone));
+    }
+
+    // 5. Phone intro and about screens (every app)
+    for (const id of appIds) {
+      {
+        const { ctx } = createRecordingCanvas(PHONE_WIDTH, PHONE_HEIGHT);
+        drawIntro(ctx as unknown as Draw, id, phoneSources);
+        results.push(...evaluateContext(`phone:intro:${id}`, lang, ctx, PHONE_430_SCALE.phone));
+      }
+      {
+        const { ctx } = createRecordingCanvas(PHONE_WIDTH, PHONE_HEIGHT);
+        drawAbout(ctx as unknown as Draw, id, phoneSources);
+        results.push(...evaluateContext(`phone:about:${id}`, lang, ctx, PHONE_430_SCALE.phone));
+      }
+    }
+
+    // 6. CrewUp sample screen (shown inside laptop slide)
+    {
+      const { ctx } = createRecordingCanvas(PHONE_WIDTH, PHONE_HEIGHT);
+      drawCrewUpSample(ctx as unknown as Draw, say);
+      results.push(...evaluateContext("phone:crewup-sample", lang, ctx, PHONE_430_SCALE.crewUpSample));
+    }
+  }
+
+  return results;
+}
+
+describe("canvas texture text contrast (recorded from real drawing functions)", () => {
+  it("every non-exempt drawn text meets WCAG AA contrast", () => {
+    const all = runAllDrawings();
+    expect(all.length).toBeGreaterThan(200);
+
+    const failures = all.filter((r) => r.ratio + 0.01 < r.limit).sort((a, b) => a.ratio - b.ratio);
     const summary = [
-      `Checked ${results.length} canvas text/ground pairs (${failures.length} below limit).`,
-      "Worst 24 pairs:",
-      ...worst24.map(
+      `Recorded ${all.length} drawn text items across TR/EN (${failures.length} below WCAG AA limit).`,
+      "All failures:",
+      ...failures.map(
         (r, i) =>
-          `  ${String(i + 1).padStart(2)}. ${r.ratio.toFixed(2)} (limit ${r.limit}) | ${r.view} | ${r.label} | fg=${r.fg} bg=${r.resolvedBg}`,
+          `  ${String(i + 1).padStart(2)}. ${r.ratio.toFixed(2)} (limit ${r.limit}, ${r.shownPx}px w${r.weight}) | ${r.view} [${r.lang}] "${r.text}" | fg=${r.fg} bg=${r.worstBg}`,
       ),
     ].join("\n");
-    console.log(`\n=== CANVAS TEXT CONTRAST ===\n${summary}\n`);
+    console.log(`\n=== RECORDED CANVAS TEXT CONTRAST ===\n${summary}\n`);
 
     expect(failures, `Canvas text contrast failures:\n${summary}`).toEqual([]);
   });

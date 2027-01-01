@@ -113,7 +113,7 @@ export interface SceneApi {
   /** For measurements: this moment as a moving picture, or as the picture it becomes when everything stops. */
   drawStill(settled: boolean, shadows: boolean, detail?: number): void;
   /** For tests: moving pictures with the hard shadows of `legacy/`. */
-  plainShadows(plain: boolean): void;
+  plainShadows(plain: boolean, wide?: boolean): void;
   /** `pageGone`: the whole page is being left, not only this part of it. */
   dispose(pageGone?: boolean): void;
 }

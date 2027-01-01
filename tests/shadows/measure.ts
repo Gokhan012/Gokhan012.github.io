@@ -1,4 +1,4 @@
-// node tests/shadows/measure.ts [out=<folder>] [only=phone-day,desktop-night...] [detail=0-1] [moves=no] [fade=yes] [build=no]
+// node tests/shadows/measure.ts [out=<folder>] [only=phone-day,desktop-night...] [detail=0-1] [moves=no] [fade=yes] [build=no] [processor=yes]
 // Draws the same moment twice: as the moving picture, and as the picture it becomes when everything stops. Reports how
 // much they differ where shadows fall. Moments: the four stops and twelve frames of each transition, day and night.
 // A third picture without any shadow shows where shadows fall. All numbers are brightness from 0 to 255.
@@ -27,6 +27,7 @@ declare global {
 interface Hooks {
   fine(): number;
   busy(): boolean;
+  plainShadows(plain: boolean, wide: boolean): void;
   still(settled: boolean, shadows: boolean, detail: number): void;
 }
 
@@ -226,6 +227,12 @@ async function run(url: string, { view, night, name }: (typeof jobs)[number]): P
     };
   };
   const results: Result[] = [];
+  // The shadows for devices without a graphics card.
+  if (options.processor === "yes") {
+    await page.evaluate(() => {
+      (window as unknown as { __gl: Hooks }).__gl.plainShadows(true, true);
+    });
+  }
   await rest();
   if (problems[0]) throw new Error(problems[0].slice(0, 3000));
   for (let from = 0; from < 4; from++) {

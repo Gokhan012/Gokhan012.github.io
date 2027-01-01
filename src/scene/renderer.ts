@@ -84,3 +84,11 @@ export function grainTexture(image: HTMLImageElement) {
   texture.needsUpdate = true;
   return texture;
 }
+
+/** Without a graphics card browsers let the processor draw, which takes some hundred times longer. */
+export function drawnByProcessor(renderer: WebGLRenderer) {
+  const gl = renderer.getContext();
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(name);
+}

@@ -11,3 +11,5 @@ playwright-report/
 # Baseline images are recreated with `npm run baseline`, never committed
 /tests/baseline/images/
 /tests/baseline/runs/
+
+/admin/drafts/

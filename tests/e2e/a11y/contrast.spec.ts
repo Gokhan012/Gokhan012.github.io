@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { projects, sections, slugs } from "../../../src/content/published";
+import { pagesToCheck } from "../project-choice";
 import { compositeStack, contrastRatio, parseCssColor, requiredContrast, type Rgba } from "../../unit/a11y/contrast";
 
 interface TextSample {
@@ -136,30 +138,24 @@ function findContrastFailures(samples: TextSample[]): string[] {
   return failures;
 }
 
-const projectCases = ["/projeler/kutu/", "/en/projects/kutu/", "/projeler/fiksera/", "/en/projects/fiksera/"] as const;
+const projectCases = pagesToCheck.flatMap((p) => {
+  const slug = slugs[p.id];
+  return slug ? [`/projeler/${slug.tr}/`, `/en/projects/${slug.en}/`] : [];
+});
 
 test.describe("WCAG AA colour contrast", () => {
   test("home page sections and quick view meet WCAG AA contrast by day and night in both languages", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#hak h2")).toBeVisible();
-    // Scroll through sections and project cards once so all lazy demos mount.
-    for (const id of [
-      "#hak",
-      "#p-crewup",
-      "#p-robot",
-      "#p-fiksera",
-      "#p-kutu",
-      "#p-turnike",
-      "#p-smart",
-      "#yetenek",
-      "#deneyim",
-      "#iletisim",
-    ]) {
+    for (const id of sections.slice(0, 1)) await expect(page.locator(`#${id} h2`)).toBeVisible();
+    // Scroll through visible sections and project cards once so all lazy demos mount.
+    for (const id of [...sections.map((s) => `#${s}`), ...projects.map((p) => `#p-${p.id}`)]) {
       await page.locator(id).scrollIntoViewIfNeeded();
     }
-    await expect(page.locator("#kutu")).toBeVisible();
+    if (projects.some((p) => p.id === "kutu")) {
+      await expect(page.locator("#kutu")).toBeVisible();
+    }
     // Scroll #projeler to the top so the header is cleanly over light/dark section surfaces.
     await page.evaluate(() => {
       const target = document.getElementById("projeler");

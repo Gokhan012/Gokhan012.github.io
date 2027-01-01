@@ -54,7 +54,7 @@ Read this before touching `src/scene`. Code comments in `legacy/` are Turkish.
 
 - `src/scene/contract.ts`: everything React may call on the scene (`SceneApi`) and everything the scene reports (`SceneEvents`). React calls `render(motion, now)` from its own loop.
 - `src/shell/site.ts`: what the sections below the first screen may use (`useSite`): language, texts, night mode, the box lock, quick view, sounds and the two "try it" actions.
-- `src/content/types.ts`: projects and languages. Interface texts are in `src/content/i18n/<part>.<language>.ts`; the English file has the type of the Turkish one, so a missing key does not compile.
+- `src/content/types.ts`: projects and languages.
 - `/dev/scene` and `/dev/portfolio` show one part by itself. They exist in `npm run dev` and in `build-dev/`, never in the real build.
 - Saved settings use the legacy keys `dil`, `gece` and `ses` in localStorage.
 
@@ -73,3 +73,18 @@ Sets: `main` (whole page), `scene` (canvas and labels, also compares draw calls)
 - `SceneCanvas` asks for the pictures at the same time as for the engine. The robot and the laptop (`loadModels`) follow when the board stands; `SceneApi.complete` tells when they are there. Only the board's room is fetched first, in the saved mode; the other rooms follow after the first frame.
 - `public/scene/*.txt` are packed models: `node tests/speed/pack-models.ts <exported.json> <packed.txt>`. Git must not change their line endings (`.gitattributes`).
 - `node tests/speed/measure.ts before=<folder> after=<folder> [runs=3] [night=1]` compares builds on a slow line with a slowed processor.
+
+## Content
+
+- Every text is JSON in `src/content/data/`. `content-check/schema.ts` is the only description of it: types, Turkish titles for the panel, length limits of texts drawn in the scene. `content-check/check.ts` adds what a schema cannot say (addresses, files that exist, references between lists).
+- `vite.config.ts` checks the data and hands the site only what is published, so a hidden entry is in the repository but not in the page. Invalid data stops the build.
+- Empty places (photo, CV, certificates and so on) leave nothing in the page.
+- `/` is Turkish, `/en/` English; both are static pages with canonical and alternate links. `sitemap.xml` and `404.html` are made in the build.
+
+## Admin panel
+
+- `npm run admin` starts `admin/server/main.ts`: one server for the panel, one for the preview, both on 127.0.0.1 with free ports. The preview is the site in development mode with the unsaved content; pages and changes of content take turns, otherwise a page mixes old and new modules.
+- The panel's page is built in memory from `admin/ui/`. The forms come from the schema (`SchemaForm.tsx`); a project on the site and a draft use the same form (`ProjectEntry.tsx`).
+- Every request needs the token of this start and the right Host; every change also the right Origin. Files are written only into the content, media and drafts folders, through `admin/server/files.ts`. Git runs without a shell and with fixed arguments.
+- "Gönder" works only on `develop`, only if nothing but content and media would be pushed, and never touches `main`.
+- Tests: `npm run test:admin` (server, no browser) and `npm run test:panel` (everything in a browser). Both work in a temporary copy with a folder as its GitHub.

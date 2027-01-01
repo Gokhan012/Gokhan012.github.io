@@ -6,7 +6,7 @@ export default tseslint.config(
   ...tseslint.configs.strict,
   ...tseslint.configs.stylistic,
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", "admin/ui/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat.recommended],
   },
 );

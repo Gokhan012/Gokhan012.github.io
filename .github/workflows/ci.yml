@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, webkit]
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -53,7 +53,7 @@ jobs:
       - name: Install Playwright browser and dependencies
         run: bash .github/scripts/install-browser.sh ${{ matrix.browser }}
       - run: npm run build
-      - run: npm run test:e2e -- ${{ matrix.browser == 'webkit' && '--project=webkit-phone' || '--project=phone --project=desktop' }} --shard=${{ matrix.part }}/8
+      - run: npm run test:e2e -- ${{ matrix.browser == 'webkit' && '--project=webkit-phone' || '--project=phone --project=desktop' }} --shard=${{ matrix.part }}/10
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -63,6 +63,21 @@ jobs:
             test-results
           retention-days: 7
           if-no-files-found: ignore
+
+  # The admin panel in a real browser, against a repository that exists only for the test.
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright browser and dependencies
+        run: bash .github/scripts/install-browser.sh chromium
+      - run: npm run test:panel
 
   # Never runs on a push. It also needs Settings > Pages > Source set to
   # "GitHub Actions", which stays untouched until task 1.8.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { knownProjects } from "./known-projects.ts";
 
 // The limits on texts drawn in the scene are the longest original value in each slot
 // (both languages) plus 15%, rounded down. Keep them independent from editable data.
@@ -28,16 +29,6 @@ function text(title: string, limit = 0, optional = false, multiline = false) {
 }
 const point = (limit = 0) => object({ id, text: text("Madde", limit, false, true) });
 const section = z.enum(["hak", "projeler", "yetenek", "deneyim", "iletisim"]);
-export const knownProjects = [
-  "tanikode",
-  "crewup",
-  "robot",
-  "fiksera",
-  "kutu",
-  "turnike",
-  "smart",
-  "hoparlor",
-] as const;
 export const site = object({
   home: object({ title: text("Sayfa başlığı"), description: text("Sayfa açıklaması", 0, false, true) }),
   profile: object({
@@ -54,7 +45,14 @@ export const site = object({
   slideOrder: z.array(id).meta({ title: "Slayt sırası" }),
 });
 const experience = z.array(
-  object({ id, title: text("Başlık"), text: text("Açıklama", 0, false, true), start: date, end: date }),
+  object({
+    id,
+    title: text("Başlık"),
+    text: text("Açıklama", 0, false, true),
+    start: date,
+    end: date,
+    ongoing: z.boolean().meta({ title: "Devam ediyor" }),
+  }),
 );
 const skills = z.array(object({ id, name: text("Yetenek"), projects: z.array(id) }));
 const slide = object({
@@ -317,6 +315,22 @@ const texts = object({
       howMadeSummary: text("Bu site nasıl yapıldı?"),
       howMadeParagraphs: z.array(point()),
     }),
+    extras: object({
+      cv: text("Özgeçmiş düğmesi"),
+      linkedin: text("LinkedIn düğmesi"),
+      languages: text("Diller başlığı"),
+      certificates: text("Sertifikalar başlığı"),
+      showCertificate: text("Sertifika bağlantısı"),
+      role: text("Rol başlığı"),
+      team: text("Ekip başlığı"),
+      dates: text("Tarih başlığı"),
+      present: text("Süren tarih"),
+      gallery: text("Görseller bölümü"),
+      enlarged: text("Büyütülmüş görsel"),
+      close: text("Görseli kapat"),
+      previous: text("Önceki görsel"),
+      next: text("Sonraki görsel"),
+    }),
     quickView: object({
       close: text("Kapat"),
       name: text("Ad"),
@@ -494,3 +508,5 @@ const questions = object({
 export const schema = object({ site, texts, projects, experience, skills, phone, laptop, labels, questions });
 export type Content = z.infer<typeof schema>;
 export const formSchema = z.toJSONSchema(schema);
+
+export { knownProjects };

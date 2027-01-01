@@ -253,7 +253,7 @@ describe("content validation", () => {
 describe("public content", () => {
   it("keeps the independent section and project orders", () => {
     const d = copy();
-    d.site.sections.splice(0, 4, ...d.site.sections.slice(0, 4).reverse());
+    d.site.sections = (["deneyim", "yetenek", "projeler", "hak", "iletisim"] as const).map((id) => ({ id, visible: true }));
     first(d.site.sections).visible = false;
     d.projects.reverse();
     d.site.slideOrder.reverse();

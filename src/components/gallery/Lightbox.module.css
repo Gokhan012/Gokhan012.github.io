@@ -1,0 +1,155 @@
+.dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(100%, 1180px);
+  max-width: 100%;
+  max-height: 100dvh;
+  background: transparent;
+  color: var(--page-ink);
+  overflow: visible;
+}
+
+.dialog[open] {
+  display: grid;
+}
+
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: var(--contact);
+  opacity: 0.94;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.surface {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  padding: 16px max(3vw, 12px) 20px;
+  max-height: 100dvh;
+  color: #fff;
+  touch-action: pinch-zoom;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.counter {
+  margin: 0;
+  font: 600 18px / 1.2 var(--font-head);
+  letter-spacing: 0.02em;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--contact);
+  color: #fff;
+  transition: background 0.2s, color 0.2s;
+}
+
+.iconButton:hover,
+.iconButton:focus-visible {
+  background: #fff;
+  color: var(--contact);
+}
+
+.iconButton svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.figure {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 156px);
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.caption {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.4;
+  max-width: 64ch;
+  justify-self: center;
+}
+
+@media (max-width: 639px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 12px;
+  }
+
+  .navRow {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+  }
+}
+
+@media (min-width: 640px) {
+  .navRow {
+    display: contents;
+  }
+
+  .prev {
+    order: 1;
+  }
+
+  .figure {
+    order: 2;
+  }
+
+  .next {
+    order: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iconButton {
+    transition: none;
+  }
+}

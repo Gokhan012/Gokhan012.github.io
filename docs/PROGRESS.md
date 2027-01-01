@@ -38,7 +38,9 @@ Phase 4. Part B is merged (4.2 to 4.5). Comparison of the final build: main 162,
 - Two rounds of review by Codex and a tour by Antigravity: 7 findings, all real, all repaired with tests. The scene is now built again when the browser takes the graphics card away, also while it is being built.
 - GitHub has no graphics card and is slow: four tests there depended on time and were repaired without raising a limit.
 - Part C (4.6, Codex) is merged: all texts are JSON in `src/content/data/`, checked by one schema (`content-check/`) in the site, the build and later the panel. Invalid data stops the build with file, field and reason in Turkish. 437 images compared, 0 failed.
-- 4.7a: components for the new places and the gallery are ready on `task/4.7-sections`, not connected yet (needs 4.6).
+- Part D (4.7): photo, CV per language, LinkedIn, "what I am looking for", languages, certificates, dates, and per project role, team, dates, links, pictures and video. Nothing is shown while empty. `/en/`, `sitemap.xml`.
+- Part E (4.8): the panel, `npm run admin`, guide `docs/ADMIN.md`. `npm run test:panel` does everything in a browser against a local test repository. A tour (4.10) and two rounds of review (4.11, 4.12) found 21 things, all real, all repaired.
+- 4.9: the tests follow the content. With every text changed, projects reversed and entries removed, 174 of 174 browser tests passed.
 
 ## For the iPhone
 - `npm run wifi` builds and serves on the local network; open the "Network" address marked "Wi-Fi" (2027-01-01: http://10.69.64.237:4180; it changes with the network). Windows Firewall blocks Node on networks marked "Public", and the network here is marked so; changing that is up to Gökhan.

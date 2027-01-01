@@ -67,6 +67,12 @@
   font-size: 34px;
 }
 
+.dates {
+  display: block;
+  margin-top: 6px;
+  font-weight: 600;
+}
+
 .school p {
   margin-top: 12px;
   max-width: 62ch;

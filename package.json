@@ -18,7 +18,10 @@
     "check": "node tests/check.ts",
     "baseline": "node tests/baseline/capture.ts",
     "baseline:compare": "node tests/baseline/compare-cli.ts",
-    "face:compare": "node tests/face/compare-face.ts"
+    "face:compare": "node tests/face/compare-face.ts",
+    "admin": "node admin/server/main.ts",
+    "test:admin": "node --test tests/admin/*.test.ts",
+    "test:panel": "node tests/with-browser-lock.ts node tests/admin/panel.ts"
   },
   "dependencies": {
     "@react-router/node": "8.5.5",
@@ -37,6 +40,7 @@
     "@types/three": "0.128.0",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
+    "sharp": "0.35.6",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
     "vite": "8.4.6",

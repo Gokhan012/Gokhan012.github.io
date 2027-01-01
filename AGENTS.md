@@ -38,11 +38,13 @@ src/
   shell/         language, night mode and the contract between the page parts (conductor only)
   components/    header, sections, quick view, contact
   demos/         one folder per project demo
-  content/       projects/*.ts (typed data), site.ts, i18n/tr.ts, i18n/en.ts
+  content/       data/*.json (every text, both languages), raw.ts, published.ts (what visitors may see)
   scene/         3D engine, no React imports except SceneCanvas.tsx
   audio/         sound effects
   styles/        tokens.css, global.css
-public/          models, room images, fonts, icons
+content-check/   the one schema of the content, used by site, panel and build; sitemap and 404
+admin/           local panel (server/, ui/, api.ts is their contract); drafts/ is ignored by git
+public/          media/ (uploads), models, room images, fonts, icons
 tests/
 docs/
 legacy/
@@ -52,13 +54,14 @@ legacy/
 
 1. React never re-renders per frame. The scene owns its own loop and talks to React through a small typed event/API object.
 2. The page must be readable and usable when WebGL fails, and with `prefers-reduced-motion`.
-3. All visible text comes from `src/content`, in Turkish and English, with the same keys in both. Turkish is the default.
+3. All visible text comes from `src/content/data/*.json`, in Turkish and English. Turkish is the default. A new field goes into `content-check/schema.ts` with a Turkish title, and has to appear in the panel (`npm run test:panel` looks for every field). Tests take expected texts from the data: Gökhan changes them in the panel.
 4. Do not invent facts, numbers, dates, clients or roles. If something is missing, list it for Gökhan. Demos are labelled as small samples.
 5. This repo is public. Only add work history, people's names or contact details that are already in `legacy/` or that Gökhan gives as final text.
 6. No third-party logos, no one-to-one copies of real products. The board is "GÖKHAN KART", the devices carry a "GA" mark.
 7. Gökhan rejected these, do not bring them back: blue light waves, particle effects, parts flying apart, objects that grow or shrink into each other, visible swaps, a 3D scene that follows the visitor while scrolling the page, plain flat backgrounds, plastic-looking models.
 8. No secrets in the repo. No analytics or trackers.
 9. Reloading in the middle of the page, with night mode or English saved, must work. This broke once.
+10. Nothing of `admin/` may reach the production build (`npm run test:admin` proves it), and the panel never runs text from a form in a shell.
 
 ## Performance budget (iPhone 16 Plus is the main device)
 

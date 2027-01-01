@@ -1,41 +1,80 @@
 import { expect, test } from "@playwright/test";
 
-import { messages } from "../../../src/content/site";
+import { messages, projects, sections, skills } from "../../../src/content/published";
+import type { ProjectTag } from "../../../src/content/types";
+
+const visibleIds = new Set(projects.map((p) => p.id));
+
+/** Picks a tag that matches at least one visible project and hides at least one other visible project. */
+function findPartitioningTag(): { tag: ProjectTag; matchingId: string; hiddenId: string } {
+  const allTags: readonly ProjectTag[] = ["mobil", "masa", "web", "donanim", "ai"];
+  for (const tag of allTags) {
+    const match = projects.find((p) => p.tags.includes(tag));
+    const other = projects.find((p) => !p.tags.includes(tag));
+    if (match && other) return { tag, matchingId: match.id, hiddenId: other.id };
+  }
+  throw new Error("No tag partitions visible projects");
+}
+
+/** Picks a skill with a visible project and a tag that hides that project. */
+function findSkillAndHidingTag(): { skillName: string; projectId: string; hidingTag: ProjectTag } {
+  const allTags: readonly ProjectTag[] = ["mobil", "masa", "web", "donanim", "ai"];
+  for (const skill of skills) {
+    for (const pid of skill.projects) {
+      const proj = projects.find((p) => p.id === pid);
+      if (!proj) continue;
+      const hidingTag = allTags.find((tag) => !proj.tags.includes(tag) && projects.some((p) => p.tags.includes(tag)));
+      if (hidingTag) return { skillName: skill.name.tr, projectId: pid, hidingTag };
+    }
+  }
+  throw new Error("No skill/tag combination available in published content");
+}
+
+const DEMO_CONTAINERS: Readonly<Record<string, string>> = {
+  crewup: "#crew",
+  robot: "#face",
+  fiksera: "#fikir",
+  kutu: "#kutu",
+  turnike: "#turnike",
+  smart: "#scap",
+};
 
 test.describe("portfolio sections and interactions", () => {
   test("filters projects by tag and resets with All", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
+    const { tag, matchingId, hiddenId } = findPartitioningTag();
 
-    const webButton = page.locator('#suz button[data-f="web"]');
+    const tagButton = page.locator(`#suz button[data-f="${tag}"]`);
     const allButton = page.locator('#suz button[data-f=""]');
 
-    await webButton.focus();
+    await tagButton.focus();
     await page.keyboard.press("Enter");
 
-    await expect(webButton).toHaveAttribute("aria-pressed", "true");
+    await expect(tagButton).toHaveAttribute("aria-pressed", "true");
     await expect(allButton).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("#p-fiksera")).toBeVisible();
-    await expect(page.locator("#p-kutu")).toBeHidden();
+    await expect(page.locator(`#p-${matchingId}`)).toBeVisible();
+    await expect(page.locator(`#p-${hiddenId}`)).toBeHidden();
 
     await allButton.focus();
     await page.keyboard.press("Space");
     await expect(allButton).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#p-kutu")).toBeVisible();
+    await expect(page.locator(`#p-${hiddenId}`)).toBeVisible();
   });
 
   test("highlights skill projects and resets filter on skill link click", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
+    const { skillName, projectId, hidingTag } = findSkillAndHidingTag();
 
-    await page.locator('#suz button[data-f="web"]').click();
-    await expect(page.locator("#p-kutu")).toBeHidden();
+    await page.locator(`#suz button[data-f="${hidingTag}"]`).click();
+    await expect(page.locator(`#p-${projectId}`)).toBeHidden();
 
-    const pythonBtn = page.locator("#arac button", { hasText: "Python" });
-    await pythonBtn.click();
-    await expect(pythonBtn).toHaveAttribute("aria-pressed", "true");
+    const skillBtn = page.locator("#arac button", { hasText: skillName }).first();
+    await skillBtn.click();
+    await expect(skillBtn).toHaveAttribute("aria-pressed", "true");
 
-    await page.locator('#hangi a[data-p="kutu"]').click();
+    await page.locator(`#hangi a[data-p="${projectId}"]`).click();
     await expect(page.locator('#suz button[data-f=""]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#p-kutu")).toBeVisible();
+    await expect(page.locator(`#p-${projectId}`)).toBeVisible();
   });
 
   test("updates contact mailto link and copies email address", async ({ page, context, browserName }) => {
@@ -43,19 +82,21 @@ test.describe("portfolio sections and interactions", () => {
     if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/", { waitUntil: "networkidle" });
 
+    const contact = messages.tr.portfolio.contact;
     const stajBtn = page.locator('#konu button[data-k="staj"]');
     await stajBtn.click();
     await expect(stajBtn).toHaveAttribute("aria-pressed", "true");
 
-    await page.locator("#notum").fill("Merhaba, staj hakkında yazıyorum.");
+    const note = "Merhaba, test mesajı yazıyorum.";
+    await page.locator("#notum").fill(note);
     await expect(page.locator("#gonder")).toHaveAttribute(
       "href",
-      "mailto:gokhan28012arda@gmail.com?subject=Staj&body=Merhaba%2C%20staj%20hakk%C4%B1nda%20yaz%C4%B1yorum.",
+      `mailto:${contact.email}?subject=${encodeURIComponent(contact.subjects.staj)}&body=${encodeURIComponent(note)}`,
     );
 
     const copyBtn = page.locator("#kop");
     await copyBtn.click();
-    await expect(copyBtn).toHaveText("Kopyalandı");
+    await expect(copyBtn).toHaveText(contact.copied);
   });
 
   test("opens quick view via keyboard, closes with Escape and close button, and restores focus", async ({
@@ -69,7 +110,7 @@ test.describe("portfolio sections and interactions", () => {
 
     const dialog = page.locator("#ozet");
     await expect(dialog).toHaveAttribute("open", "");
-    await expect(dialog.locator("#ozb")).toHaveText("Gökhan Arda");
+    await expect(dialog.locator("#ozb")).toHaveText(messages.tr.shell.title);
 
     await page.keyboard.press("Escape");
     await expect(dialog).not.toHaveAttribute("open", "");
@@ -98,26 +139,32 @@ test.describe("portfolio sections and interactions", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveClass(/night/);
-    await expect(page.locator("#hak h2")).toHaveText("About me");
-    await expect(page.locator("#projeler h2")).toHaveText("Projects");
-    await expect(page.locator("#iletisim h2")).toHaveText("Let’s build the next machine together");
+    await expect(page.locator("#hak h2")).toHaveText(messages.en.portfolio.about.title);
+    await expect(page.locator("#projeler h2")).toHaveText(messages.en.portfolio.projects.title);
+    await expect(page.locator("#iletisim h2")).toHaveText(messages.en.portfolio.contact.title);
 
     await page.evaluate(() => window.scrollTo(0, 1200));
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveClass(/night/);
-    await expect(page.locator("#hak h2")).toHaveText("About me");
+    await expect(page.locator("#hak h2")).toHaveText(messages.en.portfolio.about.title);
   });
 
-  test("loads all demos even when IntersectionObserver is unavailable", async ({ page }) => {
+  test("loads all visible demos even when IntersectionObserver is unavailable", async ({ page }) => {
     await page.addInitScript(() => {
       // @ts-expect-error simulating environment without IntersectionObserver
       delete window.IntersectionObserver;
     });
     await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator("#kutu")).toBeVisible();
-    await expect(page.locator("#fikir")).toBeVisible();
-    await expect(page.locator("#scap")).toBeVisible();
+    for (const id of ["kutu", "fiksera", "smart"] as const) {
+      const sel = DEMO_CONTAINERS[id];
+      if (!sel) continue;
+      if (visibleIds.has(id)) {
+        await expect(page.locator(sel)).toBeVisible();
+      } else {
+        await expect(page.locator(sel)).toHaveCount(0);
+      }
+    }
   });
 
   test("keeps the page and contact form working when demo chunks fail to load", async ({
@@ -129,16 +176,20 @@ test.describe("portfolio sections and interactions", () => {
     await page.route("**/assets/*Demo*.js", (route) => route.abort());
     await page.goto("/", { waitUntil: "networkidle" });
 
-    for (const id of ["#hak", "#projeler", "#yetenek", "#deneyim", "#iletisim"]) {
-      await page.locator(id).scrollIntoViewIfNeeded();
-      await expect(page.locator(id)).toBeVisible();
+    for (const id of sections) {
+      await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+      await expect(page.locator(`#${id}`)).toBeVisible();
     }
 
-    await expect(page.locator("#p-tanikode ol li")).toHaveCount(4);
+    if (visibleIds.has("tanikode")) {
+      await expect(page.locator("#p-tanikode ol li")).toHaveCount(messages.tr.portfolio.demos.tanikode.steps.length);
+    }
+
+    const contact = messages.tr.portfolio.contact;
     await page.locator("#notum").fill("Test notu");
     await expect(page.locator("#gonder")).toHaveAttribute(
       "href",
-      "mailto:gokhan28012arda@gmail.com?subject=Proje%20fikri&body=Test%20notu",
+      `mailto:${contact.email}?subject=${encodeURIComponent(contact.subjects.proje)}&body=${encodeURIComponent("Test notu")}`,
     );
     expect(pageErrors).toEqual([]);
   });
@@ -146,7 +197,11 @@ test.describe("portfolio sections and interactions", () => {
   test("reserved demo heights stay close to final heights before and after loading", async ({
     page,
   }) => {
-    const ids = ["tanikode", "crewup", "robot", "fiksera", "kutu", "turnike", "smart"];
+    const ids = (["tanikode", "crewup", "robot", "fiksera", "kutu", "turnike", "smart"] as const).filter((id) =>
+      visibleIds.has(id),
+    );
+    expect(ids.length).toBeGreaterThan(0);
+
     const width = page.viewportSize()?.width ?? 430;
     const cases: readonly { w: number; lang: "tr" | "en"; limit: number }[] =
       width < 960
@@ -179,7 +234,7 @@ test.describe("portfolio sections and interactions", () => {
       }, lang);
 
       await page.goto("/", { waitUntil: "domcontentloaded" });
-      await page.waitForSelector("#p-smart");
+      await page.waitForSelector(`#p-${ids[0]}`);
       // The saved language and the fonts both change where the lines break.
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page.locator("#hak h2")).toHaveText(messages[lang].portfolio.about.title);
@@ -202,12 +257,10 @@ test.describe("portfolio sections and interactions", () => {
       for (const id of ids) {
         await page.locator(`#p-${id}`).scrollIntoViewIfNeeded();
       }
-      await expect(page.locator("#crew")).toBeVisible();
-      await expect(page.locator("#face")).toBeVisible();
-      await expect(page.locator("#fikir")).toBeVisible();
-      await expect(page.locator("#kutu")).toBeVisible();
-      await expect(page.locator("#turnike")).toBeVisible();
-      await expect(page.locator("#scap")).toBeVisible();
+      for (const id of ids) {
+        const container = DEMO_CONTAINERS[id];
+        if (container) await expect(page.locator(container)).toBeVisible();
+      }
 
       const after = await measure();
       const diffs = Object.fromEntries(ids.map((id) => [id, (after[id] ?? 0) - (before[id] ?? 0)]));
@@ -227,14 +280,31 @@ test.describe("portfolio sections and interactions", () => {
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("prerendered HTML contains all sections and project texts", async ({ page }) => {
+  test("prerendered HTML contains all visible sections and project texts in published order", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#hak h2")).toHaveText("Hakkımda");
-    await expect(page.locator("#p-tanikode h3")).toHaveText("TanıKode");
-    await expect(page.locator("#p-tanikode ol li")).toHaveCount(4);
-    await expect(page.locator("#p-crewup h3")).toHaveText("CrewUp");
-    await expect(page.locator("#yetenek h2")).toHaveText("Yetenekler");
-    await expect(page.locator("#deneyim h2")).toHaveText("Eğitim ve deneyim");
-    await expect(page.locator("#iletisim h2")).toHaveText("Sıradaki makineyi birlikte yapalım");
+
+    const sectionHeadings: Record<string, string> = {
+      hak: messages.tr.portfolio.about.title,
+      projeler: messages.tr.portfolio.projects.title,
+      yetenek: messages.tr.portfolio.skills.title,
+      deneyim: messages.tr.portfolio.experience.title,
+      iletisim: messages.tr.portfolio.contact.title,
+    };
+    for (const id of sections) {
+      const expectedHeading = sectionHeadings[id];
+      if (expectedHeading) await expect(page.locator(`#${id} h2`)).toHaveText(expectedHeading);
+    }
+
+    const renderedProjectIds = await page
+      .locator('#projeler article[id^="p-"]')
+      .evaluateAll((els) => els.map((el) => el.id.replace(/^p-/, "")));
+    expect(renderedProjectIds).toEqual(projects.map((p) => p.id));
+
+    for (const project of projects) {
+      await expect(page.locator(`#p-${project.id} h3`)).toHaveText(project.name.tr);
+    }
+    if (visibleIds.has("tanikode")) {
+      await expect(page.locator("#p-tanikode ol li")).toHaveCount(messages.tr.portfolio.demos.tanikode.steps.length);
+    }
   });
 });

@@ -1,13 +1,19 @@
 import { expect, test } from "@playwright/test";
 
-const projectPages = ["/projeler/kutu/", "/en/projects/kutu/", "/projeler/fiksera/", "/en/projects/fiksera/"] as const;
+import { projects, sections, slugs } from "../../../src/content/published";
+import { pagesToCheck } from "../project-choice";
+
+const projectPages = pagesToCheck.flatMap((p) => {
+  const slug = slugs[p.id];
+  return slug ? [`/projeler/${slug.tr}/`, `/en/projects/${slug.en}/`] : [];
+});
 
 test.describe("small screens, touch targets and resilient storage", () => {
   test("no horizontal overflow at 320px and 390px on home and project pages in both languages", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#hak h2")).toBeVisible();
-    for (const id of ["#hak", "#projeler", "#p-kutu", "#yetenek", "#deneyim", "#iletisim"]) {
+    for (const id of sections.slice(0, 1)) await expect(page.locator(`#${id} h2`)).toBeVisible();
+    for (const id of [...sections.map((s) => `#${s}`), ...projects.slice(0, 2).map((p) => `#p-${p.id}`)]) {
       await page.locator(id).scrollIntoViewIfNeeded();
     }
 
@@ -38,11 +44,14 @@ test.describe("small screens, touch targets and resilient storage", () => {
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#hak h2")).toBeVisible();
-    for (const id of ["#hak", "#projeler", "#p-kutu", "#yetenek", "#deneyim", "#iletisim"]) {
+    for (const id of sections.slice(0, 1)) await expect(page.locator(`#${id} h2`)).toBeVisible();
+    for (const id of [...sections.map((s) => `#${s}`), ...projects.slice(0, 2).map((p) => `#p-${p.id}`)]) {
       await page.locator(id).scrollIntoViewIfNeeded();
     }
-    await expect(page.locator("#kutu")).toBeVisible();
+    if (projects.some((p) => p.id === "kutu")) {
+      await page.locator("#p-kutu").scrollIntoViewIfNeeded();
+      await expect(page.locator("#kutu")).toBeVisible();
+    }
 
     const smallTargets = await page.evaluate(() => {
       const controls = [...document.querySelectorAll("button, a[href], input, select")].filter((el) => {

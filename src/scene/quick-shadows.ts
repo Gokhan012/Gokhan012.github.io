@@ -57,8 +57,8 @@ const LOOKS = 16;
 const LEAST_LOOKS = 8;
 const SUN_TILE = 448;
 const SKY_TILE = 224;
-const WIDTH = 4 * SUN_TILE;
-const HEIGHT = 4 * SUN_TILE + 2 * SKY_TILE;
+/** The sun takes 4x4 tiles; the sky goes along the top and the right edge. Every WebGL 2 device can draw 2048. */
+const SIZE = 4 * SUN_TILE + SKY_TILE;
 
 const SUN_SIDE = 0.0045;
 /** Shares of the side at which each pixel looks. On slow devices it is one point near the middle. */
@@ -114,8 +114,8 @@ const skyLooks = Array.from({ length: LOOKS }, (_, i): Look => {
     from,
     view,
     side: turned(0.012 * low * low, i),
-    x: (i % 8) * SKY_TILE,
-    y: 4 * SUN_TILE + Math.floor(i / 8) * SKY_TILE,
+    x: i < 8 ? i * SKY_TILE : 4 * SUN_TILE,
+    y: i < 8 ? 4 * SUN_TILE : (i - 8) * SKY_TILE,
     size: SKY_TILE,
   };
 });
@@ -162,12 +162,15 @@ function sum(kind: "sun" | "sky", facing = false) {
   const sun = kind === "sun";
   const row = (r: number) => `dot(p,${kind}Looks[i*${sun ? 3 : 4}+${r}])`;
   const size = sun ? SUN_TILE : SKY_TILE;
-  const across = sun ? 4 : 8;
+  const corner = sun
+    ? `vec2(float(i%4),float(i/4))*${number(SUN_TILE / SIZE)}`
+    : `(i<8?vec2(float(i)*${number(SKY_TILE / SIZE)},${number((4 * SUN_TILE) / SIZE)}):vec2(${number((4 * SUN_TILE) / SIZE)},float(i-8)*${number(SKY_TILE / SIZE)}))`;
   const [first = 1, second = 1, third = 1] = sun ? SUN_POINTS : LOW_SKY_POINTS;
-  return `  int last=int(ceil(many));
+  // Compilers may run this even where the result is not used; `detail` is out of its range then.
+  return `  int last=detail<0.0||detail>1.5?0:int(ceil(many));
   for(int i=0;i<last;i++){
    vec3 at=vec3(${row(0)},${row(1)},${row(2)});
-   vec4 tile=vec4(vec2(float(i%${across})*${number(size / WIDTH)},${number(sun ? 0 : (4 * SUN_TILE) / HEIGHT)}+float(i/${across})*${number(size / HEIGHT)}),${list([size / WIDTH, size / HEIGHT])});
+   vec4 tile=vec4(${corner},vec2(${number(size / SIZE)}));
    ${
      sun
        ? `vec2 to=vec2(${list([SUN_SIDE, 0])});float points=${number(SUN_POINTS.length)},fade=${number(0.5 - SUN_FADE)};`
@@ -273,7 +276,7 @@ const depthMaterial = () =>
       tiles: {
         value: allLooks.map(
           ({ x, y, size }) =>
-            new Vector4((2 * x + size) / WIDTH - 1, (2 * y + size) / HEIGHT - 1, size / WIDTH, size / HEIGHT),
+            new Vector4((2 * x + size) / SIZE - 1, (2 * y + size) / SIZE - 1, size / SIZE, size / SIZE),
         ),
       },
       ground: { value: new Vector3() },
@@ -319,8 +322,8 @@ export function castShadow(mesh: Mesh) {
 /** The map that only the moving picture uses. */
 export class QuickMap {
   /** The graphics card compares and smooths it by itself. */
-  private readonly depth = new DepthTexture(WIDTH, HEIGHT, UnsignedShortType);
-  private readonly target = new WebGLRenderTarget(WIDTH, HEIGHT, {
+  private readonly depth = new DepthTexture(SIZE, SIZE, UnsignedShortType);
+  private readonly target = new WebGLRenderTarget(SIZE, SIZE, {
     depthTexture: this.depth,
     format: RedFormat,
     type: UnsignedByteType,
@@ -329,8 +332,6 @@ export class QuickMap {
   private readonly camera = new OrthographicCamera(-1e5, 1e5, 1e5, -1e5, -1e5, 1e5) as Camera;
   private readonly material = depthMaterial();
   private readonly renderer: WebGLRenderer;
-  /** The graphics card can draw into the map. */
-  readonly complete: boolean;
 
   constructor(renderer: WebGLRenderer) {
     this.renderer = renderer;
@@ -351,12 +352,7 @@ export class QuickMap {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    this.complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     renderer.setRenderTarget(null);
-  }
-
-  static fits({ capabilities }: WebGLRenderer) {
-    return capabilities.isWebGL2 && capabilities.maxTextureSize >= Math.max(WIDTH, HEIGHT);
   }
 
   /** Materials that are prepared from now on get this map. */

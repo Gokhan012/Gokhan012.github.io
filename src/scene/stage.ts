@@ -90,6 +90,8 @@ export class Stage {
   /** Machines whose parts are all there. */
   private machines = 2;
   private gone = false;
+  /** Programs are on their way; drawing something new would have to wait for them. */
+  private preparing = 0;
   private touch: { side: -1 | 1; share: number } | undefined;
   private seen = "";
   /** Sideways way of the model when a stop is skipped. */
@@ -180,9 +182,11 @@ export class Stage {
   }
 
   /** Gets the programs of the graphics card ready while the page goes on. */
-  prepare() {
+  async prepare() {
+    this.preparing++;
     this.lights.use();
-    return preparePrograms(this.renderer, this.scene, this.rig.camera, () => this.gone);
+    await preparePrograms(this.renderer, this.scene, this.rig.camera, () => this.gone);
+    this.preparing--;
   }
 
   /** Something runs that autoplay must not interrupt. */
@@ -338,7 +342,13 @@ export class Stage {
       this.showLive();
     }
     this.fadeTouch(elapsed);
-    if (this.nextWarmUp && this.nextWarmUp < this.machines && from === to && now > this.nextWarmUp * WARM_UP_MS)
+    if (
+      this.nextWarmUp &&
+      this.preparing === 0 &&
+      this.nextWarmUp < this.machines &&
+      from === to &&
+      now > this.nextWarmUp * WARM_UP_MS
+    )
       this.warmUp(this.nextWarmUp);
     if (this.table.tick(motion, now)) this.dirty = true;
     this.moveMachines(motion, arrived, elapsed);

@@ -34,9 +34,7 @@ export class Lights {
   /** For measurements: no shadow falls anywhere. */
   private off = false;
   private readonly ground: Vector3;
-  /** Added to the radius so that the shader of WebGL 2 takes the hard shadows. */
-  private readonly hard: number;
-  /** Missing without WebGL 2 and on cards with too small textures; then the old, cheaper shadows stay. */
+  /** Missing without WebGL 2; then the old, cheaper shadows stay. */
   private readonly map: QuickMap | undefined;
 
   constructor(renderer: WebGLRenderer, scene: Scene, ground: Vector3) {
@@ -56,10 +54,7 @@ export class Lights {
       light.layers.enable(LIVE);
       light.layers.enable(SMALL_PARTS);
     }
-    this.hard = renderer.capabilities.isWebGL2 ? 16 : 0;
-    const map = QuickMap.fits(renderer) ? new QuickMap(renderer) : undefined;
-    if (map?.complete) this.map = map;
-    else map?.dispose();
+    if (renderer.capabilities.isWebGL2) this.map = new QuickMap(renderer);
     this.plain = !this.map;
     scene.add(bounce, sun, sun.target, sky, sky.target);
   }
@@ -162,7 +157,7 @@ export class Lights {
   /** Cheap hard shadows, good enough for the blurred mirror picture on the floor of the settled picture. */
   mirrored() {
     this.updateShadows();
-    this.coarse(this.hard);
+    this.coarse(this.map ? 16 : 0);
   }
 
   private coarse(below: number) {

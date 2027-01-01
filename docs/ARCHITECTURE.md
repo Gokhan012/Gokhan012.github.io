@@ -47,7 +47,7 @@ Read this before touching `src/scene`. Code comments in `legacy/` are Turkish.
 
 - `let gl` must exist before saved night/language settings are applied.
 - Shadow radius below 0 also leaves out the fine surface grain. From -15 to 0 it asks for the soft shadows of the moving picture, below -15 for the old hard ones. Those are still used for the small mirrored picture at rest, without WebGL 2, and by the comparison with `legacy/` (`plainShadows`).
-- Moving pictures are compared with their own settled picture: `node tests/shadows/measure.ts`. Frame times: `node tests/shadows/frame-time.ts`.
+- Moving pictures are compared with their own settled picture: `node tests/shadows/measure.ts`. Frame times: `node tests/shadows/frame-time.ts`. How long until the scene is there: `node tests/shadows/start-time.ts`. Longer shaders show there first.
 - iOS plays audio only after a tap; the audio context is created inside the click.
 - `navigator.clipboard`, `localStorage` and pointer capture can throw. They are wrapped on purpose.
 

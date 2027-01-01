@@ -1,4 +1,4 @@
-import { Mesh, type Camera, type Material, type Scene, type WebGLRenderer } from "three";
+import type { Camera, Material, Scene, WebGLRenderer } from "three";
 
 /** Lets the browser draw between two long pieces of work. Timers and frames may stand still in a test. */
 export const breathe = () =>
@@ -35,6 +35,7 @@ export async function preparePrograms(renderer: WebGLRenderer, scene: Scene, cam
   const started = new Set<WebGLProgram>();
   const ask = gl.getProgramParameter.bind(gl);
   const { debug } = renderer;
+  const own = Object.getOwnPropertyDescriptor(gl, "getProgramParameter");
   const check = debug.checkShaderErrors;
   debug.checkShaderErrors = false;
   gl.getProgramParameter = (program: WebGLProgram, name: number): unknown => {
@@ -46,6 +47,7 @@ export async function preparePrograms(renderer: WebGLRenderer, scene: Scene, cam
     renderer.compile(scene, camera);
   } finally {
     Reflect.deleteProperty(gl, "getProgramParameter");
+    if (own) Object.defineProperty(gl, "getProgramParameter", own);
     debug.checkShaderErrors = check;
   }
 
@@ -56,8 +58,8 @@ export async function preparePrograms(renderer: WebGLRenderer, scene: Scene, cam
     program.getUniforms = () => (real ??= new Kind(gl, program.program));
   }
   scene.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    const { material } = object as Mesh<Mesh["geometry"], Material | Material[]>;
+    const { material } = object as { material?: Material | Material[] };
+    if (!material) return;
     for (const item of Array.isArray(material) ? material : [material]) {
       const state = renderer.properties.get(item) as MaterialState;
       if (!state.currentProgram || !started.has(state.currentProgram.program)) continue;

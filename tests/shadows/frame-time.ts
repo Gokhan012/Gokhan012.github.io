@@ -105,10 +105,29 @@ try {
         `${from}-${(from + 1) % 4} ${(builds[i]?.[0] ?? "").padEnd(10)} script ${middle(script).toFixed(1)} ms (95%: ${middle(script, 0.95).toFixed(1)})  with graphics card ${middle(done).toFixed(1)} ms (95%: ${middle(done, 0.95).toFixed(1)})  ${calls} draw calls, ${(vertices / 1e6).toFixed(2)} M corners`,
       );
     }
-    for (const page of pages)
-      await page.evaluate(() => {
-        window.__test.advance(60, 16.4);
+    // The passes of the settled picture that follow.
+    for (const [i, page] of pages.entries()) {
+      const pass = await page.evaluate(() => {
+        const real = () => new Event("x").timeStamp;
+        const gl = (document.querySelector("#gl") as HTMLCanvasElement).getContext("webgl2");
+        const pixel = new Uint8Array(4);
+        const wait = () => gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        const times: number[] = [];
+        window.__test.advance(3, 16.4);
+        for (let k = 0; k < 24; k++) {
+          wait();
+          const start = real();
+          window.__test.advance(1, 16.4);
+          wait();
+          times.push(real() - start);
+        }
+        window.__test.advance(40, 16.4);
+        return times;
       });
+      console.log(
+        `stop ${(from + 1) % 4} ${(builds[i]?.[0] ?? "").padEnd(8)} pass of the settled picture ${middle(pass).toFixed(1)} ms`,
+      );
+    }
   }
   for (const server of servers) server.close();
 } finally {

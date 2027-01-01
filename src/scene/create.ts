@@ -49,16 +49,20 @@ export async function createScene(
     gone = true;
     stage.dispose(pageGone);
   };
+  const abort = () => {
+    end();
+  };
+  signal.addEventListener("abort", abort, { once: true });
   try {
     await stage.prepare();
   } catch (error) {
-    end(true);
+    if (!gone) end(true);
     throw error;
+  } finally {
+    signal.removeEventListener("abort", abort);
   }
-  if (signal.aborted) {
-    end();
-    return undefined;
-  }
+  // `abort` has cleaned up already
+  if (signal.aborted) return undefined;
   return {
     complete,
     render: (motion, now) => {

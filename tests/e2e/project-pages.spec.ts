@@ -45,7 +45,8 @@ test("project pages load without errors and fit the window", async ({ page }) =>
     if (message.type() === "error") errors.push(message.text());
   });
   for (const { path, lang } of pages) {
-    await page.goto(path);
+    // Until everything is there: a page that is left earlier reports its cancelled downloads as errors.
+    await page.goto(path, { waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

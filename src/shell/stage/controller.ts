@@ -150,9 +150,14 @@ export class StageController {
         { signal },
       );
     }
-    // The page grows while its lower parts load.
+    // The page grows while its lower parts load. Measured in the next frame: what it changes may resize the page
+    // again, and doing that inside the callback is an error in Safari's engine.
+    let measuring = 0;
     const sizes = new ResizeObserver(() => {
-      this.measure();
+      cancelAnimationFrame(measuring);
+      measuring = requestAnimationFrame(() => {
+        this.measure();
+      });
     });
     sizes.observe(document.body);
     this.faceTouch.start(signal);
@@ -162,6 +167,7 @@ export class StageController {
     return () => {
       stop.abort();
       sizes.disconnect();
+      cancelAnimationFrame(measuring);
       stopFrames();
       for (const timer of this.timers.values()) clearTimeout(timer);
       this.reactions?.dispose();

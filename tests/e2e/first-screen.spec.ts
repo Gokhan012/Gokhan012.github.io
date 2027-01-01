@@ -61,6 +61,37 @@ test.describe("first screen", () => {
     await expect(page.locator("#play")).toBeVisible();
   });
 
+  for (const { button, stop, result } of [
+    { button: "#app-crewup", stop: 1, result: '[data-view="phone"]' },
+    { button: "#todrive", stop: 2, result: '[data-view="drive"]' },
+  ]) {
+    test(`${button} pressed while the scene still hurries to another stop opens its view once`, async ({ page }) => {
+      await openScene(page);
+      await page.locator("#play").click();
+      await page.evaluate(
+        async ({ button, stop, result }) => {
+          const seen = window as unknown as { __changes: boolean[] };
+          seen.__changes = [];
+          new MutationObserver(() => {
+            const open = document.querySelector(result) !== null;
+            if (open !== (seen.__changes.at(-1) ?? false)) seen.__changes.push(open);
+          }).observe(document.body, { attributes: true, childList: true, subtree: true });
+          const frame = () => new Promise(requestAnimationFrame);
+          const choose = (n: number) => document.querySelectorAll<HTMLElement>("#duraklar a")[n]?.click();
+          choose(3);
+          for (let i = 0; i < 3; i++) await frame();
+          choose(stop);
+          await frame();
+          document.querySelector<HTMLElement>(button)?.click();
+        },
+        { button, stop, result },
+      );
+      await expect(page.locator(result).first()).toBeVisible({ timeout: 60_000 });
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => (window as unknown as { __changes: boolean[] }).__changes)).toEqual([true]);
+    });
+  }
+
   test("the robot stops when its panel closes while a key is held", async ({ page }) => {
     await openStop(page, 2);
     await pressUntil(page, "#todrive", "#drive");
@@ -151,6 +182,10 @@ test("without WebGL the introduction, the sections and the face demo still work"
   await expect(page.locator("#duraklar")).toBeHidden();
   await expect(page.getByRole("navigation", { name: tr.shell.header.sectionsLabel })).toBeVisible();
   await expect(page.locator("#ldene")).toHaveCount(0);
+  // For some 20 ms after a long jump WebKit finds only the empty page under a click; no finger is that fast.
+  await page.locator("#b-kutu").scrollIntoViewIfNeeded();
+  await page.locator("#b-kutu").hover();
+  await expect.poll(() => page.locator("#b-kutu").evaluate((button) => button.matches(":hover"))).toBe(true);
   await page.locator("#b-kutu").click();
   await expect(page.locator("#b-kutu")).toHaveAttribute("aria-pressed", "true");
   await page.locator("#p-kutu").scrollIntoViewIfNeeded();

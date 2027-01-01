@@ -8,6 +8,17 @@ import { SiteProvider } from "../shell/SiteProvider";
 
 const ADDRESS = "https://gokhan012.github.io/";
 
+// The scene writes with these fonts too. Measured on a slow line (tests/speed/measure.ts) it is there over a second
+// earlier with them in front; the text itself is painted at the same time with or without.
+export const links: Route.LinksFunction = () =>
+  ["saira-latin", "saira-turkish", "saira-condensed-700-latin"].map((name) => ({
+    rel: "preload",
+    as: "font",
+    type: "font/woff2",
+    href: `/fonts/${name}.woff2`,
+    crossOrigin: "anonymous",
+  }));
+
 export const meta: Route.MetaFunction = () => {
   const { title, description } = messages[defaultLanguage].shell;
   return [

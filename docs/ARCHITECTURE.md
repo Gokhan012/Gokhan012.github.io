@@ -67,3 +67,9 @@ npm run baseline:compare tests/baseline/images/scene tests/baseline/runs/app/sce
 ```
 
 Sets: `main` (whole page), `scene` (canvas and labels, also compares draw calls), `portfolio` (sections below the first screen, robot face covered). For the app, `main` opens `/`, the others open the dev routes. The page needs these hooks: `__still`, `__frame(now)`, `__gl` with `fine`, `busy`, `face`, `pc`, `aux`, `ask`, and either `nav a` links or `__go(stop)`.
+
+## Loading
+
+- `SceneCanvas` asks for the models and pictures at the same time as for the engine. Only the board's room is fetched first, in the saved mode; the other rooms follow after the first frame.
+- `public/scene/*.txt` are packed models: `node tests/speed/pack-models.ts <exported.json> <packed.txt>`. Git must not change their line endings (`.gitattributes`).
+- `node tests/speed/measure.ts before=<folder> after=<folder> [runs=3] [night=1]` compares builds on a slow line with a slowed processor.

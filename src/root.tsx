@@ -4,6 +4,12 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from "re
 import { defaultLanguage } from "./content/site";
 import "./styles/global.css";
 
+/**
+ * `ScrollRestoration` brings a reloaded page back to its place at once, but switches the browser's own memory off only
+ * after hydration. Until then Safari's engine puts its older position on top when the reload follows soon after scrolling.
+ */
+const OWN_SCROLL_POSITION = 'history.scrollRestoration="manual"';
+
 export function Layout({ children }: { children: ReactNode }) {
   const english = useLocation().pathname.startsWith("/en/");
   return (
@@ -17,6 +23,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <script dangerouslySetInnerHTML={{ __html: OWN_SCROLL_POSITION }} />
         <ScrollRestoration />
         <Scripts />
       </body>

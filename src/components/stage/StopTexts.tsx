@@ -25,7 +25,9 @@ export function StopTexts() {
           <button
             type="button"
             className={`${styles.quick} ozetac`}
-            onClick={() => {
+            onClick={(event) => {
+              // Safari does not focus a button that is tapped; the quick view gives the focus back to it.
+              event.currentTarget.focus();
               setQuickViewOpen(true);
             }}
           >

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { messages } from "../../../src/content/site";
+
 test.describe("portfolio sections and interactions", () => {
   test("filters projects by tag and resets with All", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
@@ -36,8 +38,9 @@ test.describe("portfolio sections and interactions", () => {
     await expect(page.locator("#p-kutu")).toBeVisible();
   });
 
-  test("updates contact mailto link and copies email address", async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  test("updates contact mailto link and copies email address", async ({ page, context, browserName }) => {
+    // WebKit has no such permission: there a click is enough to write, as in Safari.
+    if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/", { waitUntil: "networkidle" });
 
     const stajBtn = page.locator('#konu button[data-k="staj"]');
@@ -145,7 +148,7 @@ test.describe("portfolio sections and interactions", () => {
   }) => {
     const ids = ["tanikode", "crewup", "robot", "fiksera", "kutu", "turnike", "smart"];
     const width = page.viewportSize()?.width ?? 430;
-    const cases =
+    const cases: readonly { w: number; lang: "tr" | "en"; limit: number }[] =
       width < 960
         ? [
             { w: 390, lang: "tr", limit: 10 },
@@ -177,7 +180,10 @@ test.describe("portfolio sections and interactions", () => {
 
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await page.waitForSelector("#p-smart");
-      await page.evaluate(() => document.fonts.ready);
+      // The saved language and the fonts both change where the lines break.
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator("#hak h2")).toHaveText(messages[lang].portfolio.about.title);
+      await page.evaluate(() => Promise.all([...document.fonts].map((font) => font.load())).then(() => undefined));
 
       const measure = () =>
         page.evaluate((projectIds) => {

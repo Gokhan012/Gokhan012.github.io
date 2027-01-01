@@ -1,5 +1,6 @@
 import { SceneCanvas } from "../../scene/SceneCanvas";
 import { useSite } from "../../shell/site";
+import { readSetting } from "../../shell/storage";
 import { useStage, useStageState } from "../../shell/stage/use-stage";
 import { AnimationBar } from "./AnimationBar";
 import { DrivePanel } from "./DrivePanel";
@@ -30,6 +31,7 @@ export function FirstScreen() {
           <Opening />
           <SceneCanvas
             start={() => stage.sceneStart()}
+            savedNight={() => Boolean(readSetting("gece"))}
             hint={copy.dragHint}
             padLabel={copy.model}
             canvasClass={styles[scene]}

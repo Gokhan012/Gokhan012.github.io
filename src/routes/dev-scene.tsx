@@ -74,6 +74,7 @@ function Stage() {
     <>
       {face && (
         <SceneCanvas
+          savedNight={() => Boolean(readSetting("gece"))}
           start={() =>
             Promise.resolve({
               face,

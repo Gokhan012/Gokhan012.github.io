@@ -22,6 +22,7 @@ export const portfolioEn: PortfolioMessages = {
       ai: "AI",
     },
     inProgress: "In progress",
+    page: "Project page",
     tryOnLaptop: "Try it on the laptop",
     playSpeaker: "Play the speaker on the desk",
     speakerAlt: "Speaker with a screen",

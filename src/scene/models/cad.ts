@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 import { buffer, type UnitGeometry } from "../geometry";
-import { unpack, type ModelFile, type ModelShape } from "./files";
+import type { ModelFile, ModelShape } from "./files";
 
 export interface CadCopy {
   shape: ModelShape;
@@ -18,9 +18,9 @@ export function* cadCopies(file: ModelFile): Generator<CadCopy> {
   for (const shape of file) {
     const geometry: UnitGeometry = {
       geometry: buffer(
-        Float32Array.from(unpack(shape.p, Int16Array), (v) => v / 32767),
-        Float32Array.from(unpack(shape.n, Int8Array), (v) => v / 127),
-        [...unpack(shape.x, Uint16Array)],
+        Float32Array.from(shape.p, (v) => v / 32767),
+        Float32Array.from(shape.n, (v) => v / 127),
+        [...shape.x],
       ),
       half: new Vector3(...shape.h),
       centre: new Vector3(),

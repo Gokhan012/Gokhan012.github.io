@@ -89,6 +89,25 @@
   border-radius: 14px;
 }
 
+/* A link that looks like the buttons next to it. */
+.page {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 2px solid var(--page-button);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+button + .page {
+  margin-left: 8px;
+}
+.link + .page {
+  display: flex;
+  width: fit-content;
+}
+
 @media (min-width: 960px) {
   .project {
     display: grid;

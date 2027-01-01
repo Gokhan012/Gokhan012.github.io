@@ -108,5 +108,6 @@ export interface SceneApi {
   drive(key: DriveKey, pressed: boolean): void;
   /** 0-1, for the motor sound. */
   driveSpeed(): number;
-  dispose(): void;
+  /** `pageGone`: the whole page is being left, not only this part of it. */
+  dispose(pageGone?: boolean): void;
 }

@@ -4,7 +4,7 @@ Read this first when a session starts. Then `docs/TASKS.md` and `docs/DECISIONS.
 
 Standing orders from Gökhan (2026-12-27): go through the whole plan without asking: shared ground, 1.3 and 1.6 in parallel, 1.4, 1.5, face slot, combined comparison, 1.7, then 2.2 and 2.1. Stop before 1.8; do not start 2.3 or phase 3. Never touch `main`, the Pages settings, the deploy job or `legacy/`. Never raise the 0.1% limit or weaken a test. No invented facts. Push `develop` and task branches regularly. If Antigravity stalls, take over its task after the other track. After three serious failed attempts, go back to the last green commit, write it down and continue elsewhere. At the end: one command that serves the production build on the local Wi-Fi with the address for the iPhone, and a report in Turkish (done, real check and comparison results, what Antigravity did and what was sent back, decisions, missing content, what nobody could verify).
 
-New orders (2027-01-01): Gökhan checked the production build on his PC, everything works. He tests on the iPhone later, so 1.8 stays open. Meanwhile, without asking: 2.3 to 2.7 in `docs/TASKS.md`. All limits above still hold; 2.3 is released, phase 3 is not.
+New orders (2027-01-01): Gökhan checked the production build on his PC, everything works. He tests on the iPhone later, so 1.8 stays open. 2.3 to 2.7 in `docs/TASKS.md` were done without asking. All limits above still hold; phase 3 is not released.
 
 ## Done
 - 1.1, 1.2, shared ground (1.2b). Baseline: 343 images, two runs differ by at most 0.0002% of pixels, 136 draw call counts equal.
@@ -19,16 +19,24 @@ New orders (2027-01-01): Gökhan checked the production build on his PC, everyth
 - 2.2 merged (Antigravity, sent back once with six gaps): keyboard, contrast, names, language, small screens, touch targets, saved settings. It found that Tab reached the pause button and "Aşağı in" before the texts above them; repaired.
 - Final results: `npm run check` passed (40 unit, 90 browser tests), GitHub green. Comparisons: main 162, scene 230, portfolio 45 images, 0 failed; worst 0.0081%, 0.0010%, 0.0027%.
 
+- 2.4: the browser tests also run in Playwright WebKit at the size of an iPhone 16 Plus with touch, here and on GitHub. This is not Safari on iOS. Five faults of the page found and repaired: every reload kept some 300 MB of graphics memory in this engine until the page crashed (after 8 reloads 3.2 GB, now steady near 0.9 GB; `tests/e2e/leave.spec.ts` guards it); the focus was lost after closing the quick view by tap; the page was measured inside a resize callback; a reload right after scrolling lost the place on the page. The fifth is in every browser: after two quick choices of a stop, a tap on an app opened and closed it at once, and "drive" or "show" did nothing; now the wish waits for the scene.
+- 2.5 (Antigravity): reload at each stop, day and night, both languages (16 cases), during a transition and in the middle of the page, in Chromium (phone, desktop) and WebKit.
+- 2.6 (Antigravity, sent back once): contrast of everything over the 3D scene, from screenshots. Nothing is below WCAG AA, so no style was changed. Lowest text, over several runs: 4.67 (robot label, desktop, day; needed 4.5), 5.45 on the phone. The 20 findings of the first version were the edge of the gold dot in the header, taken for letters. Close views (driving, face show, question) are not measured.
+- 2.7: a button "Proje sayfası" / "Project page" on every card.
+- 2.3, slow phone line and processor slowed 4x, before -> after. Day, median of 5: text 1.31 -> 1.03 s, scene 9.94 -> 7.92 s, opening over 12.34 -> 10.28 s, 1403 -> 1105 KB. Night, median of 3: text 1.12 -> 1.35 s, scene 10.57 -> 8.73 s, opening over 12.96 -> 11.13 s, 1527 -> 1079 KB. The time of the text varies by about 0.3 s between runs, so it did not really change.
+- Last full check: 53 unit tests and 175 browser tests passed, none skipped.
+- Comparisons after all of this: main 162, scene 230, portfolio 45 images, 0 failed; worst 0.0081%, 0.0010%, 0.0027%, as before.
+
 ## For the iPhone
 - `npm run wifi` builds and serves on the local network; open the first "Network" address it prints (2026-12-28: http://192.168.1.229:4180). Windows Firewall blocks Node on networks marked "Public", and the network here is marked so; changing that is up to Gökhan.
 
-## In progress
-- 2.3, 2.4, 2.7: conductor. 2.5 and 2.6: Antigravity, branch `task/2.5-reload-contrast`.
+## Next
+- 1.8: Gökhan checks the build on his iPhone. Phase 3 waits for his word.
 
 ## Open problems
 - Turning the board by hand draws up to 95 calls on wide screens and driving the robot 91, as in legacy (the budget of 90 is for transitions).
 
 ## Missing content, for the final report
-- New short English texts written by the conductor, to be read by Gökhan: "All settled" (CrewUp), "Home screen" (phone, screen readers only) and the 404 line.
+- New short English texts written by the conductor, to be read by Gökhan: "All settled" (CrewUp), "Home screen" (phone, screen readers only), the 404 line and "Project page".
 - Own share pictures for the project pages: only the speaker has one, the others use the picture of the site.
 - Longer texts for TanıKode, Fiksera, the turnstile, SmartCapture and the speaker; screenshots and dates of all projects; his role in each.

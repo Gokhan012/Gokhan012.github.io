@@ -21,6 +21,7 @@ export const portfolioTr = {
       ai: "Yapay zekâ",
     },
     inProgress: "Geliştiriliyor",
+    page: "Proje sayfası",
     tryOnLaptop: "Laptopta dene",
     playSpeaker: "Masadaki hoparlörü çal",
     speakerAlt: "Ekranlı hoparlör",

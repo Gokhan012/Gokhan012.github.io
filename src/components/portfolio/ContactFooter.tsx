@@ -68,7 +68,11 @@ export function ContactFooter() {
             <button
               type="button"
               className={`${styles.quickBtn} ozetac`}
-              onClick={() => setQuickViewOpen(true)}
+              onClick={(event) => {
+                // Safari does not focus a button that is tapped; the quick view gives the focus back to it.
+                event.currentTarget.focus();
+                setQuickViewOpen(true);
+              }}
             >
               {copy.quickView}
             </button>

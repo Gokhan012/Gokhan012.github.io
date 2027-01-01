@@ -1,8 +1,10 @@
 import {
+  DirectionalLight,
   Group,
   Material,
   Mesh,
   Scene,
+  ShaderMaterial,
   sRGBEncoding,
   Texture,
   WebGLRenderTarget,
@@ -61,6 +63,8 @@ export class Stage {
   private readonly model = new Group();
   private readonly rig = new CameraRig();
   private readonly room: Room;
+  private readonly grain: Texture;
+  private readonly studio: WebGLRenderTarget;
   private readonly lights: Lights;
   private readonly floor: Floor;
   private readonly speaker: SpeakerScreen;
@@ -98,7 +102,8 @@ export class Stage {
     const { elements, events, reducedMotion, face } = options;
     const { scene, model, rig } = this;
     const renderer = (this.renderer = createRenderer(elements.canvas));
-    scene.environment = studioLight(renderer, assets.studio);
+    this.studio = studioLight(renderer, assets.studio);
+    scene.environment = this.studio.texture;
     scene.add(model);
     this.room = new Room(renderer, () => {
       this.dirty = true;
@@ -118,7 +123,8 @@ export class Stage {
     this.speaker = new SpeakerScreen(say);
     const models = [buildBoard(), buildPhone(), buildRobot(assets.robot), buildLaptop(assets.speaker)] as const;
     const sources = { say, phone, face: face.canvas, laptop: this.laptop, speaker: this.speaker };
-    this.world = new World(renderer, model, models, grainTexture(assets.grain), sources, events.onDrive);
+    this.grain = grainTexture(assets.grain);
+    this.world = new World(renderer, model, models, this.grain, sources, events.onDrive);
     this.fan = new ViewFan(model);
     const { decals, lamps, pieces } = this.world;
     const flat = [decals.screen, ...lamps, decals.speakerScreen.mesh];
@@ -474,7 +480,8 @@ export class Stage {
     this.stale = true;
   }
 
-  dispose() {
+  /** `pageGone`: the whole page is being left, not only this part of it. */
+  dispose(pageGone = false) {
     removeEventListener("resize", this.forgetSize);
     this.stopListening();
     this.labels.dispose();
@@ -482,18 +489,31 @@ export class Stage {
     this.picture.dispose();
     this.floor.dispose();
     this.room.dispose();
-    this.scene.environment?.dispose();
+    this.studio.dispose();
+    this.grain.dispose();
+    this.world.decals.dispose();
     this.scene.traverse((object) => {
+      if (object instanceof DirectionalLight) {
+        for (const target of [object.shadow.map, object.shadow.mapPass]) (target as WebGLRenderTarget | null)?.dispose();
+      }
       if (!(object instanceof Mesh)) return;
       const { geometry, material } = object as Mesh<BufferGeometry, Material | Material[]>;
       geometry.dispose();
       for (const item of Array.isArray(material) ? material : [material]) {
         for (const value of Object.values(item)) if (value instanceof Texture) value.dispose();
+        if (item instanceof ShaderMaterial) {
+          for (const { value } of Object.values(item.uniforms)) if (value instanceof Texture) value.dispose();
+        }
         item.dispose();
       }
     });
     this.renderer.dispose();
-    // Browsers allow only a few 3D pictures at a time; do not wait until this one is cleaned up.
-    this.renderer.forceContextLoss();
+    // Browsers allow only a few 3D pictures at a time; do not wait until this one is cleaned up. When the page goes, its
+    // context goes too, and forcing it costs Safari's engine some 45 MB each time.
+    if (pageGone) this.renderer.getContext().flush();
+    else this.renderer.forceContextLoss();
+    // The canvas keeps its own picture even then; one pixel is the least it can hold.
+    const { domElement } = this.renderer;
+    domElement.width = domElement.height = 1;
   }
 }

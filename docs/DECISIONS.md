@@ -33,3 +33,12 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2026-12-28 | CrewUp "Ödeşildi" is "All settled" in English | the only word without an English text |
 | 2026-12-28 | On devices where every frame is slow, transitions keep to real time and the picture gets smaller sooner | legacy went into slow motion for minutes there; normal devices do not change |
 | 2026-12-28 | In the Tab order the pause button and "Aşağı in" come after the texts of the first screen | that is the order on the screen; the picture is the same |
+| 2027-01-01 | The browser tests also run in Playwright's WebKit at the size of an iPhone 16 Plus with touch | it finds faults of Safari's engine; it is not Safari on iOS and does not replace 1.8 |
+| 2027-01-01 | In WebKit the links take the focus directly in the Tab test | Safari's Tab key leaves out links by default and no key in Playwright changes that |
+| 2027-01-01 | The button that opens the quick view takes the focus itself | Safari does not focus a tapped button, so closing lost the place on the page |
+| 2027-01-01 | Every project card ends with a button "Proje sayfası" / "Project page"; the comparison with legacy hides exactly these links | Gökhan asked for them, legacy has none, and everything around them must stay as it was |
+| 2027-01-01 | Models are packed without rounding into a text file | web servers compress text by themselves, so no browser needs a new feature; 495 KB became 280 KB |
+| 2027-01-01 | Only the studio light became WebP, without loss; the grain picture grew as WebP and stays PNG, the rooms stay as they are | compressing must not change the look |
+| 2027-01-01 | The five Turkish letters have their own small font files, cut from the old ones | four files of 15-25 KB were loaded for five letters |
+| 2027-01-01 | three.js 0.128 is built from its single files instead of the bundled one | the same version and code, without the parts nobody uses |
+| 2027-01-01 | The scene deletes all its graphics objects on `pagehide`, unless the browser keeps the page for the way back. It then does not force the context loss | Measured in WebKit: some 300 MB lost per reload without it, some 45 MB with a forced loss, none this way |

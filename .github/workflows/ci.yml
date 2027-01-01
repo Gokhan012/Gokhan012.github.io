@@ -37,7 +37,7 @@ jobs:
   # These machines draw the 3D scene with the processor, so they share the browser tests.
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -53,14 +53,20 @@ jobs:
       - name: Install Playwright browser and dependencies
         run: |
           for attempt in 1 2 3; do
-            echo "Installing ${{ matrix.browser }} (attempt $attempt/3)"
-            # Stop the entire service, including sudo and apt descendants, before retrying.
-            if sudo systemd-run --wait --pipe --collect --uid="$USER" \
-              --working-directory="$PWD" --setenv="PATH=$PATH" --setenv="HOME=$HOME" \
-              -p RuntimeMaxSec=55s -p TimeoutStopSec=5s -p KillMode=control-group \
-              "$(command -v npx)" playwright install --with-deps ${{ matrix.browser }}; then
-              exit 0
+            if (( attempt > 1 )); then
+              sudo env DEBIAN_FRONTEND=noninteractive timeout -k 5s 45s dpkg --configure -a \
+                || echo "::warning::Package recovery failed before attempt $attempt"
             fi
+            echo "Installing ${{ matrix.browser }} (attempt $attempt/3)"
+            start=$SECONDS
+            status=0
+            # Stop the entire service, including sudo and apt descendants, before retrying.
+            sudo systemd-run --wait --pipe --collect --uid="$USER" \
+              --working-directory="$PWD" --setenv="PATH=$PATH" --setenv="HOME=$HOME" \
+              -p RuntimeMaxSec=150s -p TimeoutStopSec=5s -p KillMode=control-group \
+              "$(command -v npx)" playwright install --with-deps ${{ matrix.browser }} || status=$?
+            echo "Attempt $attempt took $((SECONDS - start)) seconds (exit $status)"
+            if (( status == 0 )); then exit 0; fi
           done
           exit 1
       - run: npm run build

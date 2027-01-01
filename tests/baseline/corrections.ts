@@ -32,7 +32,7 @@ export const corrections: readonly Correction[] = [
   {
     file: "index.html",
     from: "<body>",
-    to: `<style>.pad button{border-color:#fff}.face-open header,.spk-open header{background:var(--bg)}
+    to: `<style>html .pad button{border-color:#fff}html.face-open header,html.spk-open header{background:var(--bg)}
 @media(min-width:960px){.spk-open #pc .say{opacity:0;visibility:hidden}}</style><body>`,
   },
 ];

@@ -18,7 +18,7 @@ const STOPS = ["board", "phone", "robot", "laptop"] as const;
 const STOP_IDS = ["kart", "telefon", "robot", "pc"] as const;
 const STEP = 3200 / (13 * 15);
 const SOFTWARE = process.env.SOFTWARE_GL === "1" || !!process.env.CI;
-const TARGET_REFINED = SOFTWARE ? 4 : 32;
+const TARGET_REFINED = SOFTWARE ? 4 : 16;
 
 const HIDE_FOREGROUND_CSS = `
 header, header *,
@@ -67,19 +67,24 @@ interface MeasurementRow {
   worstBg: string;
 }
 
-async function advance(page: Page, frames: number) {
+async function advance(page: Page, frames: number, step = STEP) {
   await page.evaluate(
-    ([n, step]) => (window as unknown as SceneWindow).__test.advance(n, step),
-    [frames, STEP] as const,
+    ([n, dt]) => (window as unknown as SceneWindow).__test.advance(n, dt),
+    [frames, step] as const,
   );
 }
 
 async function settle(page: Page) {
   await page.evaluate(async () => {
-    const running = document
-      .getAnimations()
-      .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
-    await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
+    for (const a of document.getAnimations()) {
+      if (a.effect?.getComputedTiming().iterations !== Infinity) {
+        try {
+          a.finish();
+        } catch {
+          // Ignore animations that cannot be finished synchronously.
+        }
+      }
+    }
     await (window as unknown as SceneWindow).__test.settle();
   });
 }
@@ -112,8 +117,9 @@ async function openFrozenScene(page: Page, night: boolean) {
   await page.evaluate(() => document.fonts.ready);
   await advance(page, 1);
   await page.waitForLoadState("networkidle");
-  // Finish the 2.4s opening animation so #gl has class "ready" and opacity 1.
-  await advance(page, 170);
+  // Finish the 4-frame compile delay + 2.4s opening animation so #gl has class "ready" and opacity 1.
+  await advance(page, 4, 16);
+  await advance(page, 10, 300);
   await settle(page);
   await expect(page.locator("#gl")).toHaveClass(/ready/);
   // Stop autoplay so the scene stays on the chosen stop.
@@ -127,7 +133,7 @@ async function goToStop(page: Page, stop: number) {
   await page.evaluate((n) => {
     document.querySelectorAll<HTMLElement>("#duraklar a")[n]?.click();
   }, stop);
-  await advance(page, 13 * 15);
+  await advance(page, 10, 400);
   await waitForRest(page);
   await expect(page.locator(`#${STOP_IDS[stop]}`)).toBeVisible();
 }

@@ -1,5 +1,5 @@
 import type { Image } from "../../baseline/png.ts";
-import { contrastRatio, type Rgba } from "./contrast.ts";
+import { compositeOver, contrastRatio, type Rgba } from "./contrast.ts";
 
 export interface CssRect {
   x: number;
@@ -15,6 +15,8 @@ export interface MeasureOptions {
   padCss?: number;
   /** Minimum max-channel RGB difference to treat a pixel as part of the foreground. Default: 4. */
   diffThreshold?: number;
+  /** Minimum projection coverage toward the composited ink colour to count as foreground. Default: 0.25. */
+  minCoverage?: number;
   /** Regions (in CSS pixels) to ignore when finding foreground pixels, e.g. text inside a bordered button. */
   excludeRects?: readonly CssRect[];
 }
@@ -106,6 +108,7 @@ export function measureElementContrast(
   const scale = options.scale ?? 1;
   const padCss = options.padCss ?? 2;
   const threshold = options.diffThreshold ?? 4;
+  const minCoverage = options.minCoverage ?? 0.25;
   const padPx = Math.max(0, Math.round(padCss * scale));
 
   const boxes = rects.map((r) => toPixelBox(r, scale, width, height)).filter((b): b is PixelBox => b !== null);
@@ -147,10 +150,21 @@ export function measureElementContrast(
         if ((mask[mIdx] ?? 0) & 1) continue;
         if (excludeBoxes.length > 0 && insideAny(x, y, excludeBoxes)) continue;
         const pIdx = (y * width + x) * 4;
-        const dr = Math.abs((a[pIdx] ?? 0) - (b[pIdx] ?? 0));
-        const dg = Math.abs((a[pIdx + 1] ?? 0) - (b[pIdx + 1] ?? 0));
-        const db = Math.abs((a[pIdx + 2] ?? 0) - (b[pIdx + 2] ?? 0));
-        if (dr >= threshold || dg >= threshold || db >= threshold) {
+        const bgR = b[pIdx] ?? 0;
+        const bgG = b[pIdx + 1] ?? 0;
+        const bgB = b[pIdx + 2] ?? 0;
+        const dr = (a[pIdx] ?? 0) - bgR;
+        const dg = (a[pIdx + 1] ?? 0) - bgG;
+        const db = (a[pIdx + 2] ?? 0) - bgB;
+        if (Math.abs(dr) < threshold && Math.abs(dg) < threshold && Math.abs(db) < threshold) continue;
+        const ink = fg.a < 1 ? compositeOver(fg, { r: bgR, g: bgG, b: bgB, a: 1 }) : fg;
+        const ir = ink.r - bgR;
+        const ig = ink.g - bgG;
+        const ib = ink.b - bgB;
+        const inkLenSq = ir * ir + ig * ig + ib * ib;
+        if (inkLenSq <= 0) continue;
+        const coverage = (dr * ir + dg * ig + db * ib) / inkLenSq;
+        if (coverage >= minCoverage) {
           mask[mIdx] = (mask[mIdx] ?? 0) | 1;
           glyphPixels++;
         }

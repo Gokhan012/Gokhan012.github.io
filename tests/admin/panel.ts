@@ -85,8 +85,8 @@ try {
         await page.locator("[data-field-path]").evaluateAll((all) => all.map((el) => el.getAttribute("data-field-path"))),
       );
       for (const path of paths) {
-        // A list of choices and a picture with its size are one field.
-        if (![path, path.slice(0, -1)].some((at) => shown.has(at.join(".")))) missing.push(path.join("."));
+        // A list of choices and a picture with its size are one field, a CV has one for each language.
+        if (![path, path.slice(0, -1), [...path, "tr"]].some((at) => shown.has(at.join(".")))) missing.push(path.join("."));
       }
     };
     for (const [name, files] of where) {

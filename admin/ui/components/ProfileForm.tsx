@@ -136,7 +136,7 @@ export function ProfileForm({
       <div className={styles.group}>
         <h2 className={styles.groupTitle}>Ne arıyorum?</h2>
         <PublicRepoWarning />
-        <div className={styles.switchRow}>
+        <div className={styles.switchRow} data-field-path="site.profile.lookingFor.on">
           <button
             type="button"
             role="switch"

@@ -33,6 +33,17 @@ export interface Preview {
 
 export async function startPreview(files: Files, panel: string): Promise<Preview> {
   let content = files.snapshot().content as Content;
+  // A page is put together from many modules. Changing the content in the middle of that would mix old and new ones, so
+  // pages and changes take turns.
+  let rendering = 0;
+  let change: (() => void) | undefined;
+  const waiting: (() => void)[] = [];
+  const settle = () => {
+    if (rendering || !change) return;
+    change();
+    change = undefined;
+    for (const go of waiting.splice(0)) go();
+  };
 
   const preview: Plugin = {
     name: "local-preview",
@@ -68,7 +79,21 @@ export async function startPreview(files: Files, panel: string): Promise<Preview
             res.end(bytes);
             return;
           }
-          next();
+          const isPage = path.endsWith("/") || path.endsWith(".data");
+          if (!isPage) {
+            next();
+            return;
+          }
+          const render = () => {
+            rendering++;
+            res.once("close", () => {
+              rendering--;
+              settle();
+            });
+            next();
+          };
+          if (change) waiting.push(render);
+          else render();
         } catch {
           deny();
         }
@@ -95,9 +120,13 @@ export async function startPreview(files: Files, panel: string): Promise<Preview
   return {
     origin: "http://127.0.0.1:" + address.port,
     update(next) {
-      content = next;
-      for (const env of Object.values(server.environments)) env.moduleGraph.invalidateAll();
-      server.ws.send({ type: "full-reload", path: "*" });
+      if (JSON.stringify(next) === JSON.stringify(content)) return;
+      change = () => {
+        content = next;
+        for (const env of Object.values(server.environments)) env.moduleGraph.invalidateAll();
+        server.ws.send({ type: "full-reload", path: "*" });
+      };
+      settle();
     },
     close: () => server.close(),
   };

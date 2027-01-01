@@ -45,10 +45,12 @@ async function waitForSceneReady(page: Page) {
 
 async function pauseAutoplay(page: Page) {
   const play = page.locator("#play");
-  const label = await play.getAttribute("aria-label");
-  if (label === messages.tr.shell.stage.stopAutoplay || label === messages.en.shell.stage.stopAutoplay) {
-    await play.click();
-  }
+  const running = [messages.tr.shell.stage.stopAutoplay, messages.en.shell.stage.stopAutoplay];
+  // A press before React has taken over the page is lost, and the scene would move on by itself later.
+  await expect(async () => {
+    if (running.includes((await play.getAttribute("aria-label")) ?? "")) await play.click();
+    expect(running).not.toContain(await play.getAttribute("aria-label", { timeout: 1000 }));
+  }).toPass();
 }
 
 async function waitForStopAtRest(page: Page, stop: Stop) {

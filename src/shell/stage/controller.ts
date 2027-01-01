@@ -235,8 +235,8 @@ export class StageController {
     this.complete = false;
     this.opening = true;
     this.releaseKeys();
-    const { view, app, question, drive, parts } = initialState;
-    this.set({ scene: "loading", view, app, question, drive, parts });
+    const { view, app, question, drive, parts, project } = initialState;
+    this.set({ scene: "loading", view, app, question, drive, parts, project });
   }
 
   sceneReady(scene: SceneApi) {
@@ -381,11 +381,18 @@ export class StageController {
   private wishFor(wish: Wish) {
     if (this.state.goal !== wish.stop) return;
     this.wish = wish;
-    this.grantWish();
+    // After a way up the scene has to be drawn at its stop first.
+    if (!wish.atTop) this.grantWish();
   }
 
   private grantWish(now = performance.now()) {
     const { scene, wish, clock } = this;
+    const { stageGone } = this.state.position;
+    if (wish && !wish.atTop && stageGone) {
+      // Asked for on the first screen and then left it: nothing may open out of sight.
+      this.wish = undefined;
+      return;
+    }
     if (!scene || !wish || clock.motion.to !== wish.stop) return;
     if (wish.arrived && !clock.resting) return;
     if (wish.atTop && scrollY > 8) {
@@ -394,6 +401,7 @@ export class StageController {
       if (now - wish.since > 4000) this.wish = undefined;
       return;
     }
+    if (stageGone || this.quickView) return;
     this.wish = undefined;
     wish.run(scene);
   }

@@ -107,8 +107,18 @@ test.describe("first screen", () => {
 
   test("the laptop answers a sample question in both languages", async ({ page }) => {
     await openStop(page, 3);
+    // The first text stands for three seconds only, which a slow machine can miss; so the page writes down what it said.
+    await page.evaluate(() => {
+      const said: string[] = [];
+      Object.assign(window, { said });
+      new MutationObserver(() => {
+        said.push(document.getElementById("asay")?.textContent ?? "");
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
     await pressUntil(page, "#totry", "#ask");
-    await expect(page.locator("#asay")).toHaveText(tr.shell.laptop.gathering);
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { said: string[] }).said))
+      .toContain(tr.shell.laptop.gathering);
     await expect(page.locator("#asay")).not.toHaveText(tr.shell.laptop.gathering, { timeout: 40_000 });
     await expect(page.locator("#asay")).not.toBeEmpty();
     await page.locator("#lang").click();

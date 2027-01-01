@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { messages } from "../../../src/content/site.ts";
 import { freeze, type Frozen } from "../../baseline/freeze.ts";
 import { decodePng } from "../../baseline/png.ts";
 import { parseCssColor, requiredContrast, type Rgba } from "../../unit/a11y/contrast.ts";
@@ -137,6 +138,11 @@ export async function openFrozenScene(page: Page, night: boolean) {
   }, night);
 
   await page.goto("/", { waitUntil: "networkidle" });
+  await finishOpening(page);
+}
+
+/** Waits for the scene and plays its opening to the end. */
+export async function finishOpening(page: Page) {
   await expect
     .poll(() => page.evaluate(() => (window as unknown as SceneWindow).__gl !== undefined), { timeout: 60_000 })
     .toBe(true);
@@ -149,9 +155,12 @@ export async function openFrozenScene(page: Page, night: boolean) {
   await settle(page);
   await expect(page.locator("#gl")).toHaveClass(/ready/);
   // Stop autoplay so the scene stays on the chosen stop.
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>("#play")?.click();
-  });
+  const play = page.locator("#play");
+  if ((await play.getAttribute("aria-label")) === messages.tr.shell.stage.stopAutoplay) {
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>("#play")?.click();
+    });
+  }
   await waitForRest(page);
 }
 

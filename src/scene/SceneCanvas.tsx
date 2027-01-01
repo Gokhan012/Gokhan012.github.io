@@ -44,6 +44,9 @@ interface Props {
 const complete = <T extends object>(elements: T): elements is { [K in keyof T]: NonNullable<T[K]> } =>
   !Object.values(elements).includes(null);
 
+/** Whether the browser has taken the graphics card away. Asks only for the kind of context the engine uses. */
+const isLost = (canvas: HTMLCanvasElement | null) => canvas?.getContext("webgl2")?.isContextLost() ?? false;
+
 /** Holds the elements of the 3D scene and loads its engine after the page is readable. */
 export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, onPart, onReady, onFail, onLost, view, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -58,6 +61,8 @@ export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, on
     const { start, savedNight, onPart, onReady, onFail, onLost } = callbacks.current;
     const stop = new AbortController();
     let scene: SceneApi | undefined;
+    /** The graphics card went away while the scene was being built on it. */
+    let interrupted = false;
     const load = async () => {
       if (!hasWebGL()) throw new Error("This browser has no WebGL");
       const engine = import("./create");
@@ -80,7 +85,7 @@ export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, on
       if (!scene) return;
       const built = scene;
       built.complete.catch((error: unknown) => {
-        if (scene !== built) return;
+        if (scene !== built || isLost(canvas.current)) return; // a lost one is built again below
         scene = undefined;
         built.dispose();
         onFail(error);
@@ -89,7 +94,9 @@ export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, on
     };
     const begin = () => {
       load().catch((error: unknown) => {
-        if (!stop.signal.aborted) onFail(error);
+        if (stop.signal.aborted) return;
+        if (isLost(canvas.current)) interrupted = true;
+        else onFail(error);
       });
     };
     begin();
@@ -98,8 +105,9 @@ export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, on
     canvas.current?.addEventListener(
       "webglcontextrestored",
       () => {
-        if (!scene) return;
-        scene.dispose(true);
+        if (!scene && !interrupted) return;
+        interrupted = false;
+        scene?.dispose(true);
         scene = undefined;
         onLost?.();
         begin();

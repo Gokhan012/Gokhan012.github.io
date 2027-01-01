@@ -2,7 +2,7 @@
 
 Status: `open`, `doing`, `review`, `done`. Only the conductor edits this file.
 
-The plan runs through in this order without stopping: shared ground, 1.3 and 1.6 in parallel, 1.4, 1.5, 1.7, 2.2 and 2.1. It stops before 1.8. Current state: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`.
+1.8 waits for Gökhan. Meanwhile 2.3 to 2.7 run without stopping. Current state: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`.
 
 ## Phase 1: move to React, looks identical
 
@@ -19,13 +19,17 @@ The plan runs through in this order without stopping: shared ground, 1.3 and 1.6
 | 1.7 | Compare performance with legacy (draw calls, frame time, bundle size) | Conductor | - | not worse, budget met | done |
 | 1.8 | Gökhan checks the build on his iPhone, then Settings > Pages > Source is switched to "GitHub Actions" and the deploy is started by hand | Gökhan | - | his yes | open |
 
-## Phase 2: parallel work (2.2 and 2.1 follow 1.7, 2.3 waits for Gökhan)
+## Phase 2: parallel work
 
 | ID | Task | Owner | Files | Status |
 |---|---|---|---|---|
 | 2.1 | A page per project at `/projeler/<slug>` and `/en/projects/<slug>`, prerendered, with its own title, description and share image. Only text that is already in `src/content` | Conductor | `src/routes/project*`, `src/components/project/**`, `src/routes.ts`, `src/content/**` | done |
 | 2.2 | Behaviour tests and accessibility audit. Brief: `docs/handoff/2.2-tests-accessibility.md` | Antigravity | `tests/e2e/a11y/**`, `tests/unit/**` | done |
-| 2.3 | Loading speed: compress models and images, preload order, measure on throttled mobile | Conductor | `public/**`, `src/scene/**` | open |
+| 2.3 | Loading speed: compress models and images, preload order, measure on throttled mobile | Conductor | `public/**`, `src/scene/**`, `src/root.tsx`, `tests/speed/**`, `tests/baseline/**`, package files | doing |
+| 2.4 | Behaviour tests in Playwright WebKit too, at iPhone size with touch. This is not Safari on iOS | Conductor | `playwright.config.ts`, existing tests, faults in `src/**`, CI | doing |
+| 2.5 | Reload at each of the 4 stops, day and night, both languages. Brief: `docs/handoff/2.5-reload-and-scene-contrast.md` | Antigravity | `tests/e2e/reload.spec.ts` | doing |
+| 2.6 | Contrast of the text over the 3D scene, measured in screenshots. Same brief. Repairs in the styles: conductor | Antigravity | `tests/e2e/a11y/scene-contrast.spec.ts`, `tests/unit/a11y/pixels*.ts` | doing |
+| 2.7 | A clear link to each project's page on the home page, in the existing button style, both languages | Conductor | `src/components/portfolio/ProjectsSection.*`, `src/content/i18n/portfolio.*.ts`, `tests/e2e/project-pages.spec.ts` | doing |
 
 ## Phase 3: later
 

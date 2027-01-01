@@ -45,6 +45,9 @@ export function FirstScreen() {
             onFail={(error) => {
               stage.sceneFailed(error);
             }}
+            onLost={() => {
+              stage.sceneLost();
+            }}
           >
             {view && (
               <button

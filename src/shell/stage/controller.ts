@@ -37,6 +37,18 @@ interface LiveElements {
   camera: HTMLElement;
 }
 
+/** Something the visitor asked for that has to wait until the scene stands at `stop`. */
+interface Wish {
+  stop: Stop;
+  run: (scene: SceneApi) => void;
+  /** The transition has to be over, not only on its way. */
+  arrived?: boolean;
+  /** The page has to be scrolled to its top. */
+  atTop?: boolean;
+  /** When the page was first found not to be there. */
+  since?: number;
+}
+
 /** Runs the first screen: clock, autoplay, sounds and the robot's face. React only reads its state. */
 export class StageController {
   state: StageState = initialState;
@@ -63,7 +75,7 @@ export class StageController {
   private night = false;
   private calm = false;
   /** Asked for before the scene was on its way to the stop it belongs to. */
-  private wish: { stop: Stop; run: (scene: SceneApi) => void } | undefined;
+  private wish: Wish | undefined;
   private quickView = false;
   private opening = true;
   /** Every machine of the scene is there. */
@@ -217,6 +229,16 @@ export class StageController {
     this.set({ parts: this.state.parts + 1 });
   }
 
+  /** The browser took the graphics card away and gave it back; the scene is built again. */
+  sceneLost() {
+    this.scene = undefined;
+    this.complete = false;
+    this.opening = true;
+    this.releaseKeys();
+    const { view, app, question, drive, parts } = initialState;
+    this.set({ scene: "loading", view, app, question, drive, parts });
+  }
+
   sceneReady(scene: SceneApi) {
     this.scene = scene;
     scene.setLanguage(this.language);
@@ -329,8 +351,11 @@ export class StageController {
 
   openView(view: Exclude<CloseView, "phone">) {
     if (view === "drive" && (!this.state.drive.busy || this.state.drive.says === "returning")) this.say("start");
-    this.whenHeadingTo(view === "laptop" || view === "speaker" ? 3 : 2, (scene) => {
-      scene.openCloseView(view);
+    this.wishFor({
+      stop: view === "laptop" || view === "speaker" ? 3 : 2,
+      run: (scene) => {
+        scene.openCloseView(view);
+      },
     });
   }
 
@@ -340,19 +365,37 @@ export class StageController {
   }
 
   openApp(app: NonNullable<StageState["app"]>["id"]) {
-    this.whenHeadingTo(1, (scene) => {
-      scene.openApp(app);
+    this.wishFor({
+      stop: 1,
+      run: (scene) => {
+        scene.openApp(app);
+      },
     });
   }
 
   /**
    * The text of a stop is there at once, but after two quick choices the scene first hurries to the stop between. What
-   * is asked for meanwhile waits; the scene would drop it, or open it and close it again.
+   * is asked for meanwhile waits; the scene would drop it, or open it and close it again. The same while the scene or
+   * the machine of that stop is still on its way.
    */
-  private whenHeadingTo(stop: Stop, run: (scene: SceneApi) => void) {
-    if (!this.scene) return;
-    if (this.clock.motion.to === stop) run(this.scene);
-    else if (this.state.goal === stop) this.wish = { stop, run };
+  private wishFor(wish: Wish) {
+    if (this.state.goal !== wish.stop) return;
+    this.wish = wish;
+    this.grantWish();
+  }
+
+  private grantWish(now = performance.now()) {
+    const { scene, wish, clock } = this;
+    if (!scene || !wish || clock.motion.to !== wish.stop) return;
+    if (wish.arrived && !clock.resting) return;
+    if (wish.atTop && scrollY > 8) {
+      // The page is still on its way up. A visitor who scrolls away again wants something else.
+      wish.since ??= now;
+      if (now - wish.since > 4000) this.wish = undefined;
+      return;
+    }
+    this.wish = undefined;
+    wish.run(scene);
   }
 
   stepProject(direction: 1 | -1) {
@@ -360,7 +403,13 @@ export class StageController {
   }
 
   ask(question: number) {
-    this.scene?.ask(question);
+    this.wishFor({
+      stop: 3,
+      arrived: true,
+      run: (scene) => {
+        scene.ask(question);
+      },
+    });
   }
 
   stepAnimation(direction: 1 | -1) {
@@ -419,13 +468,7 @@ export class StageController {
   /** Goes to a stop and acts as soon as the scene stands there. */
   private goAndThen(stop: Stop, run: (scene: SceneApi) => void) {
     this.go(stop);
-    let tries = 0;
-    const check = () => {
-      if (++tries > 60 || !this.scene) return;
-      if (this.clock.motion.to === stop && this.clock.resting && scrollY < 9) run(this.scene);
-      else this.later("arrival", 150, check);
-    };
-    this.later("arrival", 500, check);
+    this.wishFor({ stop, arrived: true, atTop: true, run });
   }
 
   private onKey(event: KeyboardEvent) {
@@ -553,11 +596,7 @@ export class StageController {
     face?.step(now, motion, this.faceTouch.visible, !state.position.stageGone);
     this.paint();
     if (scene && !this.quickView && !state.position.stageGone) scene.render(motion, now);
-    if (scene && this.wish?.stop === motion.to) {
-      const { run } = this.wish;
-      this.wish = undefined;
-      run(scene);
-    }
+    this.grantWish(now);
   }
 
   private waitForNext(now: number) {

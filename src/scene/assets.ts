@@ -51,7 +51,7 @@ export const roomImages = (wide: boolean, night: boolean) => ROOMS.map((room) =>
 /** The texts on the models are drawn once, so their fonts have to be there first. */
 const fonts = () =>
   Promise.all(
-    ['700 40px "Saira Condensed"', '600 40px "Saira Condensed"', "500 30px Saira", "600 30px Saira"].map((font) =>
+    ['700 40px "Saira Condensed"', '600 40px "Saira Condensed"', '500 40px "Saira Condensed"', "500 30px Saira", "600 30px Saira"].map((font) =>
       document.fonts.load(font, "ğüşıİö"),
     ),
   ).catch(() => undefined);

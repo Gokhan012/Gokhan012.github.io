@@ -33,6 +33,8 @@ interface Props {
   onPart?(): void;
   onReady(scene: SceneApi): void;
   onFail(error: unknown): void;
+  /** The graphics card was taken away for a moment: the scene is gone and built again at once. */
+  onLost?(): void;
   /** The close view that is open; it changes how the pad looks. */
   view?: string | undefined;
   /** Buttons and texts that lie on top of the model. */
@@ -43,17 +45,17 @@ const complete = <T extends object>(elements: T): elements is { [K in keyof T]: 
   !Object.values(elements).includes(null);
 
 /** Holds the elements of the 3D scene and loads its engine after the page is readable. */
-export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, onPart, onReady, onFail, view, children }: Props) {
+export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, onPart, onReady, onFail, onLost, view, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pad = useRef<HTMLDivElement>(null);
   const lines = useRef<SVGSVGElement>(null);
   const first = useRef<HTMLParagraphElement>(null);
   const second = useRef<HTMLParagraphElement>(null);
   const hintBox = useRef<HTMLParagraphElement>(null);
-  const callbacks = useRef({ start, savedNight, onPart, onReady, onFail });
+  const callbacks = useRef({ start, savedNight, onPart, onReady, onFail, onLost });
 
   useEffect(() => {
-    const { start, savedNight, onPart, onReady, onFail } = callbacks.current;
+    const { start, savedNight, onPart, onReady, onFail, onLost } = callbacks.current;
     const stop = new AbortController();
     let scene: SceneApi | undefined;
     const load = async () => {
@@ -85,9 +87,25 @@ export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, on
       });
       onReady(built);
     };
-    load().catch((error: unknown) => {
-      if (!stop.signal.aborted) onFail(error);
-    });
+    const begin = () => {
+      load().catch((error: unknown) => {
+        if (!stop.signal.aborted) onFail(error);
+      });
+    };
+    begin();
+    // Phones take the graphics card away from pages in the background. Everything on it is gone then, and most
+    // pictures are kept nowhere else, so the scene starts anew. Its context stays the same and must not be lost again.
+    canvas.current?.addEventListener(
+      "webglcontextrestored",
+      () => {
+        if (!scene) return;
+        scene.dispose(true);
+        scene = undefined;
+        onLost?.();
+        begin();
+      },
+      { signal: stop.signal },
+    );
     const leave = (pageGone: boolean) => {
       stop.abort();
       scene?.dispose(pageGone);

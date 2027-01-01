@@ -8,6 +8,8 @@ export interface PreviewPaneProps {
   previewBase: string;
   /** The project whose page is shown: one of the site, or a draft. */
   project: unknown;
+  /** Part of the home page that belongs to the open form, such as "deneyim". */
+  section?: string | undefined;
   content: Content;
   previewError?: string | null | undefined;
   className?: string | undefined;
@@ -22,6 +24,7 @@ const VIEWPORTS = {
 export function PreviewPane({
   previewBase,
   project,
+  section,
   content,
   previewError,
   className,
@@ -59,7 +62,7 @@ export function PreviewPane({
         : "/";
 
   const isMock = previewBase.startsWith("mock://");
-  const iframeSrc = isMock ? "" : `${previewBase.replace(/\/$/, "")}${targetPath}?gece=${night ? "1" : "0"}`;
+  const iframeSrc = isMock ? "" : `${previewBase.replace(/\/$/, "")}${targetPath}?gece=${night ? "1" : "0"}${section && !projectSlug ? `#${section}` : ""}`;
 
   const vp = VIEWPORTS[device];
   const scale = Math.min(1, boxWidth / vp.width);

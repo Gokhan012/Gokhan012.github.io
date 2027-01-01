@@ -37,6 +37,14 @@ export interface AppProps {
   client: AdminClient;
 }
 
+/** Where the preview stands while a form is open. */
+const SECTION_OF: Partial<Record<MenuId, string>> = {
+  profile: "hak",
+  projects: "projeler",
+  experience: "deneyim",
+  skills: "yetenek",
+};
+
 interface PendingJump {
   fieldPath: string;
 }
@@ -228,6 +236,7 @@ export function App({ client }: AppProps) {
   const handleSave = async () => {
     if (!state || !draftContent) return;
     setSaving(true);
+    setUndoToast(null);
     setBannerError(null);
     setConflictOffer(false);
     setMergeConflicts([]);
@@ -853,6 +862,7 @@ export function App({ client }: AppProps) {
               ? openDraft.list === "projects" && openDraft.entry
               : activeMenu === "projects" && projectsList[selectedProject]
           }
+          section={SECTION_OF[openDraft ? (openDraft.list === "certificates" ? "profile" : openDraft.list) : activeMenu]}
           content={draftContent}
           previewError={previewError}
         />

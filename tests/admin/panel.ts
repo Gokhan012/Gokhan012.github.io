@@ -38,7 +38,7 @@ const approve = (page: Page) => page.getByRole("button", { name: "Onayla" }).cli
 const save = async (page: Page) => {
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
   await expect(page.getByRole("button", { name: "Kaydet", exact: true })).toBeDisabled();
-  await expect(page.getByRole("status").filter({ hasText: /kaydedildi/ })).toBeVisible();
+  await expect(page.getByText(/^Değişikliklerin kaydedildi\.$/)).toBeVisible();
 };
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `panel-${name}.png`) });

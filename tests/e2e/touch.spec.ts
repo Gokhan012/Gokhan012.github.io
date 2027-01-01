@@ -73,7 +73,7 @@ test("a second finger does not take the crop frame from the first", async ({ pag
     const send = async (type: string, pointerId: number, x: number) => {
       const place = { clientX: left + x, clientY: top + 20, pointerId, pointerType: "touch" };
       element.dispatchEvent(new PointerEvent(type, { ...place, bubbles: true, cancelable: true }));
-      await new Promise((done) => requestAnimationFrame(done));
+      await new Promise((done) => setTimeout(done, 100)); // React draws moves when it has time
       seen.push(parseFloat(element.style.left));
     };
     await send("pointerdown", 1, 15);

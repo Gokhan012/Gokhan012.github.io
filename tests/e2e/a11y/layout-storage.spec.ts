@@ -123,6 +123,8 @@ test.describe("small screens, touch targets and resilient storage", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("lang", "tr");
     await expect(page.locator("#hak h2")).toBeVisible();
+    // Any saved text means night. The class comes from React, so the buttons work from now on.
+    await expect(page.locator("html")).toHaveClass(/night/);
     await page.locator("#lang").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     expect(errors).toEqual([]);

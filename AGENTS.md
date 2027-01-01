@@ -4,6 +4,20 @@ Personal website of Gökhan Arda. One continuous 3D scene turns a circuit board 
 
 `legacy/` holds the finished, working vanilla version. It is the reference for look, motion and text. Never edit it; delete it only when Gökhan says so.
 
+## Team
+
+- Conductor (Claude Code): `src/scene/**`, difficult changes across many files, final decisions, merging
+- Codex: typed logic outside the scene, local servers, tests, performance, build and CI, bug hunting. Package files or CI only when its task says so
+- Antigravity: pages, components, styling, content, checks in a real browser
+
+Review, at most two rounds per branch:
+
+1. Codex reviews every branch it did not write. For each finding: file, line, how to reproduce, severity (high, medium, low), and whether it was reproduced or only read from the code. No findings is a good answer.
+2. Antigravity tries to reproduce each finding and says "reproduced" or "not reproduced" with what it did.
+3. The conductor decides and fixes only what was reproduced or can be proven from the code. Rejected findings go into `docs/DECISIONS.md` with the reason.
+
+The conductor reviews the branches of Codex. Results per agent: `docs/AGENT-RESULTS.md`.
+
 ## Stack
 
 - React 19, TypeScript (strict), Vite, React Router in framework mode with `ssr: false` and `prerender`, so every route ships as static HTML

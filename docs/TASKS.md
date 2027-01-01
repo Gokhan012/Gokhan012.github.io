@@ -2,7 +2,7 @@
 
 Status: `open`, `doing`, `review`, `done`. Only the conductor edits this file.
 
-2.3 to 2.7 are done. Open: 1.8, which waits for Gökhan, and phase 3. Current state: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`.
+Now: phase 4, ordered by Gökhan on 2027-01-01 (`docs/handoff/orders-2027-01.md`). Roles and review: "Team" in `AGENTS.md`. 1.8 waits for Gökhan. Current state: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`.
 
 ## Phase 1: move to React, looks identical
 
@@ -31,8 +31,19 @@ Status: `open`, `doing`, `review`, `done`. Only the conductor edits this file.
 | 2.6 | Contrast of the text over the 3D scene, measured in screenshots. Same brief. Repairs in the styles: conductor | Antigravity | `tests/e2e/a11y/scene-contrast.spec.ts`, `tests/unit/a11y/pixels*.ts` | done |
 | 2.7 | A clear link to each project's page on the home page, in the existing button style, both languages | Conductor | `src/components/portfolio/ProjectsSection.*`, `src/content/i18n/portfolio.*.ts`, `tests/e2e/project-pages.spec.ts` | done |
 
+## Phase 4: quality, content as data, new places, admin panel
+
+| ID | Task | Owner | Files | Status |
+|---|---|---|---|---|
+| 4.1 | Codex in the team: roles, review rules, record | Conductor | `CLAUDE.md`, `AGENTS.md`, `docs/**` | done |
+| 4.2 | Review of `develop` from scratch and repeated WebKit installation in CI. Brief: `docs/handoff/4.2-review.md` | Codex | reads everything; writes `docs/reviews/4.2-develop.md`, `.github/workflows/ci.yml` (browser job only) | doing |
+| 4.3 | Contrast of driving, robot face, questions, laptop details and speaker. Brief: `docs/handoff/4.3-close-view-contrast.md` | Antigravity | `tests/e2e/a11y/close-contrast.spec.ts`, `tests/e2e/a11y/contrast-tools.ts`, `tests/e2e/a11y/scene-contrast.spec.ts` | doing |
+| 4.4 | Graphics memory on the phone: list, peak per transition, lower it | Conductor | `src/scene/**`, `tests/speed/**` | doing |
+| 4.5 | What the 8 seconds until the scene is ready are spent on; fix the largest item | Conductor | `src/scene/**`, `public/scene/**`, `tests/speed/**` | open |
+| 4.6 | Content as JSON with one schema | Codex data and schema, conductor scene and integration | brief follows | open |
+| 4.7 | New places on the site, sitemap, `/en/` | Antigravity sections, conductor routes | brief follows | open |
+| 4.8 | Local admin panel | Codex server, Antigravity panel, conductor integration | brief follows | open |
+
 ## Phase 3: later
 
-- Real screenshots and videos of the projects (waiting for Gökhan)
-- CV download, his role in each project (waiting for Gökhan)
 - Three.js upgrade, on its own branch, judged only by baseline comparison

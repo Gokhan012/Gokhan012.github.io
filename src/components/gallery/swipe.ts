@@ -25,10 +25,26 @@ export interface SwipeTracker {
 }
 
 /**
- * Pure single-finger horizontal swipe tracker.
- * Any second active finger (e.g. pinch-zoom) aborts the gesture until all fingers lift.
+ * Returns true when the visual viewport is zoomed in above 1x.
+ * Uses a small epsilon so sub-pixel browser rounding at 1.0 does not disable swiping.
  */
-export function createSwipeTracker(thresholdPx = 48): SwipeTracker {
+export function isViewportZoomed(scale: number | undefined): boolean {
+  return scale !== undefined && scale > 1.01;
+}
+
+/**
+ * While zoomed in, allow single-finger panning in all directions plus pinch-zoom;
+ * at 1x scale, restrict touch-action to pinch-zoom so horizontal swipes step cleanly.
+ */
+export function lightboxTouchAction(zoomed: boolean): "pan-x pan-y pinch-zoom" | "pinch-zoom" {
+  return zoomed ? "pan-x pan-y pinch-zoom" : "pinch-zoom";
+}
+
+/**
+ * Pure single-finger horizontal swipe tracker.
+ * Any second active finger (e.g. pinch-zoom) or active viewport zoom aborts the gesture until all fingers lift.
+ */
+export function createSwipeTracker(thresholdPx = 48, isZoomed: () => boolean = () => false): SwipeTracker {
   const active = new Set<number>();
   let ownerId: number | null = null;
   let startX = 0;
@@ -44,6 +60,10 @@ export function createSwipeTracker(thresholdPx = 48): SwipeTracker {
   return {
     down(pointerId, x, y) {
       active.add(pointerId);
+      if (isZoomed()) {
+        aborted = true;
+        return;
+      }
       if (active.size === 1) {
         ownerId = pointerId;
         startX = x;
@@ -57,6 +77,10 @@ export function createSwipeTracker(thresholdPx = 48): SwipeTracker {
 
     move(pointerId, x, y) {
       if (aborted || pointerId !== ownerId) return;
+      if (isZoomed()) {
+        aborted = true;
+        return;
+      }
       const dx = Math.abs(x - startX);
       const dy = Math.abs(y - startY);
       if (dy > 16 && dy > dx * 1.2) aborted = true;
@@ -65,7 +89,7 @@ export function createSwipeTracker(thresholdPx = 48): SwipeTracker {
     up(pointerId, x, y): SwipeDirection {
       active.delete(pointerId);
       let result: SwipeDirection = 0;
-      if (!aborted && pointerId === ownerId) {
+      if (!aborted && !isZoomed() && pointerId === ownerId) {
         const dx = x - startX;
         const dy = y - startY;
         if (Math.abs(dx) >= thresholdPx && Math.abs(dx) > Math.abs(dy) * 1.2) {

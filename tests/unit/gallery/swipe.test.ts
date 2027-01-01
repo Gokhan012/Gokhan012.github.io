@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { createSwipeTracker, keyToIndex, stepIndex } from "../../../src/components/gallery/swipe.ts";
+import {
+  createSwipeTracker,
+  isViewportZoomed,
+  keyToIndex,
+  lightboxTouchAction,
+  stepIndex,
+} from "../../../src/components/gallery/swipe.ts";
 
 describe("stepIndex and keyToIndex", () => {
   it("wraps around in both directions", () => {
@@ -73,5 +79,28 @@ describe("createSwipeTracker", () => {
 
     swipe.down(2, 100, 300);
     expect(swipe.up(2, 180, 300)).toBe(-1);
+  });
+
+  it("allows panning and never steps while visualViewport.scale > 1, restoring at scale 1", () => {
+    expect(isViewportZoomed(undefined)).toBe(false);
+    expect(isViewportZoomed(1)).toBe(false);
+    expect(isViewportZoomed(1.005)).toBe(false);
+    expect(isViewportZoomed(1.25)).toBe(true);
+    expect(lightboxTouchAction(false)).toBe("pinch-zoom");
+    expect(lightboxTouchAction(true)).toBe("pan-x pan-y pinch-zoom");
+
+    let scale = 1.5;
+    const swipe = createSwipeTracker(48, () => isViewportZoomed(scale));
+
+    // Zoomed in: horizontal pan must NOT step
+    swipe.down(1, 220, 300);
+    swipe.move(1, 120, 300);
+    expect(swipe.up(1, 100, 300)).toBe(0);
+
+    // Zoomed back out to scale 1: single-finger swipe steps again
+    scale = 1;
+    swipe.down(2, 220, 300);
+    swipe.move(2, 120, 300);
+    expect(swipe.up(2, 100, 300)).toBe(1);
   });
 });

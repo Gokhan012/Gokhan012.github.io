@@ -1,7 +1,7 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import styles from "./Lightbox.module.css";
-import { createSwipeTracker, keyToIndex, stepIndex } from "./swipe";
+import { createSwipeTracker, isViewportZoomed, keyToIndex, lightboxTouchAction, stepIndex } from "./swipe";
 
 export interface GalleryImage {
   src: string;
@@ -31,12 +31,32 @@ export function Lightbox({ images, index, onChangeIndex, onClose, labels }: Ligh
   const dialogRef = useRef<HTMLDialogElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const invokerRef = useRef<HTMLElement | null>(null);
-  const swipeRef = useRef(createSwipeTracker());
+  const swipeRef = useRef(
+    createSwipeTracker(48, () => isViewportZoomed(typeof window !== "undefined" ? window.visualViewport?.scale : 1)),
+  );
   const outsidePressRef = useRef(false);
+  const [zoomed, setZoomed] = useState(false);
 
   const open = index !== null && index >= 0 && index < images.length;
   const active = open ? images[index] : undefined;
   const many = images.length > 1;
+
+  useEffect(() => {
+    if (!open) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const syncZoom = () => {
+      const next = isViewportZoomed(vv.scale);
+      setZoomed(next);
+      if (next) swipeRef.current.reset();
+    };
+    syncZoom();
+    vv.addEventListener("resize", syncZoom);
+    return () => {
+      vv.removeEventListener("resize", syncZoom);
+      setZoomed(false);
+    };
+  }, [open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -125,6 +145,7 @@ export function Lightbox({ images, index, onChangeIndex, onClose, labels }: Ligh
         <div
           ref={surfaceRef}
           className={styles.surface}
+          style={{ touchAction: lightboxTouchAction(zoomed) }}
           onPointerDown={handleSwipeDown}
           onPointerMove={handleSwipeMove}
           onPointerUp={handleSwipeUp}

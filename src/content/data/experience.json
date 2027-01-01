@@ -10,7 +10,8 @@
       "en": "I study Computer Engineering. For my graduation project I am building TanıKode in a team of three."
     },
     "start": "",
-    "end": ""
+    "end": "",
+    "ongoing": false
   },
   {
     "id": "entry2",
@@ -23,6 +24,7 @@
       "en": "I took its data analysis courses."
     },
     "start": "",
-    "end": ""
+    "end": "",
+    "ongoing": false
   }
 ]

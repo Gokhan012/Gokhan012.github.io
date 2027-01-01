@@ -174,3 +174,20 @@
   padding-top: 96px;
   padding-bottom: 40px;
 }
+
+/* As large as in the project card, so the robot's face is as sharp. */
+.unseenFace {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 347px;
+  height: 156px;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (min-width: 960px) {
+  .unseenFace {
+    width: 600px;
+    height: 270px;
+  }
+}

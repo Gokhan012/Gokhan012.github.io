@@ -1,11 +1,13 @@
 import { phoneTexts } from "../../content/phone-apps";
 import { sectionIds } from "../../content/site";
 import { chapters as projectChapters, links, projects } from "../../content/projects";
-import { findProject, projectPath } from "../../content/projects/pages";
+import { findProject, homePath, projectPath } from "../../content/projects/pages";
 import type { Language, Project } from "../../content/types";
 import { SiteProvider } from "../../shell/SiteProvider";
 import { useSite } from "../../shell/site";
 import { saveSetting } from "../../shell/storage";
+import { Gallery } from "../gallery/Gallery";
+import { ProjectFacts } from "../portfolio/extra/ProjectFacts";
 import { ProjectMedia, projectTheme } from "../portfolio/ProjectMedia";
 import styles from "./ProjectPage.module.css";
 
@@ -25,17 +27,17 @@ function Header({ project }: { project: Project }) {
   const { text, language, night, setNight, playSound } = useSite();
   const { header, title } = text.shell;
   const other = language === "tr" ? "en" : "tr";
-  // The home page has one address and opens in the saved language.
+  const home = homePath(language);
   const keepLanguage = () => {
     saveSetting("dil", language);
   };
   return (
     <header className={styles.header}>
-      <a href="/" onClick={keepLanguage}>
+      <a href={home} onClick={keepLanguage}>
         {title}
       </a>
       <nav aria-label={header.sectionsLabel}>
-        <a href={sectionIds.includes("projeler") ? "/#projeler" : "/"} onClick={keepLanguage}>
+        <a href={sectionIds.includes("projeler") ? `${home}#projeler` : home} onClick={keepLanguage}>
           {header.sections.projeler}
         </a>
       </nav>
@@ -71,6 +73,8 @@ function Header({ project }: { project: Project }) {
 function Content({ project }: { project: Project }) {
   const { text, language, pick } = useSite();
   const copy = text.portfolio.projects;
+  const { extras } = text.portfolio;
+  const { role, team, start, end, screenshots, video } = project;
   const chapters = projectChapters[project.id] ?? [];
   // The robot's card has no line of tools, but its short version has one.
   const tools = pick(project.tools) || pick(project.quick.tools);
@@ -98,6 +102,24 @@ function Content({ project }: { project: Project }) {
           <ProjectMedia id={project.id} />
         </div>
       </div>
+      <ProjectFacts
+        language={language}
+        role={role && pick(role)}
+        team={team && pick(team)}
+        dates={{ start, end, ongoing: project.inProgress }}
+        labels={extras}
+      />
+      <Gallery
+        screenshots={screenshots?.map((picture) => ({ ...picture, alt: pick(picture.alt) }))}
+        video={video && { ...video, poster: video.poster || undefined, alt: pick(video.alt) }}
+        labels={{
+          galleryLabel: extras.gallery,
+          dialogLabel: extras.enlarged,
+          close: extras.close,
+          previous: extras.previous,
+          next: extras.next,
+        }}
+      />
       {chapters.length > 0 && (
         <div className={styles.chapters}>
           {chapters.map((chapter) => (

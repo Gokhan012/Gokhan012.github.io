@@ -1,16 +1,18 @@
 import { check } from "./content-check/check.ts";
 import { notFound } from "./content-check/not-found.ts";
+import { sitemap } from "./content-check/sitemap.ts";
 import { publish } from "./src/content/project-data.ts";
 import { data } from "./src/content/raw.ts";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, type Plugin, type UserConfig } from "vite";
 
-export function contentPlugin(read: () => typeof data): Plugin {
+/** `mediaDir` is the folder behind /media/, for the check of the files. */
+export function contentPlugin(read: () => typeof data, mediaDir?: string): Plugin {
   return {
     name: "checked-content",
     enforce: "pre",
     config(_, { command }) {
-      const { errors, gaps } = check(read());
+      const { errors, gaps } = check(read(), mediaDir);
       const problems = command === "build" ? errors.concat(gaps) : errors;
       if (problems.length) throw new Error(problems.map((p) => p.file + " " + p.path + ": " + p.message).join("\n"));
     },
@@ -25,15 +27,17 @@ export function contentPlugin(read: () => typeof data): Plugin {
     },
     generateBundle() {
       if (this.environment.name === "client") {
-        this.emitFile({ type: "asset", fileName: "404.html", source: notFound(publish(read()).notFound) });
+        const published = publish(read());
+        this.emitFile({ type: "asset", fileName: "404.html", source: notFound(published.notFound) });
+        this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap(published) });
       }
     },
   };
 }
 
-export function siteConfig(read: () => typeof data): UserConfig {
+export function siteConfig(read: () => typeof data, mediaDir?: string): UserConfig {
   return {
-    plugins: [contentPlugin(read), reactRouter()],
+    plugins: [contentPlugin(read, mediaDir), reactRouter()],
     resolve: {
       // The same three.js from its single files: what the scene does not use is then left out of the download.
       alias: [{ find: /^three$/, replacement: "three/src/Three.js" }],

@@ -836,6 +836,64 @@
         "tr": "Projeler",
         "en": "Projects"
       }
+    },
+    "extras": {
+      "cv": {
+        "tr": "Özgeçmiş (PDF)",
+        "en": "CV (PDF)"
+      },
+      "linkedin": {
+        "tr": "LinkedIn",
+        "en": "LinkedIn"
+      },
+      "languages": {
+        "tr": "Diller",
+        "en": "Languages"
+      },
+      "certificates": {
+        "tr": "Sertifikalar",
+        "en": "Certificates"
+      },
+      "showCertificate": {
+        "tr": "Sertifikayı gör",
+        "en": "View certificate"
+      },
+      "role": {
+        "tr": "Rolüm",
+        "en": "My role"
+      },
+      "team": {
+        "tr": "Ekip",
+        "en": "Team"
+      },
+      "dates": {
+        "tr": "Tarih",
+        "en": "Dates"
+      },
+      "present": {
+        "tr": "günümüz",
+        "en": "present"
+      },
+      "gallery": {
+        "tr": "Ekran görüntüleri",
+        "en": "Screenshots"
+      },
+      "enlarged": {
+        "tr": "Büyütülmüş görsel",
+        "en": "Enlarged picture"
+      },
+      "close": {
+        "tr": "Kapat",
+        "en": "Close"
+      },
+      "previous": {
+        "tr": "Önceki görsel",
+        "en": "Previous picture"
+      },
+      "next": {
+        "tr": "Sonraki görsel",
+        "en": "Next picture"
+      }
     }
   },
   "notFound": {

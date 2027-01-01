@@ -12,7 +12,8 @@ export interface ProjectFactsLabels {
   role: string;
   team: string;
   dates: string;
-  links: string;
+  /** Needed only together with `links`. */
+  links?: string;
   present: string;
 }
 

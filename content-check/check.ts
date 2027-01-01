@@ -90,6 +90,7 @@ export function check(input: unknown, mediaDir = resolve("public/media")) {
         if (!!tr !== !!en) report(path + (tr ? ".en" : ".tr"), "Çeviri eksik.", gaps);
         return;
       }
+      if (record.end && !record.start) report(path + ".start", "Bitiş tarihi için başlangıç da gerekli.");
       if (record.start && record.end && String(record.end) < String(record.start)) {
         // A year alone includes its last month.
         if (!String(record.start).startsWith(String(record.end)))

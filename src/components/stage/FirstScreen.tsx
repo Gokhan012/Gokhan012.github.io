@@ -1,3 +1,4 @@
+import { projects } from "../../content/projects";
 import { sectionIds } from "../../content/site";
 import { SceneCanvas } from "../../scene/SceneCanvas";
 import { useSite } from "../../shell/site";
@@ -11,6 +12,23 @@ import { Opening } from "./Opening";
 import { PlayButton } from "./PlayButton";
 import { AppText, BoardNews } from "./Spoken";
 import { StopTexts } from "./StopTexts";
+
+const hasFaceCard = sectionIds.includes("projeler") && projects.some(({ id }) => id === "robot");
+
+/** The robot of the scene shows the canvas of its project card. Without the card it needs one that nobody sees. */
+function UnseenFace() {
+  const stage = useStage();
+  return (
+    <canvas
+      id="face"
+      className={styles.unseenFace}
+      aria-hidden="true"
+      ref={(canvas) => {
+        if (canvas) stage.attachFace(canvas);
+      }}
+    />
+  );
+}
 
 /** The 3D scene that fills the first window and scrolls away with the page. */
 export function FirstScreen() {
@@ -71,6 +89,7 @@ export function FirstScreen() {
           </SceneCanvas>
         </>
       )}
+      {!hasFaceCard && <UnseenFace />}
       <StopTexts />
       {/* After the texts, so the Tab key follows what the eye sees. */}
       {scene !== "failed" && (

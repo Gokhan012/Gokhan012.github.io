@@ -37,11 +37,12 @@ export function publish(input: Content) {
       contact: { ...contact, howMadeParagraphs: contact.howMadeParagraphs.map(point) },
       experience: {
         ...texts.portfolio.experience,
-        items: experience.map(({ title, text, start, end }) => ({
+        items: experience.map(({ title, text, start, end, ongoing }) => ({
           title,
           text,
           ...(start ? { start } : {}),
           ...(end ? { end } : {}),
+          ...(ongoing ? { ongoing } : {}),
         })),
       },
     },

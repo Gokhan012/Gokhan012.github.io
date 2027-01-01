@@ -4,6 +4,9 @@ import type { Language, Project, ProjectId } from "../types";
 
 export const SITE_ADDRESS = "https://gokhan012.github.io";
 
+/** The home page has an address in each language too. */
+export const homePath = (language: Language) => (language === "en" ? "/en/" : "/");
+
 const FOLDER: Record<Language, string> = { tr: "/projeler", en: "/en/projects" };
 
 /** Address of a project's page. It ends with a slash because GitHub Pages serves a folder there. */

@@ -54,7 +54,14 @@ export const site = object({
   slideOrder: z.array(id).meta({ title: "Slayt sırası" }),
 });
 const experience = z.array(
-  object({ id, title: text("Başlık"), text: text("Açıklama", 0, false, true), start: date, end: date }),
+  object({
+    id,
+    title: text("Başlık"),
+    text: text("Açıklama", 0, false, true),
+    start: date,
+    end: date,
+    ongoing: z.boolean().meta({ title: "Devam ediyor" }),
+  }),
 );
 const skills = z.array(object({ id, name: text("Yetenek"), projects: z.array(id) }));
 const slide = object({
@@ -316,6 +323,22 @@ const texts = object({
       openEmail: text("E-posta uygulamasında aç"),
       howMadeSummary: text("Bu site nasıl yapıldı?"),
       howMadeParagraphs: z.array(point()),
+    }),
+    extras: object({
+      cv: text("Özgeçmiş düğmesi"),
+      linkedin: text("LinkedIn düğmesi"),
+      languages: text("Diller başlığı"),
+      certificates: text("Sertifikalar başlığı"),
+      showCertificate: text("Sertifika bağlantısı"),
+      role: text("Rol başlığı"),
+      team: text("Ekip başlığı"),
+      dates: text("Tarih başlığı"),
+      present: text("Süren tarih"),
+      gallery: text("Görseller bölümü"),
+      enlarged: text("Büyütülmüş görsel"),
+      close: text("Görseli kapat"),
+      previous: text("Önceki görsel"),
+      next: text("Sonraki görsel"),
     }),
     quickView: object({
       close: text("Kapat"),

@@ -5,6 +5,7 @@ const withDevRoutes = process.env.NODE_ENV === "development" || process.env.DEV_
 
 export default [
   index("routes/home.tsx"),
+  route("en", "routes/home-en.tsx"),
   route("projeler/:slug", "routes/project-tr.tsx"),
   route("en/projects/:slug", "routes/project-en.tsx"),
   ...(withDevRoutes

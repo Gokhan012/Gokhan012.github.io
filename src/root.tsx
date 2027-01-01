@@ -11,7 +11,7 @@ import "./styles/global.css";
 const OWN_SCROLL_POSITION = 'history.scrollRestoration="manual"';
 
 export function Layout({ children }: { children: ReactNode }) {
-  const english = useLocation().pathname.startsWith("/en/");
+  const english = /^\/en(\/|$)/.test(useLocation().pathname);
   return (
     <html lang={english ? "en" : defaultLanguage}>
       <head>

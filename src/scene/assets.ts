@@ -67,7 +67,7 @@ export async function loadAssets(wide: boolean, night: boolean, onPart: () => vo
   };
   const [studio, grain, , appLogo] = await Promise.all([
     part(loadImage("/scene/isik.webp")),
-    part(loadImage("/scene/yuzey.png")),
+    part(loadImage("/scene/yuzey.webp")),
     // The other rooms follow when the scene stands.
     part(roomImage("kart", wide, night).catch(() => undefined)),
     part(loadImage("/images/crewup.png")),

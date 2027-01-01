@@ -2,7 +2,7 @@
 
 Status: `open`, `doing`, `review`, `done`. Only the conductor edits this file.
 
-1.8 waits for Gökhan. Meanwhile 2.3 to 2.7 run without stopping. Current state: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`.
+2.3 to 2.7 are done. Open: 1.8, which waits for Gökhan, and phase 3. Current state: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`.
 
 ## Phase 1: move to React, looks identical
 
@@ -25,11 +25,11 @@ Status: `open`, `doing`, `review`, `done`. Only the conductor edits this file.
 |---|---|---|---|---|
 | 2.1 | A page per project at `/projeler/<slug>` and `/en/projects/<slug>`, prerendered, with its own title, description and share image. Only text that is already in `src/content` | Conductor | `src/routes/project*`, `src/components/project/**`, `src/routes.ts`, `src/content/**` | done |
 | 2.2 | Behaviour tests and accessibility audit. Brief: `docs/handoff/2.2-tests-accessibility.md` | Antigravity | `tests/e2e/a11y/**`, `tests/unit/**` | done |
-| 2.3 | Loading speed: compress models and images, preload order, measure on throttled mobile | Conductor | `public/**`, `src/scene/**`, `src/root.tsx`, `tests/speed/**`, `tests/baseline/**`, package files | doing |
-| 2.4 | Behaviour tests in Playwright WebKit too, at iPhone size with touch. This is not Safari on iOS | Conductor | `playwright.config.ts`, existing tests, faults in `src/**`, CI | doing |
-| 2.5 | Reload at each of the 4 stops, day and night, both languages. Brief: `docs/handoff/2.5-reload-and-scene-contrast.md` | Antigravity | `tests/e2e/reload.spec.ts` | doing |
-| 2.6 | Contrast of the text over the 3D scene, measured in screenshots. Same brief. Repairs in the styles: conductor | Antigravity | `tests/e2e/a11y/scene-contrast.spec.ts`, `tests/unit/a11y/pixels*.ts` | doing |
-| 2.7 | A clear link to each project's page on the home page, in the existing button style, both languages | Conductor | `src/components/portfolio/ProjectsSection.*`, `src/content/i18n/portfolio.*.ts`, `tests/e2e/project-pages.spec.ts` | doing |
+| 2.3 | Loading speed: compress models and images, preload order, measure on throttled mobile | Conductor | `public/**`, `src/scene/**`, `src/root.tsx`, `tests/speed/**`, `tests/baseline/**`, package files | done |
+| 2.4 | Behaviour tests in Playwright WebKit too, at iPhone size with touch. This is not Safari on iOS | Conductor | `playwright.config.ts`, existing tests, faults in `src/**`, CI | done |
+| 2.5 | Reload at each of the 4 stops, day and night, both languages. Brief: `docs/handoff/2.5-reload-and-scene-contrast.md` | Antigravity | `tests/e2e/reload.spec.ts` | done |
+| 2.6 | Contrast of the text over the 3D scene, measured in screenshots. Same brief. Repairs in the styles: conductor | Antigravity | `tests/e2e/a11y/scene-contrast.spec.ts`, `tests/unit/a11y/pixels*.ts` | done |
+| 2.7 | A clear link to each project's page on the home page, in the existing button style, both languages | Conductor | `src/components/portfolio/ProjectsSection.*`, `src/content/i18n/portfolio.*.ts`, `tests/e2e/project-pages.spec.ts` | done |
 
 ## Phase 3: later
 

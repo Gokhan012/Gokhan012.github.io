@@ -151,6 +151,10 @@ test("without WebGL the introduction, the sections and the face demo still work"
   await expect(page.locator("#duraklar")).toBeHidden();
   await expect(page.getByRole("navigation", { name: tr.shell.header.sectionsLabel })).toBeVisible();
   await expect(page.locator("#ldene")).toHaveCount(0);
+  // For some 20 ms after a long jump WebKit finds only the empty page under a click; no finger is that fast.
+  await page.locator("#b-kutu").scrollIntoViewIfNeeded();
+  await page.locator("#b-kutu").hover();
+  await expect.poll(() => page.locator("#b-kutu").evaluate((button) => button.matches(":hover"))).toBe(true);
   await page.locator("#b-kutu").click();
   await expect(page.locator("#b-kutu")).toHaveAttribute("aria-pressed", "true");
   await page.locator("#p-kutu").scrollIntoViewIfNeeded();

@@ -122,6 +122,20 @@
   opacity: 1;
 }
 
+/* "Bardak" needs more room than "Kola". */
+@media (max-width: 419px) {
+  .items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .actions .items button {
+    flex: 1 0 auto;
+    width: auto;
+    padding: 0 3px;
+    font-size: 14px;
+  }
+}
 @media (min-width: 960px) {
   .panel {
     left: 52%;

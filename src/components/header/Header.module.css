@@ -84,6 +84,7 @@
   align-items: center;
   min-height: 44px;
   text-decoration: none;
+  white-space: nowrap;
 }
 .menu a[aria-current] {
   text-decoration: underline;
@@ -177,5 +178,19 @@
     display: flex;
     margin-right: 2vw;
     margin-left: auto;
+  }
+}
+@media (min-width: 960px) and (max-width: 1099px) {
+  .header:not(.below) {
+    gap: 12px;
+    padding: 0 20px;
+  }
+  .header:not(.below) .menu {
+    gap: 12px;
+    margin-right: 0;
+    font-size: 15px;
+  }
+  .header:not(.below) .stops a {
+    width: 76px;
   }
 }

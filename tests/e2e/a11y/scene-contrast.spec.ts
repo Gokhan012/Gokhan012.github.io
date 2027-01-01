@@ -87,14 +87,17 @@ async function settle(page: Page) {
 }
 
 async function waitForRest(page: Page) {
-  for (let i = 0; i < 45; i++) {
-    await advance(page, 15);
-    await settle(page);
+  // Without a graphics card a frame takes up to a second, so look more often whether the picture is ready.
+  const frames = SOFTWARE ? 3 : 15;
+  for (let drawn = 0; drawn < 675; drawn += frames) {
+    await advance(page, frames);
     const done = await page.evaluate((target) => {
       const gl = (window as unknown as SceneWindow).__gl;
       return !gl?.busy() && (gl?.fine() ?? 0) >= target;
     }, TARGET_REFINED);
-    if (done) return;
+    if (!done) continue;
+    await settle(page);
+    return;
   }
   throw new Error("The 3D scene did not come to rest");
 }
@@ -126,11 +129,25 @@ async function openFrozenScene(page: Page, night: boolean) {
   await waitForRest(page);
 }
 
+/** Moves the scene for some frames without drawing it. */
+async function drawNothing(page: Page, frames: number) {
+  await page.evaluate((count) => {
+    const gl = WebGL2RenderingContext.prototype;
+    const { drawArrays, drawElements } = gl;
+    gl.drawArrays = gl.drawElements = () => undefined;
+    (window as unknown as SceneWindow).__test.advance(count, 400);
+    Object.assign(gl, { drawArrays, drawElements });
+  }, frames);
+}
+
 async function goToStop(page: Page, stop: number) {
   await page.evaluate((n) => {
     document.querySelectorAll<HTMLElement>("#duraklar a")[n]?.click();
   }, stop);
-  await advance(page, 10, 400);
+  // Only the picture at rest is measured. Without a graphics card, most of the way there is moved but not drawn.
+  const unseen = SOFTWARE ? 6 : 0;
+  await drawNothing(page, unseen);
+  await advance(page, 10 - unseen, 400);
   await waitForRest(page);
   await expect(page.locator(`#${STOP_IDS[stop]}`)).toBeVisible();
 }
@@ -459,8 +476,6 @@ test.describe("contrast of text and controls over the 3D scene", () => {
         if (stopIndex > 0) await goToStop(page, stopIndex);
 
         // 1. Top of page (scrollY = 0): header without its own background + all stage overlays.
-        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-        await settle(page);
         const stageTargets = await collectTargets(page, ["header", "#ust", "#inis", "#play", "#hint", ".tag"]);
         expect(stageTargets.length, `Expected visible targets at ${stopName} (${mode}, ${lang})`).toBeGreaterThan(8);
         if (stopIndex === 0) {
@@ -504,9 +519,8 @@ test.describe("contrast of text and controls over the 3D scene", () => {
         allRows.push(...headerSnap.rows);
         allUnmeasurable.push(...headerSnap.unmeasurable);
 
-        // Return to top before moving to the next stop.
+        // Return to top before moving to the next stop, which waits until the page has followed.
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-        await settle(page);
       }
 
       const failures = allRows.filter((r) => r.ratio99 + 0.01 < r.limit);

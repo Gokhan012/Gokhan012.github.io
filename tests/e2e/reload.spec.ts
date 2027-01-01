@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { messages } from "../../src/content/site.ts";
+import { pauseAutoplay } from "./autoplay";
 import type { Language } from "../../src/content/types.ts";
 import type { Stop } from "../../src/scene/contract.ts";
 import { toneOf } from "../../src/scene/tone.ts";
@@ -41,14 +42,6 @@ async function readWireScaleX(page: Page): Promise<number> {
 
 async function waitForSceneReady(page: Page) {
   await expect(page.locator("#gl")).toHaveClass(/ready/, { timeout: 60_000 });
-}
-
-async function pauseAutoplay(page: Page) {
-  const play = page.locator("#play");
-  const label = await play.getAttribute("aria-label");
-  if (label === messages.tr.shell.stage.stopAutoplay || label === messages.en.shell.stage.stopAutoplay) {
-    await play.click();
-  }
 }
 
 async function waitForStopAtRest(page: Page, stop: Stop) {

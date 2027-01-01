@@ -1,4 +1,4 @@
-import { CanvasTexture, sRGBEncoding } from "three";
+import { CanvasTexture, LuminanceFormat, sRGBEncoding } from "three";
 
 import type { Localized } from "../content/types";
 
@@ -27,6 +27,22 @@ export function textureOf(canvas: HTMLCanvasElement, colour = true) {
   const texture = new CanvasTexture(canvas);
   if (colour) texture.encoding = sRGBEncoding;
   texture.anisotropy = 8; // three lowers it to what the graphics card can do
+  return texture;
+}
+
+/** For pictures that are drawn once: gives the canvas back as soon as the graphics card has its copy. */
+export function drawnOnce(texture: CanvasTexture) {
+  const canvas = texture.image as HTMLCanvasElement;
+  texture.onUpdate = () => {
+    canvas.width = canvas.height = 0;
+  };
+  return texture;
+}
+
+/** A grey picture needs one byte per pixel instead of four. */
+export function greyTextureOf(canvas: HTMLCanvasElement) {
+  const texture = textureOf(canvas, false);
+  texture.format = LuminanceFormat;
   return texture;
 }
 

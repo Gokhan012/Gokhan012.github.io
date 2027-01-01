@@ -86,7 +86,11 @@ function Stage() {
           }
           hint={english ? "Drag to turn" : "Sağa sola çevir"}
           padLabel="3B"
-          onReady={setScene}
+          onReady={(built) => {
+            built.complete.then(() => {
+              setScene(built);
+            }, console.error);
+          }}
           onFail={console.error}
         />
       )}

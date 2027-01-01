@@ -44,7 +44,7 @@ function drawDetails(c: Draw, slide: Slide, index: number, say: Say, sources: Pi
 }
 
 function drawSlide(c: Draw, slide: Slide, index: number, say: Say, sources: PictureSources) {
-  const { picture, accent, ink = "#fff" } = looks[slide.id];
+  const { picture, accent, accentText = accent, ink = "#fff" } = looks[slide.id];
   c.font = headFont(700, 124);
   const title = lines(c, say(slide.title), 600);
   c.font = textFont(500, 46);
@@ -59,7 +59,7 @@ function drawSlide(c: Draw, slide: Slide, index: number, say: Say, sources: Pict
     write(c, line, 72, y, textFont(500, 46), ink);
     y += 60;
   }
-  write(c, say(slide.tools), 72, y + 26, textFont(600, 38), accent);
+  write(c, say(slide.tools), 72, y + 26, textFont(600, 38), accentText);
   c.save();
   picture(c, [740, 96, 620, 600], say, sources);
   c.restore();

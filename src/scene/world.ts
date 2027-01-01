@@ -90,6 +90,11 @@ export class World {
     this.drive = new RobotDrive(onDrive);
   }
 
+  /** Adds the parts of a machine that were not there at the start. */
+  add(stop: Stop, model: Model, group: Group, grain: Texture) {
+    this.pieces[stop].push(...buildPieces(model, stop, group, grain));
+  }
+
   /** Things that light up by themselves and are drawn over a finished picture. */
   get lamps(): Mesh[] {
     return [...this.decals.halos, ...this.decals.touches.map(({ mesh }) => mesh)];

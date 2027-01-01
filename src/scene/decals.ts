@@ -19,7 +19,7 @@ import {
 
 import type { LaptopScreen } from "./laptop/screen";
 import type { SpeakerScreen } from "./laptop/speaker";
-import { textureOf, type Say } from "./drawing";
+import { drawnOnce, greyTextureOf, textureOf, type Say } from "./drawing";
 import { rotation } from "./geometry";
 import { HALF_PI } from "./math";
 import { DECK, SPEAKER, TOUCHPAD } from "./models/laptop";
@@ -96,7 +96,8 @@ export class Decals {
   private readonly tableLight: Fixed;
   private readonly screens: Record<ScreenOf, CanvasTexture>;
   private readonly masks: Record<ScreenOf, CanvasTexture>;
-  private readonly batteryTexture: CanvasTexture;
+  /** The canvases of the prints, with their sizes. They are empty except while the prints are drawn. */
+  private readonly sheets: readonly { canvas: HTMLCanvasElement; width: number; height: number }[];
   private readonly prints: CanvasTexture[];
   private readonly drawPrints: () => void;
   private readonly renderer: WebGLRenderer;
@@ -119,14 +120,13 @@ export class Decals {
     const phoneBackMap = textureOf(phoneBack);
     const lidMap = textureOf(lid);
     const keyboardMap = textureOf(keyboard);
-    const phoneMask = textureOf(screenMask(1100, 500, 50), false);
-    const laptopMask = textureOf(screenMask(1100, 690, 14), false);
+    const phoneMask = drawnOnce(greyTextureOf(screenMask(1100, 500, 50)));
+    const laptopMask = drawnOnce(greyTextureOf(screenMask(1100, 690, 14)));
     this.screens = { phone: textureOf(phone.canvas), robot: textureOf(sources.face), laptop: laptop.texture };
     this.masks = { phone: phoneMask, robot: phoneMask, laptop: laptopMask };
-    this.batteryTexture = textureOf(battery);
+    const batteryMap = textureOf(battery);
     this.prints = [
       keyboardMap,
-      laptopMask,
       lidMap,
       backMap,
       phoneBackMap,
@@ -134,7 +134,13 @@ export class Decals {
       metalMap,
       this.screens.phone,
       laptop.texture,
+      batteryMap,
     ];
+    renderer.initTexture(laptopMask);
+    this.sheets = [front, metal, back, phoneBack, lid, keyboard, battery].map((canvas) => {
+      const { width, height } = canvas;
+      return { canvas, width, height };
+    });
     this.drawPrints = () => {
       drawBoardFront(front, metal, say);
       phone.redraw();
@@ -163,7 +169,7 @@ export class Decals {
       }),
     );
     this.boardFront.receiveShadow = true;
-    this.chip = this.add(new MeshStandardMaterial({ map: textureOf(chipPrint()), transparent: true, roughness: 0.7 }));
+    this.chip = this.add(new MeshStandardMaterial({ map: drawnOnce(textureOf(chipPrint())), transparent: true, roughness: 0.7 }));
     this.screen = this.add(
       new MeshPhysicalMaterial({
         color: 0,
@@ -192,7 +198,7 @@ export class Decals {
         transparent: true,
       }),
     );
-    const halo = textureOf(haloCanvas());
+    const halo = drawnOnce(textureOf(haloCanvas()));
     this.halos = lights.map((light) =>
       this.add(
         new MeshBasicMaterial({
@@ -218,7 +224,7 @@ export class Decals {
         depth - 4,
       );
     this.touchpad = this.fix(
-      new MeshBasicMaterial({ map: textureOf(touchpadPrint()), transparent: true, toneMapped: false }),
+      new MeshBasicMaterial({ map: drawnOnce(textureOf(touchpadPrint())), transparent: true, toneMapped: false }),
       new Vector3(x, DECK + 0.7, z),
       FLAT,
       width,
@@ -233,7 +239,7 @@ export class Decals {
       112,
     );
     const lit = (canvas: HTMLCanvasElement, opacity: number, at: Vector3, turn: Quaternion, w: number, h: number) =>
-      this.fix(glowing(textureOf(canvas), opacity), at, turn, w, h);
+      this.fix(glowing(drawnOnce(textureOf(canvas)), opacity), at, turn, w, h);
     this.tableLight = lit(tableGlow(), TABLE_GLOW.day, new Vector3(0, 0.7, 18), FLAT, 500, 384);
     this.rainbow = [
       lit(rainbowStrip(256, 8, 46), 0.5, new Vector3(0, DECK + 0.52, -17), FLAT, 309, 109),
@@ -255,7 +261,7 @@ export class Decals {
       new MeshPhysicalMaterial({ map: lidMap, roughness: 0.35, metalness: 0.4, transparent: true }),
     );
     this.battery = this.add(
-      new MeshStandardMaterial({ map: this.batteryTexture, transparent: true, roughness: 0.6 }),
+      new MeshStandardMaterial({ map: batteryMap, transparent: true, roughness: 0.6 }),
       false,
     );
     this.leavingFace = this.add(
@@ -290,12 +296,17 @@ export class Decals {
 
   /** Draws all prints again, in the current language. */
   redraw() {
+    for (const { canvas, width, height } of this.sheets) {
+      canvas.width = width;
+      canvas.height = height;
+    }
     this.drawPrints();
-    this.batteryTexture.needsUpdate = true;
     for (const texture of this.prints) {
       texture.needsUpdate = true;
       this.renderer.initTexture(texture);
     }
+    // The graphics card has its copies now; together these canvases hold some 40 MB.
+    for (const { canvas } of this.sheets) canvas.width = canvas.height = 0;
   }
 
   setNight(night: boolean) {

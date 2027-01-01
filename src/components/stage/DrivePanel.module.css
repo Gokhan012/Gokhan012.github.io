@@ -25,7 +25,7 @@
 .keys button {
   min-height: 0;
   padding: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.75);
+  border: 2px solid #fff;
   border-radius: 16px;
   background: rgba(12, 18, 30, 0.5);
   touch-action: none;
@@ -122,6 +122,20 @@
   opacity: 1;
 }
 
+/* "Bardak" needs more room than "Kola". */
+@media (max-width: 419px) {
+  .items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .actions .items button {
+    flex: 1 0 auto;
+    width: auto;
+    padding: 0 3px;
+    font-size: 14px;
+  }
+}
 @media (min-width: 960px) {
   .panel {
     left: 52%;

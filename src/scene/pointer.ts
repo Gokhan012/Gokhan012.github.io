@@ -33,6 +33,7 @@ export function listen(pad: HTMLElement, table: Turntable, hooks: Hooks): () => 
   pad.addEventListener(
     "pointerdown",
     (event) => {
+      if (drag) return; // a second finger does not take the model from the first
       const { clientX: x, clientY: y, timeStamp: time, pointerId: id } = event;
       drag = { id, startX: x, startY: y, startTime: time, x, time, far: false };
       table.grab();
@@ -74,7 +75,7 @@ export function listen(pad: HTMLElement, table: Turntable, hooks: Hooks): () => 
   );
 
   const release = (event: PointerEvent) => {
-    if (!drag) return;
+    if (event.pointerId !== drag?.id) return;
     const { far, startTime, time } = drag;
     drag = undefined;
     // The tap comes first: while the model is held, a change on a screen draws the whole picture again.
@@ -83,6 +84,7 @@ export function listen(pad: HTMLElement, table: Turntable, hooks: Hooks): () => 
   };
   pad.addEventListener("pointerup", release, { signal });
   pad.addEventListener("pointercancel", release, { signal });
+  pad.addEventListener("lostpointercapture", release, { signal });
 
   pad.addEventListener(
     "keydown",

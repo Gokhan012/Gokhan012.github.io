@@ -38,7 +38,22 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2027-01-01 | The button that opens the quick view takes the focus itself | Safari does not focus a tapped button, so closing lost the place on the page |
 | 2027-01-01 | Every project card ends with a button "Proje sayfası" / "Project page"; the comparison with legacy hides exactly these links | Gökhan asked for them, legacy has none, and everything around them must stay as it was |
 | 2027-01-01 | Models are packed without rounding into a text file | web servers compress text by themselves, so no browser needs a new feature; 495 KB became 280 KB |
-| 2027-01-01 | Only the studio light became WebP, without loss; the grain picture grew as WebP and stays PNG, the rooms stay as they are | compressing must not change the look |
+| 2027-01-01 | Only the studio light became WebP, without loss; the grain picture followed in 4.5, the rooms stay as they are | compressing must not change the look |
 | 2027-01-01 | The five Turkish letters have their own small font files, cut from the old ones | four files of 15-25 KB were loaded for five letters |
 | 2027-01-01 | three.js 0.128 is built from its single files instead of the bundled one | the same version and code, without the parts nobody uses |
 | 2027-01-01 | The scene deletes all its graphics objects on `pagehide`, unless the browser keeps the page for the way back. It then does not force the context loss | Measured in WebKit: some 300 MB lost per reload without it, some 45 MB with a forced loss, none this way |
+| 2027-01-01 | The picture for moving frames has the size of its largest use, and the refined pictures are freed while something moves | 4.4: graphics memory at 430x932 and scale 3 went from 248 to 183 MB at rest and 162 MB in every transition, same picture |
+| 2027-01-01 | The canvas smooths its own edges only on screens with less than 1.5 pixels per point | the finished picture is smoothed already; on the phone this cost 43 MB |
+| 2027-01-01 | Left out of 4.4: freeing the smoothing buffers at rest, loading room pictures on demand, a smaller format for the sum of the refined picture | the first two risk a stutter when something starts to move, the last one visible bands |
+| 2027-01-01 | The robot and the laptop load after the board stands; the opening ends when they are there | 280 KB that the first picture does not need; a stop chosen earlier waits |
+| 2027-01-01 | Left out of 4.5: preparing the shaders later | they take about 2 s on the slowed test machine, but then the lights of the board would stutter in the opening |
+| 2027-01-01 | Where a colour is changed on purpose, the change is applied to the copy of `legacy/` that is photographed (`tests/baseline/corrections.ts`) | the limit stays at 0.1% and everything else is still compared with the original |
+| 2027-01-01 | In the face and speaker views the header has its plain ground, and on wide screens the texts beside the speaker are hidden | header and texts lay on the bright robot head or the dark laptop, down to a contrast of 1.04 |
+| 2027-01-01 | The letters "GA" and "T" in logos and the drawn taskbar icons are not measured | WCAG 1.4.3 exempts logos and decoration |
+| 2027-01-01 | After a lost graphics context the scene is built again instead of restored | most pictures are kept only on the graphics card since 4.4; the page looks the same afterwards, compared in three engines |
+| 2027-01-01 | What a visitor asks for before the scene can do it waits; a new choice of a stop takes it back | before, such a press was lost |
+| 2027-01-01 | `leave.spec.ts` allows at most three empty textures instead of exactly three | the third exists only if something was drawn before its picture had arrived; fewer is not a leak |
+| 2027-01-01 | Pin legends, voltages, key caps, the GA and T marks, the small code picture and the example vote numbers are not editable in the panel | they are part of the drawing, not text about Gökhan; everything else a visitor can read is data |
+| 2027-01-01 | The scene is also built again when the graphics card is taken away while it is being built | first judged impossible; a test showed the page fell back to its texts for good |
+| 2027-01-01 | Tests press pause once React has taken over the button, and stop the scene before they look at one stop | on a machine without a graphics card the page is slow enough for a press to be lost or the scene to go on; no check was made weaker |
+| 2027-01-01 | The contrast test of the close views is three tests with the time limit of the other tests | one test for five views did not fit into 90 s without a graphics card; what it measures is the same |

@@ -185,7 +185,8 @@
   :global(#todrive) {
     margin-left: 8px;
   }
-  :global([data-view="face"]) :global(#robot) .say {
+  :global([data-view="face"]) :global(#robot) .say,
+  :global([data-view="speaker"]) :global(#pc) .say {
     opacity: 0;
     visibility: hidden;
     transition:

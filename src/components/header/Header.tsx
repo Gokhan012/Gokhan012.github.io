@@ -19,6 +19,8 @@ export function Header() {
   const sound = useStageState((state) => state.sound);
   const failed = useStageState((state) => state.scene === "failed");
   const clear = useStageState((state) => state.scene !== "loading" && state.scene !== "failed");
+  // The robot's head and the laptop reach under the header when they are looked at closely.
+  const covered = useStageState((state) => state.view === "face" || state.view === "speaker");
   const copy = text.shell.header;
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export function Header() {
     styles.header,
     position.under !== "stage" ? styles.below : "",
     position.under === "sections" ? styles.sections : "",
-    clear && position.untouched ? styles.clear : "",
+    clear && position.untouched && !covered ? styles.clear : "",
     failed ? styles.failed : "",
   ];
   return (

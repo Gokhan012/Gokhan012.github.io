@@ -29,16 +29,17 @@ import type { Floor } from "./floor";
 import type { Lights } from "./lights";
 import { clamp, halton, smooth } from "./math";
 import { LIVE, SMALL_PARTS } from "./renderer";
+import { LARGEST } from "./quality";
 import type { CameraRig } from "./rig";
 
 /** Number of passes in a refined picture. */
 export const PASSES = 32;
 
 const screenVertex = "varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}";
-const partVertex = "uniform float z;varying vec2 u;void main(){u=uv*z;gl_Position=vec4(position.xy,0.,1.);}";
+const partVertex = "uniform vec2 z;varying vec2 u;void main(){u=uv*z;gl_Position=vec4(position.xy,0.,1.);}";
 const plainFragment = "uniform sampler2D t;uniform float g;varying vec2 u;void main(){gl_FragColor=texture2D(t,u)*g;}";
 const mixFragment =
-  "uniform sampler2D t,q;uniform float g,z,k;varying vec2 u;void main(){vec4 a=texture2D(q,u*z);gl_FragColor=g<=0.0?a:mix(a,min(texture2D(t,u)*k,1.0),g);}";
+  "uniform sampler2D t,q;uniform float g,k;uniform vec2 z;varying vec2 u;void main(){vec4 a=texture2D(q,u*z);gl_FragColor=g<=0.0?a:mix(a,min(texture2D(t,u)*k,1.0),g);}";
 
 /** A rectangle over the whole picture, to copy or add pictures. */
 class ScreenPass<U extends Record<string, IUniform>> {
@@ -102,7 +103,7 @@ export class Picture {
     CustomBlending,
   );
   private readonly show = new ScreenPass(
-    { t: { value: null as Texture | null }, g: { value: 1 }, z: { value: 1 } },
+    { t: { value: null as Texture | null }, g: { value: 1 }, z: { value: new Vector2(1, 1) } },
     partVertex,
     plainFragment,
     NoBlending,
@@ -112,7 +113,7 @@ export class Picture {
       t: { value: null as Texture | null },
       q: { value: null as Texture | null },
       g: { value: 0 },
-      z: { value: 1 },
+      z: { value: new Vector2(1, 1) },
       k: { value: 1 },
     },
     screenVertex,
@@ -187,9 +188,13 @@ export class Picture {
       return;
     }
     const { x: width, y: height } = renderer.getDrawingBufferSize(this.pixels);
-    if (this.quick?.width !== width || this.quick.height !== height) {
+    const largest = LARGEST(rig.ratio);
+    // One pixel more, so the edge is mixed with the same empty pixels at every size.
+    const roomX = Math.ceil(width * largest) + 1;
+    const roomY = Math.ceil(height * largest) + 1;
+    if (this.quick?.width !== roomX || this.quick.height !== roomY) {
       this.quick?.dispose();
-      this.quick = new WebGLMultisampleRenderTarget(width, height, {
+      this.quick = new WebGLMultisampleRenderTarget(roomX, roomY, {
         minFilter: LinearFilter,
         magFilter: LinearFilter,
         format: RGBAFormat,
@@ -203,7 +208,9 @@ export class Picture {
     const partHeight = Math.round(height * this.resolution);
     this.quick.viewport.set(0, 0, partWidth, partHeight);
     floor.setPixels(partWidth, partHeight);
-    this.show.uniforms.z.value = partWidth / width;
+    // One share for both directions: the rounded height would move every line by a part of a pixel.
+    const share = partWidth / width;
+    this.show.uniforms.z.value.set((share * width) / roomX, (share * height) / roomY);
     renderer.setRenderTarget(this.quick);
     renderer.render(scene, rig.camera);
     renderer.setRenderTarget(null);
@@ -226,6 +233,13 @@ export class Picture {
     this.sum = new WebGLRenderTarget(width, height, { ...options, type: HalfFloatType, depthBuffer: false });
     this.add.uniforms.t.value = this.pass.texture;
     this.blend.uniforms.t.value = this.sum.texture;
+  }
+
+  /** Gives back what only the refined picture needs; it starts again from nothing after every movement. */
+  forgetRefined() {
+    this.pass?.dispose();
+    this.sum?.dispose();
+    this.pass = this.sum = undefined;
   }
 
   /** Adds one more pass to the refined picture. */

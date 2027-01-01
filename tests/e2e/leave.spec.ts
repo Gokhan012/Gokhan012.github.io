@@ -44,6 +44,9 @@ test("a page that is left gives its graphics memory back", async ({ page }) => {
   // Kept for the way back: the scene must still be there.
   expect((await leave(true)).Texture).toBeGreaterThan(20);
 
-  // Three keeps three empty textures of one pixel each.
-  expect(await leave(false)).toEqual({ Texture: 3, Renderbuffer: 0, Framebuffer: 0, VertexArray: 0 });
+  // Three keeps its own empty textures of one pixel each: two, and a third if something was drawn before its picture
+  // had arrived.
+  const { Texture, ...others } = await leave(false);
+  expect(others).toEqual({ Renderbuffer: 0, Framebuffer: 0, VertexArray: 0 });
+  expect(Texture).toBeLessThanOrEqual(3);
 });

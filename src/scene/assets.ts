@@ -1,13 +1,18 @@
 import { unpackModel, type ModelFile } from "./models/files";
 
+/** What the board needs, the first thing the visitor sees. */
 export interface SceneAssets {
-  robot: ModelFile;
-  speaker: ModelFile;
   /** Light recording of a photo studio (Poly Haven, CC0). */
   studio: HTMLImageElement;
   /** Fine surface grain of all materials. */
   grain: HTMLImageElement;
   appLogo: HTMLImageElement;
+}
+
+/** The large models from the CAD files. They belong to the stops behind the phone. */
+export interface SceneModels {
+  robot: ModelFile;
+  speaker: ModelFile;
 }
 
 const images = new Map<string, Promise<HTMLImageElement>>();
@@ -46,7 +51,7 @@ export const roomImages = (wide: boolean, night: boolean) => ROOMS.map((room) =>
 /** The texts on the models are drawn once, so their fonts have to be there first. */
 const fonts = () =>
   Promise.all(
-    ['700 40px "Saira Condensed"', '600 40px "Saira Condensed"', "500 30px Saira", "600 30px Saira"].map((font) =>
+    ['700 40px "Saira Condensed"', '600 40px "Saira Condensed"', '500 40px "Saira Condensed"', "500 30px Saira", "600 30px Saira"].map((font) =>
       document.fonts.load(font, "ğüşıİö"),
     ),
   ).catch(() => undefined);
@@ -60,15 +65,19 @@ export async function loadAssets(wide: boolean, night: boolean, onPart: () => vo
     onPart();
     return result;
   };
-  const [robot, speaker, studio, grain, , appLogo] = await Promise.all([
-    part(loadModel("/scene/robot.txt")),
-    part(loadModel("/scene/hoparlor.txt")),
+  const [studio, grain, , appLogo] = await Promise.all([
     part(loadImage("/scene/isik.webp")),
-    part(loadImage("/scene/yuzey.png")),
+    part(loadImage("/scene/yuzey.webp")),
     // The other rooms follow when the scene stands.
     part(roomImage("kart", wide, night).catch(() => undefined)),
-    loadImage("/images/crewup.png"),
-    fonts(),
+    part(loadImage("/images/crewup.png")),
+    part(fonts()),
   ]);
-  return { robot, speaker, studio, grain, appLogo };
+  return { studio, grain, appLogo };
+}
+
+/** Asked for after everything else, so the line is free for what is seen first. */
+export async function loadModels(): Promise<SceneModels> {
+  const [robot, speaker] = await Promise.all([loadModel("/scene/robot.txt"), loadModel("/scene/hoparlor.txt")]);
+  return { robot, speaker };
 }

@@ -28,7 +28,10 @@ const NIGHT_EXPOSURE = 0.47;
 
 export function createRenderer(canvas: HTMLCanvasElement) {
   patchShaders();
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  // With WebGL 2 the canvas gets finished pictures, and only screens that change are drawn on top of them. On dense
+  // phone screens their outline needs no smoothing of its own, which would cost 50 MB there.
+  const antialias = devicePixelRatio < 1.5 || !("WebGL2RenderingContext" in window);
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias, powerPreference: "high-performance" });
   renderer.outputEncoding = sRGBEncoding;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = DAY_EXPOSURE;

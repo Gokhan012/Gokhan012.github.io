@@ -42,6 +42,7 @@ import { dock } from "./transitions/dock";
 import { driveOff } from "./transitions/drive-off";
 import { Turntable } from "./turntable";
 import { isForward, transitionOf, viewAt } from "./views";
+import type { Model } from "./parts";
 import { World } from "./world";
 import { slides } from "../content/laptop-slides";
 
@@ -85,6 +86,8 @@ export class Stage {
   private faceFrame = -1;
   private readonly time = new FrameTime();
   private nextWarmUp: 1 | 2 | 3 | undefined = 1;
+  /** Machines whose parts are all there. */
+  private machines = 2;
   private touch: { side: -1 | 1; share: number } | undefined;
   private seen = "";
   /** Sideways way of the model when a stop is skipped. */
@@ -121,7 +124,7 @@ export class Stage {
       },
     });
     this.speaker = new SpeakerScreen(say);
-    const models = [buildBoard(), buildPhone(), buildRobot(assets.robot), buildLaptop(assets.speaker)] as const;
+    const models = [buildBoard(), buildPhone(), buildRobot(), buildLaptop()] as const;
     const sources = { say, phone, face: face.canvas, laptop: this.laptop, speaker: this.speaker };
     this.grain = grainTexture(assets.grain);
     this.world = new World(renderer, model, models, this.grain, sources, events.onDrive);
@@ -163,6 +166,13 @@ export class Stage {
     addEventListener("resize", this.forgetSize);
     decals.redraw();
     if (options.night) this.setNight(true);
+  }
+
+  /** The robot, then the laptop: their parts arrive after the board is shown. */
+  add(stop: 2 | 3, model: Model) {
+    this.world.add(stop, model, this.model, this.grain);
+    this.machines = stop + 1;
+    this.stale = true;
   }
 
   /** Something runs that autoplay must not interrupt. */
@@ -318,7 +328,7 @@ export class Stage {
       this.showLive();
     }
     this.fadeTouch(elapsed);
-    if (this.nextWarmUp && from === to && now > this.nextWarmUp * WARM_UP_MS) this.warmUp(this.nextWarmUp);
+    if (this.nextWarmUp && this.nextWarmUp < this.machines && from === to && now > this.nextWarmUp * WARM_UP_MS) this.warmUp(this.nextWarmUp);
     if (this.table.tick(motion, now)) this.dirty = true;
     this.moveMachines(motion, arrived, elapsed);
     this.placeMachines(motion);
@@ -410,6 +420,7 @@ export class Stage {
     this.dirty = false;
     picture.restart();
     this.faceSeen = to === 2;
+    if (table.moving) picture.forgetRefined();
     quality.frame(now, rig.ratio, floor.mirroring);
     picture.resolution = quality.resolution;
     rig.aim(motion);

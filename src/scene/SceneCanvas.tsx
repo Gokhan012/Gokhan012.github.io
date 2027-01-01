@@ -80,9 +80,22 @@ export function SceneCanvas({ start, savedNight, hint, padLabel, canvasClass, on
     load().catch((error: unknown) => {
       if (!stop.signal.aborted) onFail(error);
     });
-    return () => {
+    const leave = (pageGone: boolean) => {
       stop.abort();
-      scene?.dispose();
+      scene?.dispose(pageGone);
+      scene = undefined;
+    };
+    // Safari's engine keeps the graphics memory of a page that was left, some 300 MB after every reload, until the tab
+    // crashes. A page that is kept for the way back (`persisted`) still needs its scene.
+    addEventListener(
+      "pagehide",
+      ({ persisted }) => {
+        if (!persisted) leave(true);
+      },
+      { signal: stop.signal },
+    );
+    return () => {
+      leave(false);
     };
   }, []);
 

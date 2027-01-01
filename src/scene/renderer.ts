@@ -12,6 +12,7 @@ import {
   Texture,
   UnsignedByteType,
   WebGLRenderer,
+  type WebGLRenderTarget,
 } from "three";
 
 import { contextOf, createCanvas } from "./drawing";
@@ -41,7 +42,7 @@ export function setExposure(renderer: WebGLRenderer, night: boolean) {
 }
 
 /** The light of the studio recording. The PNG holds brightness on a logarithmic scale. */
-export function studioLight(renderer: WebGLRenderer, image: HTMLImageElement): Texture {
+export function studioLight(renderer: WebGLRenderer, image: HTMLImageElement): WebGLRenderTarget {
   const { width, height } = image;
   const context = contextOf(createCanvas(width, height));
   context.drawImage(image, 0, 0);
@@ -67,7 +68,7 @@ export function studioLight(renderer: WebGLRenderer, image: HTMLImageElement): T
   source.mapping = EquirectangularReflectionMapping;
   source.needsUpdate = true;
   const generator = new PMREMGenerator(renderer);
-  const environment = generator.fromEquirectangular(source).texture;
+  const environment = generator.fromEquirectangular(source);
   generator.dispose();
   source.dispose();
   return environment;

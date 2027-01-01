@@ -75,8 +75,8 @@ export async function createScene(
       world.drive.press(key, pressed);
     },
     driveSpeed: () => world.drive.effort,
-    dispose: () => {
-      stage.dispose();
+    dispose: (pageGone) => {
+      stage.dispose(pageGone);
     },
   };
 }

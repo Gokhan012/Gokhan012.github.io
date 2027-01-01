@@ -283,6 +283,11 @@ export class Decals {
     return { mesh: this.add(material), home, opacity: material.opacity };
   }
 
+  /** The one screen material shows a single machine at a time, so the other pictures are found only here. */
+  dispose() {
+    for (const texture of [...this.prints, ...Object.values(this.screens)]) texture.dispose();
+  }
+
   /** Draws all prints again, in the current language. */
   redraw() {
     this.drawPrints();

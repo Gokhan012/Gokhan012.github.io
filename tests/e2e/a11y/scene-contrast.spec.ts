@@ -68,10 +68,7 @@ interface MeasurementRow {
 }
 
 async function advance(page: Page, frames: number, step = STEP) {
-  await page.evaluate(
-    ([n, dt]) => (window as unknown as SceneWindow).__test.advance(n, dt),
-    [frames, step] as const,
-  );
+  await page.evaluate(([n, dt]) => (window as unknown as SceneWindow).__test.advance(n, dt), [frames, step] as const);
 }
 
 async function settle(page: Page) {
@@ -304,7 +301,8 @@ async function collectTargets(page: Page, roots: readonly string[], labelPrefix 
               if (r) excludeRects.push(r);
             }
 
-            const label = btn.getAttribute("aria-label") ?? btn.textContent?.replace(/\s+/g, " ").trim().slice(0, 30) ?? "";
+            const label =
+              btn.getAttribute("aria-label") ?? btn.textContent?.replace(/\s+/g, " ").trim().slice(0, 30) ?? "";
             samples.push({
               kind: "border",
               selector: `${describe(btn)} [border]`,
@@ -329,11 +327,19 @@ async function collectTargets(page: Page, roots: readonly string[], labelPrefix 
 async function measureSnapshot(
   page: Page,
   targets: readonly TargetSample[],
-  meta: { stop: string; mode: "day" | "night"; lang: "tr" | "en"; project: string },
+  meta: {
+    stop: string;
+    mode: "day" | "night";
+    lang: "tr" | "en";
+    project: string;
+  },
   clip?: { x: number; y: number; width: number; height: number },
 ): Promise<{ rows: MeasurementRow[]; unmeasurable: string[] }> {
   await settle(page);
-  const withFgBuf = await page.screenshot({ animations: "disabled", ...(clip ? { clip } : {}) });
+  const withFgBuf = await page.screenshot({
+    animations: "disabled",
+    ...(clip ? { clip } : {}),
+  });
   const withoutFgBuf = await page.screenshot({
     animations: "disabled",
     style: HIDE_FOREGROUND_CSS,
@@ -357,11 +363,13 @@ async function measureSnapshot(
       continue;
     }
     const fg: Rgba = { ...parsed, a: parsed.a * target.opacity };
-    const adjustedRects = clip
-      ? target.rects.map((r) => ({ ...r, x: r.x - clip.x, y: r.y - clip.y }))
-      : target.rects;
+    const adjustedRects = clip ? target.rects.map((r) => ({ ...r, x: r.x - clip.x, y: r.y - clip.y })) : target.rects;
     const adjustedExclude = clip
-      ? target.excludeRects?.map((r) => ({ ...r, x: r.x - clip.x, y: r.y - clip.y }))
+      ? target.excludeRects?.map((r) => ({
+          ...r,
+          x: r.x - clip.x,
+          y: r.y - clip.y,
+        }))
       : target.excludeRects;
 
     const result = measureElementContrast(withFg, withoutFg, adjustedRects, fg, {
@@ -429,92 +437,84 @@ function formatReport(rows: readonly MeasurementRow[], failures: readonly Measur
 test.describe("contrast of text and controls over the 3D scene", () => {
   test.setTimeout(SOFTWARE ? 240_000 : 120_000);
 
-  for (const mode of ["day", "night"] as const) {
-    test(`all 4 stops in both languages (${mode})`, async ({ page }, testInfo) => {
+  const cases = (["day", "night"] as const).flatMap((mode) => (["tr", "en"] as const).map((lang) => ({ mode, lang })));
+  for (const { mode, lang } of cases) {
+    test(`all 4 stops (${lang}, ${mode})`, async ({ page }, testInfo) => {
       const project = testInfo.project.name;
       await openFrozenScene(page, mode === "night");
 
       const allRows: MeasurementRow[] = [];
       const allUnmeasurable: string[] = [];
-      let currentLang: "tr" | "en" = "tr";
 
-      const setLanguage = async (lang: "tr" | "en") => {
-        if (currentLang === lang) return;
+      if (lang === "en") {
         await page.evaluate(() => {
           document.querySelector<HTMLElement>("#lang")?.click();
         });
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
         await advance(page, 2);
         await settle(page);
-        currentLang = lang;
-      };
+      }
 
       for (const [stopIndex, stopName] of STOPS.entries()) {
         if (stopIndex > 0) await goToStop(page, stopIndex);
 
-        // Alternate language order so we switch #lang at most once per stop.
-        const langs: readonly ("tr" | "en")[] = stopIndex % 2 === 0 ? ["tr", "en"] : ["en", "tr"];
-        for (const lang of langs) {
-          await setLanguage(lang);
-
-          // 1. Top of page (scrollY = 0): header without its own background + all stage overlays.
-          await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-          await settle(page);
-          const stageTargets = await collectTargets(page, ["header", "#ust", "#inis", "#play", "#hint", ".tag"]);
-          expect(stageTargets.length, `Expected visible targets at ${stopName} (${mode}, ${lang})`).toBeGreaterThan(8);
-          if (stopIndex === 0) {
-            expect(
-              stageTargets.some((t) => t.selector.includes("#hint")),
-              `Expected #hint to be measured at board (${mode}, ${lang})`,
-            ).toBe(true);
-          } else {
-            expect(
-              stageTargets.some((t) => t.selector.includes(".tag")),
-              `Expected .tag label to be measured at ${stopName} (${mode}, ${lang})`,
-            ).toBe(true);
-          }
-
-          const mainSnap = await measureSnapshot(page, stageTargets, {
-            stop: stopName,
-            mode,
-            lang,
-            project,
-          });
-          allRows.push(...mainSnap.rows);
-          allUnmeasurable.push(...mainSnap.unmeasurable);
-
-          // 2. Scrolled slightly (scrollY = 20): header lies over canvas WITH its own background.
-          await page.evaluate(() => window.scrollTo({ top: 20, behavior: "instant" }));
-          await settle(page);
-          await page.evaluate(() =>
-            Promise.all(
-              (document.querySelector("header")?.getAnimations() ?? []).map((a) => a.finished.catch(() => undefined)),
-            ),
-          );
-          const headerTargets = await collectTargets(page, ["header"], "header[bg] ");
-          expect(headerTargets.length).toBeGreaterThan(4);
-          const vw = page.viewportSize()?.width ?? 1440;
-          const headerSnap = await measureSnapshot(
-            page,
-            headerTargets,
-            { stop: stopName, mode, lang, project },
-            { x: 0, y: 0, width: vw, height: 60 },
-          );
-          allRows.push(...headerSnap.rows);
-          allUnmeasurable.push(...headerSnap.unmeasurable);
-
-          // Return to top before switching language or moving to the next stop.
-          await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-          await settle(page);
+        // 1. Top of page (scrollY = 0): header without its own background + all stage overlays.
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await settle(page);
+        const stageTargets = await collectTargets(page, ["header", "#ust", "#inis", "#play", "#hint", ".tag"]);
+        expect(stageTargets.length, `Expected visible targets at ${stopName} (${mode}, ${lang})`).toBeGreaterThan(8);
+        if (stopIndex === 0) {
+          expect(
+            stageTargets.some((t) => t.selector.includes("#hint")),
+            `Expected #hint to be measured at board (${mode}, ${lang})`,
+          ).toBe(true);
+        } else {
+          expect(
+            stageTargets.some((t) => t.selector.includes(".tag")),
+            `Expected .tag label to be measured at ${stopName} (${mode}, ${lang})`,
+          ).toBe(true);
         }
+
+        const mainSnap = await measureSnapshot(page, stageTargets, {
+          stop: stopName,
+          mode,
+          lang,
+          project,
+        });
+        allRows.push(...mainSnap.rows);
+        allUnmeasurable.push(...mainSnap.unmeasurable);
+
+        // 2. Scrolled slightly (scrollY = 20): header lies over canvas WITH its own background.
+        await page.evaluate(() => window.scrollTo({ top: 20, behavior: "instant" }));
+        await settle(page);
+        await page.evaluate(() =>
+          Promise.all(
+            (document.querySelector("header")?.getAnimations() ?? []).map((a) => a.finished.catch(() => undefined)),
+          ),
+        );
+        const headerTargets = await collectTargets(page, ["header"], "header[bg] ");
+        expect(headerTargets.length).toBeGreaterThan(4);
+        const vw = page.viewportSize()?.width ?? 1440;
+        const headerSnap = await measureSnapshot(
+          page,
+          headerTargets,
+          { stop: stopName, mode, lang, project },
+          { x: 0, y: 0, width: vw, height: 60 },
+        );
+        allRows.push(...headerSnap.rows);
+        allUnmeasurable.push(...headerSnap.unmeasurable);
+
+        // Return to top before moving to the next stop.
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await settle(page);
       }
 
       const failures = allRows.filter((r) => r.ratio99 + 0.01 < r.limit);
       const report = formatReport(allRows, failures);
-      console.log(`\n=== SCENE CONTRAST (${project} / ${mode}) ===\n${report}\n`);
+      console.log(`\n=== SCENE CONTRAST (${project} / ${lang} / ${mode}) ===\n${report}\n`);
 
-      expect(allUnmeasurable, `Unmeasurable elements (${project} / ${mode})`).toEqual([]);
-      expect(failures, `Contrast failures (${project} / ${mode}):\n${report}`).toEqual([]);
+      expect(allUnmeasurable, `Unmeasurable elements (${project} / ${lang} / ${mode})`).toEqual([]);
+      expect(failures, `Contrast failures (${project} / ${lang} / ${mode}):\n${report}`).toEqual([]);
     });
   }
 });

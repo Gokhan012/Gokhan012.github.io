@@ -41,3 +41,4 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2027-01-01 | Only the studio light became WebP, without loss; the grain picture grew as WebP and stays PNG, the rooms stay as they are | compressing must not change the look |
 | 2027-01-01 | The five Turkish letters have their own small font files, cut from the old ones | four files of 15-25 KB were loaded for five letters |
 | 2027-01-01 | three.js 0.128 is built from its single files instead of the bundled one | the same version and code, without the parts nobody uses |
+| 2027-01-01 | The scene deletes all its graphics objects on `pagehide`, unless the browser keeps the page for the way back. It then does not force the context loss | Measured in WebKit: some 300 MB lost per reload without it, some 45 MB with a forced loss, none this way |

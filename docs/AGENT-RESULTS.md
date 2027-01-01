@@ -18,3 +18,4 @@ Kept by the conductor, one line per finished task. After every five tasks the sp
 | 4.3 to 4.5 | Codex | review of the conductor | yes | 3 / 0 | black pictures after a lost graphics context, and two cases where a button pressed early did nothing; all repaired with tests |
 | 4.3 to 4.5, round 2 | Codex | review of the conductor | yes | 2 / 0 | other project on the laptop than in the text after a rebuild; a question opened out of sight; both repaired with tests |
 | 4.3 to 4.5 | Antigravity | tour in the browser | yes | 2 / 0 | "Bardak" wider than its button at 390 px, "About me" on two lines at 960 px; both repaired with tests |
+| 4.6 | Codex | data model, schema, build check | sent back once | - | five small points (a CV per language, hidden entries out of the bundle, clearer messages); the structure was right at once, 437 images equal |

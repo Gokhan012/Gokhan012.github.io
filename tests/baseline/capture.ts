@@ -19,6 +19,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "@playwri
 import { freeze, type Frozen } from "./freeze.ts";
 import { browserLock } from "./lock.ts";
 import { encodePng } from "./png.ts";
+import { correct } from "./corrections.ts";
 import { serve } from "./serve.ts";
 
 declare global {
@@ -584,7 +585,7 @@ if (target === "app") {
     stdio: ["ignore", "ignore", "inherit"],
   });
 }
-const server = await serve(join(root, target === "app" ? "build-dev/client" : "legacy"));
+const server = await (target === "app" ? serve(join(root, "build-dev/client")) : serve(join(root, "legacy"), correct));
 const url = server.url;
 const browser = await chromium.launch({
   channel: "chromium",

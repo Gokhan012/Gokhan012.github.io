@@ -1,3 +1,4 @@
+import { canAsk } from "../../content/laptop-slides";
 import { codeQuestions } from "../../content/code-questions";
 import { phoneApps } from "../../content/phone-apps";
 import type { PhoneAppId } from "../../scene/contract";
@@ -10,7 +11,7 @@ const APPS = Object.keys(phoneApps) as PhoneAppId[];
 
 /** Title, text and buttons of each stop. Only the chosen stop is visible. */
 export function StopTexts() {
-  const { text, setQuickViewOpen } = useSite();
+  const { text, pick, setQuickViewOpen } = useSite();
   const stage = useStage();
   const goal = useStageState((state) => state.goal);
   const { shell } = text;
@@ -38,7 +39,7 @@ export function StopTexts() {
       <section id="telefon" className={at(1)}>
         <div className={styles.say}>
           <h2>{shell.phone.title}</h2>
-          <p>{shell.phone.text}</p>
+          {APPS.length > 0 && <p>{shell.phone.text}</p>}
           <div id="apps" className={styles.apps}>
             {APPS.map((id) => (
               <button
@@ -49,7 +50,7 @@ export function StopTexts() {
                   stage.openApp(id);
                 }}
               >
-                {phoneApps[id].name}
+                {phoneApps[id] && pick(phoneApps[id].name)}
               </button>
             ))}
           </div>
@@ -134,35 +135,39 @@ function LaptopText() {
       >
         {close ? copy.zoomOut : copy.details}
       </button>{" "}
-      <button
-        type="button"
-        id="totry"
-        onClick={() => {
-          stage.ask(0);
-        }}
-      >
-        {copy.ask}
-      </button>
-      <div id="ask" className={styles.ask}>
-        <div className={styles.questions}>
-          {codeQuestions.map((entry, i) => (
-            <button
-              key={entry.question.tr}
-              type="button"
-              aria-pressed={question?.index === i}
-              onClick={() => {
-                stage.ask(i);
-              }}
-            >
-              {pick(entry.question)}
-            </button>
-          ))}
-        </div>
-        <p id="asay" className={styles.answer} aria-live="polite">
-          {asked && (question?.answered ? pick(asked.longAnswer) : copy.gathering)}
-        </p>
-        <p className={styles.note}>{copy.sampleNote}</p>
-      </div>
+      {canAsk && (
+        <>
+          <button
+            type="button"
+            id="totry"
+            onClick={() => {
+              stage.ask(0);
+            }}
+          >
+            {copy.ask}
+          </button>
+          <div id="ask" className={styles.ask}>
+            <div className={styles.questions}>
+              {codeQuestions.map((entry, i) => (
+                <button
+                  key={entry.question.tr}
+                  type="button"
+                  aria-pressed={question?.index === i}
+                  onClick={() => {
+                    stage.ask(i);
+                  }}
+                >
+                  {pick(entry.question)}
+                </button>
+              ))}
+            </div>
+            <p id="asay" className={styles.answer} aria-live="polite">
+              {asked && (question?.answered ? pick(asked.longAnswer) : copy.gathering)}
+            </p>
+            <p className={styles.note}>{copy.sampleNote}</p>
+          </div>
+        </>
+      )}
     </div>
   );
 }

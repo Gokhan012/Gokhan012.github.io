@@ -25,7 +25,7 @@ import { HALF_PI } from "./math";
 import { DECK, SPEAKER, TOUCHPAD } from "./models/laptop";
 import type { Piece } from "./pieces";
 import { cover, type LivePlate } from "./plates";
-import { boardCanvas, boardMetalCanvas, chipPrint, drawBoardBack, drawBoardFront } from "./prints/board";
+import { boardCanvas, boardMetalCanvas, chipCanvas, drawChip, drawBoardBack, drawBoardFront } from "./prints/board";
 import {
   drawKeyboard,
   drawLid,
@@ -124,6 +124,8 @@ export class Decals {
     const laptopMask = drawnOnce(greyTextureOf(screenMask(1100, 690, 14)));
     this.screens = { phone: textureOf(phone.canvas), robot: textureOf(sources.face), laptop: laptop.texture };
     this.masks = { phone: phoneMask, robot: phoneMask, laptop: laptopMask };
+    const chip = chipCanvas();
+    const chipMap = textureOf(chip);
     const batteryMap = textureOf(battery);
     this.prints = [
       keyboardMap,
@@ -134,10 +136,11 @@ export class Decals {
       metalMap,
       this.screens.phone,
       laptop.texture,
+      chipMap,
       batteryMap,
     ];
     renderer.initTexture(laptopMask);
-    this.sheets = [front, metal, back, phoneBack, lid, keyboard, battery].map((canvas) => {
+    this.sheets = [front, metal, back, phoneBack, lid, keyboard, battery, chip].map((canvas) => {
       const { width, height } = canvas;
       return { canvas, width, height };
     });
@@ -146,8 +149,9 @@ export class Decals {
       phone.redraw();
       laptop.redraw();
       drawBoardBack(back, say);
-      drawPhoneBack(phoneBack);
-      drawLid(lid);
+      drawChip(chip, say);
+      drawPhoneBack(phoneBack, say);
+      drawLid(lid, say);
       drawKeyboard(keyboard);
       speaker.redraw();
       drawBattery(battery, say);
@@ -169,7 +173,7 @@ export class Decals {
       }),
     );
     this.boardFront.receiveShadow = true;
-    this.chip = this.add(new MeshStandardMaterial({ map: drawnOnce(textureOf(chipPrint())), transparent: true, roughness: 0.7 }));
+    this.chip = this.add(new MeshStandardMaterial({ map: chipMap, transparent: true, roughness: 0.7 }));
     this.screen = this.add(
       new MeshPhysicalMaterial({
         color: 0,

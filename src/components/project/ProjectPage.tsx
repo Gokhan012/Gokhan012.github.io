@@ -1,21 +1,13 @@
-import { phoneApps, phoneTexts } from "../../content/phone-apps";
-import { projects } from "../../content/projects";
+import { phoneTexts } from "../../content/phone-apps";
+import { sectionIds } from "../../content/site";
+import { chapters as projectChapters, links, projects } from "../../content/projects";
 import { findProject, projectPath } from "../../content/projects/pages";
-import type { Language, Localized, Project, ProjectId } from "../../content/types";
+import type { Language, Project } from "../../content/types";
 import { SiteProvider } from "../../shell/SiteProvider";
 import { useSite } from "../../shell/site";
 import { saveSetting } from "../../shell/storage";
 import { ProjectMedia, projectTheme } from "../portfolio/ProjectMedia";
 import styles from "./ProjectPage.module.css";
-
-interface Chapter {
-  title: Localized;
-  text: Localized;
-}
-
-/** The longer texts exist for the apps on the phone of the first screen. */
-const chaptersOf = (id: ProjectId): readonly Chapter[] =>
-  id in phoneApps ? phoneApps[id as keyof typeof phoneApps].about : [];
 
 /** One project with its own address in each language. */
 export function ProjectPage({ slug, language }: { slug: string; language: Language }) {
@@ -43,7 +35,7 @@ function Header({ project }: { project: Project }) {
         {title}
       </a>
       <nav aria-label={header.sectionsLabel}>
-        <a href="/#projeler" onClick={keepLanguage}>
+        <a href={sectionIds.includes("projeler") ? "/#projeler" : "/"} onClick={keepLanguage}>
           {header.sections.projeler}
         </a>
       </nav>
@@ -79,7 +71,7 @@ function Header({ project }: { project: Project }) {
 function Content({ project }: { project: Project }) {
   const { text, language, pick } = useSite();
   const copy = text.portfolio.projects;
-  const chapters = chaptersOf(project.id);
+  const chapters = projectChapters[project.id] ?? [];
   // The robot's card has no line of tools, but its short version has one.
   const tools = pick(project.tools) || pick(project.quick.tools);
   return (
@@ -90,17 +82,17 @@ function Content({ project }: { project: Project }) {
           {project.inProgress && <p className={styles.badge}>{copy.inProgress}</p>}
           <p className={styles.lead}>{pick(project.description)}</p>
           <ul className={styles.points}>
-            {project.points.map((point) => (
-              <li key={point.tr}>{pick(point)}</li>
+            {project.points.map((point, i) => (
+              <li key={i}>{pick(point)}</li>
             ))}
           </ul>
           <h2 className={styles.toolsTitle}>{pick(phoneTexts.tools)}</h2>
           <p>{tools}</p>
-          {project.link && (
-            <a className={styles.link} href={project.link.href} target="_blank" rel="noopener">
-              {pick(project.link.label)}
+          {links[project.id]?.map((link) => (
+            <a key={link.id} className={styles.link} href={link.href} target="_blank" rel="noopener">
+              {pick(link.label)}
             </a>
-          )}
+          ))}
         </div>
         <div className={projectTheme(project.id)}>
           <ProjectMedia id={project.id} />

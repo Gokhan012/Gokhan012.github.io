@@ -8,12 +8,15 @@ export function AppText() {
   const { text, pick } = useSite();
   const open = useStageState((state) => state.app);
   let says = text.shell.phone.homeScreen;
-  if (open) {
-    const { name, kind, description, points, tools, state, about } = phoneApps[open.id];
+  const app = open && phoneApps[open.id];
+  if (open && app) {
+    const { name, kind, description, points, tools, state, about } = app;
     says =
       open.page === "about"
-        ? [name, pick(phoneTexts.about), ...about.map((part) => `${pick(part.title)} ${pick(part.text)}`)].join(". ")
-        : [name, pick(kind), pick(description), ...points.map(pick), tools, pick(state)].join(". ");
+        ? [pick(name), pick(phoneTexts.about), ...about.map((part) => `${pick(part.title)} ${pick(part.text)}`)].join(
+            ". ",
+          )
+        : [pick(name), pick(kind), pick(description), ...points.map(pick), pick(tools), pick(state)].join(". ");
   }
   return (
     <p id="appsay" className="sr-only" aria-live="polite">

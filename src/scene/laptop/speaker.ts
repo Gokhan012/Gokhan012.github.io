@@ -92,7 +92,7 @@ export class SpeakerScreen {
 
     // Title, bands, position
     write(c, this.say(prints.song), 244, 98, headFont(700, 66), "#fff");
-    write(c, "Gökhan Arda", 246, 140, textFont(500, 30), "#a9b4c4");
+    write(c, this.say(prints.author), 246, 140, textFont(500, 30), "#a9b4c4");
     for (const [i, level] of this.levels.entries()) {
       const h = 6 + level * 62;
       box(c, 246 + i * 24, 222 - h, 15, h, 5, i < BANDS * played ? "#ffb65c" : "#4a5568");

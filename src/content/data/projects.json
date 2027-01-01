@@ -1,0 +1,1059 @@
+[
+  {
+    "id": "tanikode",
+    "visible": true,
+    "slug": {
+      "tr": "tanikode",
+      "en": "tanikode"
+    },
+    "inProgress": true,
+    "name": {
+      "tr": "TanıKode",
+      "en": "TanıKode"
+    },
+    "tags": [
+      "masa",
+      "ai"
+    ],
+    "description": {
+      "tr": "Bitirme projemiz. Kodunu dışarıya veremeyen ekipler için, tamamen kendi bilgisayarında çalışan kod asistanı. “Bunu değiştirirsem ne bozulur?” sorusuna kanıtıyla cevap vermek için tasarlandı.",
+      "en": "Our graduation project. A code assistant that runs entirely on your own computer, for teams that cannot share their code. It is designed to answer “what breaks if I change this?” with evidence."
+    },
+    "tools": {
+      "tr": "C#, .NET 10, Roslyn, WPF, SQLite",
+      "en": "C#, .NET 10, Roslyn, WPF, SQLite"
+    },
+    "quick": {
+      "description": {
+        "tr": "Kod sorularını kanıtıyla cevaplamak için tasarlanan, kendi bilgisayarında çalışan kod asistanı. Bitirme projesi, geliştiriliyor.",
+        "en": "A code assistant that runs on your own computer, designed to answer code questions with evidence. Graduation project, in development."
+      },
+      "tools": {
+        "tr": "C#, .NET 10, Roslyn, WPF, SQLite",
+        "en": "C#, .NET 10, Roslyn, WPF, SQLite"
+      }
+    },
+    "points": [
+      {
+        "id": "p1",
+        "text": {
+          "tr": "İnternet ve ekran kartı gerektirmemesi hedefleniyor.",
+          "en": "It aims to need no internet and no graphics card."
+        }
+      },
+      {
+        "id": "p2",
+        "text": {
+          "tr": "Üç kişilik ekip.",
+          "en": "Team of three."
+        }
+      }
+    ],
+    "links": [],
+    "chapters": [],
+    "slide": {
+      "title": {
+        "tr": "TanıKode",
+        "en": "TanıKode"
+      },
+      "summary": {
+        "tr": "Kod asistanı ve bitirme projemiz",
+        "en": "Code assistant and graduation project"
+      },
+      "tools": {
+        "tr": "C#, Roslyn, WPF",
+        "en": "C#, Roslyn, WPF"
+      },
+      "about": {
+        "tr": "Kodunu dışarıya veremeyen ekipler için, tamamen kendi bilgisayarında çalışan kod asistanı. Hâlâ geliştiriliyor.",
+        "en": "A code assistant that runs entirely on your own computer, for teams that cannot share their code. Still in progress."
+      },
+      "allTools": {
+        "tr": "C#, .NET 10, Roslyn, WPF, SQLite",
+        "en": "C#, .NET 10, Roslyn, WPF, SQLite"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "“Bunu değiştirirsem ne bozulur?” sorusuna kanıtlı cevap",
+            "en": "Answers “what breaks if I change this?”"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Yerel yapay zekâ cevaplar, derleyici verisi denetler",
+            "en": "Local AI answers, compiler data checks"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Üç kişilik bitirme projesi ekibi",
+            "en": "Graduation project team of three"
+          }
+        }
+      ]
+    },
+    "role": {
+      "tr": "",
+      "en": ""
+    },
+    "team": {
+      "tr": "",
+      "en": ""
+    },
+    "start": "",
+    "end": "",
+    "screenshots": [],
+    "video": {
+      "src": "",
+      "poster": "",
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    }
+  },
+  {
+    "id": "crewup",
+    "visible": true,
+    "slug": {
+      "tr": "crewup",
+      "en": "crewup"
+    },
+    "inProgress": false,
+    "name": {
+      "tr": "CrewUp",
+      "en": "CrewUp"
+    },
+    "tags": [
+      "mobil",
+      "ai"
+    ],
+    "description": {
+      "tr": "Arkadaş grupları için etkinlik planlama uygulaması. Kim geliyor, kim ne getiriyor, kim kime ne kadar borçlu; hepsi tek yerde.",
+      "en": "An event planning app for groups of friends. Who is coming, who brings what and who owes whom, all in one place."
+    },
+    "tools": {
+      "tr": "Flutter, Riverpod, Supabase, Gemini",
+      "en": "Flutter, Riverpod, Supabase, Gemini"
+    },
+    "quick": {
+      "description": {
+        "tr": "Arkadaş grupları için etkinlik planlama uygulaması. Fişin fotoğrafından tutarı okuyor.",
+        "en": "An event planning app for groups of friends. It reads the total from a photo of the receipt."
+      },
+      "tools": {
+        "tr": "Flutter, Riverpod, Supabase, Gemini",
+        "en": "Flutter, Riverpod, Supabase, Gemini"
+      }
+    },
+    "points": [
+      {
+        "id": "p1",
+        "text": {
+          "tr": "Fişin fotoğrafını çekince tutar ve mağaza adı kendiliğinden doluyor.",
+          "en": "Take a photo of a receipt and the amount and shop name fill themselves in."
+        }
+      },
+      {
+        "id": "p2",
+        "text": {
+          "tr": "Görev paylaşımı, oylama, mesajlaşma ve fotoğraf albümü var.",
+          "en": "It has shared tasks, polls, chat and a photo album."
+        }
+      },
+      {
+        "id": "p3",
+        "text": {
+          "tr": "İki kişilik ekiple geliştirildi.",
+          "en": "Built by a team of two."
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "link1",
+        "href": "https://github.com/Gokhan012/CrewUp",
+        "label": {
+          "tr": "CrewUp’ı GitHub’da incele",
+          "en": "See CrewUp on GitHub"
+        }
+      }
+    ],
+    "chapters": [
+      {
+        "id": "chapter1",
+        "title": {
+          "tr": "Nasıl çalışır?",
+          "en": "How does it work?"
+        },
+        "text": {
+          "tr": "Etkinliği oluşturur, arkadaşlarını davet edersin. Katılım durumu ve takvim aynı yerde görünür.",
+          "en": "Create an event and invite your friends. Replies and the calendar show in one place."
+        }
+      },
+      {
+        "id": "chapter2",
+        "title": {
+          "tr": "Harcamalar",
+          "en": "Expenses"
+        },
+        "text": {
+          "tr": "Masrafı kişi başına paylaştırır, kimin kime ne kadar borçlu olduğunu gösterir.",
+          "en": "It splits the cost per person and shows who owes whom."
+        }
+      },
+      {
+        "id": "chapter3",
+        "title": {
+          "tr": "Fiş okutma",
+          "en": "Receipt scan"
+        },
+        "text": {
+          "tr": "Fişin fotoğrafından tutarı ve mağaza adını yapay zekâ okur.",
+          "en": "AI reads the amount and shop name from a photo of the receipt."
+        }
+      },
+      {
+        "id": "chapter4",
+        "title": {
+          "tr": "Ekip",
+          "en": "Team"
+        },
+        "text": {
+          "tr": "İki kişiyle, Mobil Uygulama Geliştirme dersinin dönem projesi olarak yapıldı.",
+          "en": "Made by two people as the term project of a mobile app development course."
+        }
+      }
+    ],
+    "slide": {
+      "title": {
+        "tr": "CrewUp",
+        "en": "CrewUp"
+      },
+      "summary": {
+        "tr": "Arkadaşlarla etkinlik planlama",
+        "en": "Event planning with friends"
+      },
+      "tools": {
+        "tr": "Flutter, Supabase",
+        "en": "Flutter, Supabase"
+      },
+      "about": {
+        "tr": "Kim geliyor, kim ne getiriyor, kim kime ne kadar borçlu: hepsi tek yerde.",
+        "en": "Who is coming, who brings what, who owes whom: all in one place."
+      },
+      "allTools": {
+        "tr": "Flutter, Riverpod, Supabase, Gemini",
+        "en": "Flutter, Riverpod, Supabase, Gemini"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Fişin fotoğrafından tutar ve mağaza kendiliğinden dolar",
+            "en": "A receipt photo fills in the amount and shop"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Görev paylaşımı, oylama, mesajlaşma ve albüm",
+            "en": "Shared tasks, polls, chat and an album"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "İki kişilik ekiple geliştirildi",
+            "en": "Built by a team of two"
+          }
+        }
+      ]
+    },
+    "role": {
+      "tr": "",
+      "en": ""
+    },
+    "team": {
+      "tr": "",
+      "en": ""
+    },
+    "start": "",
+    "end": "",
+    "screenshots": [],
+    "video": {
+      "src": "",
+      "poster": "",
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    }
+  },
+  {
+    "id": "robot",
+    "visible": true,
+    "slug": {
+      "tr": "getir-gotur-robotu",
+      "en": "fetching-robot"
+    },
+    "inProgress": true,
+    "name": {
+      "tr": "Getir götür robotu",
+      "en": "Fetching robot"
+    },
+    "tags": [
+      "mobil",
+      "donanim",
+      "ai"
+    ],
+    "description": {
+      "tr": "İlk hedef, bir kola kutusunu kavrayıp üstündeki hazneye kendi koyması.",
+      "en": "The first goal is to grip a cola can and put it in its own basket."
+    },
+    "tools": {
+      "tr": "",
+      "en": ""
+    },
+    "quick": {
+      "description": {
+        "tr": "Yüzü ve beyni bir telefon olan ev robotu. Telefon uygulaması ve yüz animasyonları yapılıyor.",
+        "en": "A home robot whose face and brain are a phone. The phone app and face animations are in progress."
+      },
+      "tools": {
+        "tr": "Android, Qwen, ESP32",
+        "en": "Android, Qwen, ESP32"
+      }
+    },
+    "points": [
+      {
+        "id": "p1",
+        "text": {
+          "tr": "Şu an telefon uygulaması ve yüz animasyonları yapılıyor.",
+          "en": "The phone app and face animations are being built now."
+        }
+      },
+      {
+        "id": "p2",
+        "text": {
+          "tr": "Yapay zekâ modeli olarak Qwen 3.5 4B seçildi.",
+          "en": "Qwen 3.5 4B is the chosen AI model."
+        }
+      },
+      {
+        "id": "p3",
+        "text": {
+          "tr": "Animasyonlarda ölçüt: en az pil, en yüksek akıcılık.",
+          "en": "The rule for animations: least battery, smoothest motion."
+        }
+      }
+    ],
+    "links": [],
+    "chapters": [
+      {
+        "id": "chapter1",
+        "title": {
+          "tr": "Nasıl çalışacak?",
+          "en": "How will it work?"
+        },
+        "text": {
+          "tr": "Telefon robotun gövdesine takılacak; görme, düşünme ve yüz ifadeleri aynı cihazda olacak.",
+          "en": "The phone will fit into the robot’s body. Seeing, thinking and expressions will all run on one device."
+        }
+      },
+      {
+        "id": "chapter2",
+        "title": {
+          "tr": "Yüz",
+          "en": "Face"
+        },
+        "text": {
+          "tr": "Gözler karşısındakini izler, getirilecek eşya gözlere çizim olarak yansır.",
+          "en": "The eyes follow the person in front, and the item to fetch appears in them as a drawing."
+        }
+      },
+      {
+        "id": "chapter3",
+        "title": {
+          "tr": "Yapay zekâ",
+          "en": "AI"
+        },
+        "text": {
+          "tr": "Model olarak Qwen 3.5 4B seçildi. Hedef, robotun isteneni anlayıp bulması.",
+          "en": "Qwen 3.5 4B is the chosen model. The goal is for the robot to understand a request and find the item."
+        }
+      },
+      {
+        "id": "chapter4",
+        "title": {
+          "tr": "Şu anki durum",
+          "en": "Current state"
+        },
+        "text": {
+          "tr": "Önce telefon uygulaması ve yüz animasyonları geliştiriliyor.",
+          "en": "The phone app and face animations come first."
+        }
+      }
+    ],
+    "slide": {
+      "title": {
+        "tr": "Getir götür robotu",
+        "en": "Fetching robot"
+      },
+      "summary": {
+        "tr": "Gören, giden, getiren ev robotu",
+        "en": "A home robot that sees, goes and fetches"
+      },
+      "tools": {
+        "tr": "Android, Qwen, ESP32",
+        "en": "Android, Qwen, ESP32"
+      },
+      "about": {
+        "tr": "Evde bir şeyi görüp gidip getirecek robot. Beyni ve yüzü, gövdeye gömülü bir telefon.",
+        "en": "A robot that will see, go and fetch at home. Its brain and face are a phone in the body."
+      },
+      "allTools": {
+        "tr": "Android, Qwen, ESP32",
+        "en": "Android, Qwen, ESP32"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "İlk hedef: kola kutusunu kavrayıp haznesine koymak",
+            "en": "First goal: put a cola can in its basket"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Şu an telefon uygulaması ve yüz animasyonları yapılıyor",
+            "en": "Building the phone app and face animations now"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Yapay zekâ modeli: Qwen 3.5 4B",
+            "en": "AI model: Qwen 3.5 4B"
+          }
+        }
+      ]
+    },
+    "role": {
+      "tr": "",
+      "en": ""
+    },
+    "team": {
+      "tr": "",
+      "en": ""
+    },
+    "start": "",
+    "end": "",
+    "screenshots": [],
+    "video": {
+      "src": "",
+      "poster": "",
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    }
+  },
+  {
+    "id": "fiksera",
+    "visible": true,
+    "slug": {
+      "tr": "fiksera",
+      "en": "fiksera"
+    },
+    "inProgress": false,
+    "name": {
+      "tr": "Fiksera",
+      "en": "Fiksera"
+    },
+    "tags": [
+      "web"
+    ],
+    "description": {
+      "tr": "Fikirlerin toplulukla birlikte bulunduğu, değerlendirildiği ve geliştirildiği web platformu. Yazılım mühendisliği tasarım projesi, üç kişilik ekip.",
+      "en": "A web platform where a community finds, reviews and develops ideas together. Software engineering design project, team of three."
+    },
+    "tools": {
+      "tr": "React, TypeScript, ASP.NET Core",
+      "en": "React, TypeScript, ASP.NET Core"
+    },
+    "quick": {
+      "description": {
+        "tr": "Fikirlerin toplulukla değerlendirilip geliştirildiği web platformu. Üç kişilik ekip.",
+        "en": "A web platform where a community rates and develops ideas. Team of three."
+      },
+      "tools": {
+        "tr": "React, TypeScript, ASP.NET Core",
+        "en": "React, TypeScript, ASP.NET Core"
+      }
+    },
+    "points": [],
+    "links": [],
+    "chapters": [],
+    "slide": {
+      "title": {
+        "tr": "Fiksera",
+        "en": "Fiksera"
+      },
+      "summary": {
+        "tr": "Fikirleri toplulukla geliştiren platform",
+        "en": "A platform for growing ideas together"
+      },
+      "tools": {
+        "tr": "React, ASP.NET Core",
+        "en": "React, ASP.NET Core"
+      },
+      "about": {
+        "tr": "Fikirlerin toplulukla birlikte bulunduğu, değerlendirildiği ve geliştirildiği web platformu.",
+        "en": "A web platform where a community finds, reviews and develops ideas together."
+      },
+      "allTools": {
+        "tr": "React, TypeScript, ASP.NET Core",
+        "en": "React, TypeScript, ASP.NET Core"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Yazılım mühendisliği tasarım projesi",
+            "en": "Software engineering design project"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Üç kişilik ekip",
+            "en": "Team of three"
+          }
+        }
+      ]
+    },
+    "role": {
+      "tr": "",
+      "en": ""
+    },
+    "team": {
+      "tr": "",
+      "en": ""
+    },
+    "start": "",
+    "end": "",
+    "screenshots": [],
+    "video": {
+      "src": "",
+      "poster": "",
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    }
+  },
+  {
+    "id": "kutu",
+    "visible": true,
+    "slug": {
+      "tr": "kutu",
+      "en": "kutu"
+    },
+    "inProgress": false,
+    "name": {
+      "tr": "Kutu",
+      "en": "Kutu"
+    },
+    "tags": [
+      "mobil",
+      "donanim"
+    ],
+    "description": {
+      "tr": "Telefondan yönetilen gerçek bir kutu. Android uygulaması Bluetooth ile Arduino’ya bağlanıyor, kilidi yönetiyor ve sensör verilerini gösteriyor.",
+      "en": "A real box you control from your phone. The Android app connects to an Arduino over Bluetooth, runs the lock and shows sensor data."
+    },
+    "tools": {
+      "tr": ".NET MAUI, Arduino, HC-05 / HC-06",
+      "en": ".NET MAUI, Arduino, HC-05 / HC-06"
+    },
+    "quick": {
+      "description": {
+        "tr": "Telefondan Bluetooth ile kilitlenip açılan gerçek bir kutu.",
+        "en": "A real box locked and unlocked from a phone over Bluetooth."
+      },
+      "tools": {
+        "tr": ".NET MAUI, Arduino, HC-05 / HC-06",
+        "en": ".NET MAUI, Arduino, HC-05 / HC-06"
+      }
+    },
+    "points": [
+      {
+        "id": "p1",
+        "text": {
+          "tr": "Kilidi açıp kapatıyor, şifreyi değiştiriyor.",
+          "en": "Locks and unlocks it, and changes the passcode."
+        }
+      },
+      {
+        "id": "p2",
+        "text": {
+          "tr": "LCD ekrana mesaj yolluyor.",
+          "en": "Sends messages to the LCD."
+        }
+      }
+    ],
+    "links": [],
+    "chapters": [
+      {
+        "id": "chapter1",
+        "title": {
+          "tr": "Nasıl çalışır?",
+          "en": "How does it work?"
+        },
+        "text": {
+          "tr": "Telefon, kutunun içindeki Arduino’ya Bluetooth modülüyle bağlanır ve komut gönderir.",
+          "en": "The phone connects to the Arduino in the box through a Bluetooth module and sends commands."
+        }
+      },
+      {
+        "id": "chapter2",
+        "title": {
+          "tr": "Kilit ve şifre",
+          "en": "Lock and passcode"
+        },
+        "text": {
+          "tr": "Kutu telefondan kilitlenip açılır, şifresi de uygulamadan değiştirilir.",
+          "en": "Lock and unlock the box by phone and change its passcode in the app."
+        }
+      },
+      {
+        "id": "chapter3",
+        "title": {
+          "tr": "Ekran",
+          "en": "Screen"
+        },
+        "text": {
+          "tr": "Uygulamadan yazılan mesaj kutunun LCD ekranında görünür.",
+          "en": "A message typed in the app shows on the box’s LCD."
+        }
+      },
+      {
+        "id": "chapter4",
+        "title": {
+          "tr": "Sensörler",
+          "en": "Sensors"
+        },
+        "text": {
+          "tr": "Kutudaki sensörlerin verileri uygulamada gösterilir.",
+          "en": "The app shows data from the sensors in the box."
+        }
+      }
+    ],
+    "slide": {
+      "title": {
+        "tr": "Kutu",
+        "en": "Kutu"
+      },
+      "summary": {
+        "tr": "Telefondan açılan Bluetooth kutu",
+        "en": "A Bluetooth box you open by phone"
+      },
+      "tools": {
+        "tr": ".NET MAUI, Arduino",
+        "en": ".NET MAUI, Arduino"
+      },
+      "about": {
+        "tr": "Telefondan yönetilen gerçek bir kutu. Android uygulaması Bluetooth ile Arduino’ya bağlanır.",
+        "en": "A real box you control by phone. The Android app connects to an Arduino over Bluetooth."
+      },
+      "allTools": {
+        "tr": ".NET MAUI, Arduino, HC-05 / HC-06",
+        "en": ".NET MAUI, Arduino, HC-05 / HC-06"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Kilidi açıp kapatır, şifreyi değiştirir",
+            "en": "Locks, unlocks and changes the passcode"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "LCD ekrana mesaj yollar",
+            "en": "Sends messages to the LCD"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Sensör verilerini gösterir",
+            "en": "Shows sensor data"
+          }
+        }
+      ]
+    },
+    "role": {
+      "tr": "",
+      "en": ""
+    },
+    "team": {
+      "tr": "",
+      "en": ""
+    },
+    "start": "",
+    "end": "",
+    "screenshots": [],
+    "video": {
+      "src": "",
+      "poster": "",
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    }
+  },
+  {
+    "id": "turnike",
+    "visible": true,
+    "slug": {
+      "tr": "yuz-taniyan-turnike",
+      "en": "face-recognition-turnstile"
+    },
+    "inProgress": false,
+    "name": {
+      "tr": "Yüz tanıyan turnike",
+      "en": "Face recognition turnstile"
+    },
+    "tags": [
+      "masa",
+      "ai"
+    ],
+    "description": {
+      "tr": "Yüzünü tanıdığı kişiyi geçiren giriş kontrol sistemi. Göz kırpmayı izleyerek karşısındakinin fotoğraf değil, canlı biri olduğunu denetliyor.",
+      "en": "An access control system that lets in the people it recognises. It watches for blinks to check that it is looking at a live person and not a photo."
+    },
+    "tools": {
+      "tr": "Python, InsightFace, MediaPipe, OpenCV, SQLite",
+      "en": "Python, InsightFace, MediaPipe, OpenCV, SQLite"
+    },
+    "quick": {
+      "description": {
+        "tr": "Fotoğrafla canlı kişiyi ayırt eden giriş kontrol sistemi.",
+        "en": "An access control system that tells a live person from a photo."
+      },
+      "tools": {
+        "tr": "Python, InsightFace, MediaPipe, OpenCV",
+        "en": "Python, InsightFace, MediaPipe, OpenCV"
+      }
+    },
+    "points": [
+      {
+        "id": "p1",
+        "text": {
+          "tr": "İş yükü işlemci çekirdeklerine dağıtıldı, yüz karşılaştırması vektörel hesaplanıyor.",
+          "en": "The work is spread across processor cores and faces are compared with vector maths."
+        }
+      },
+      {
+        "id": "p2",
+        "text": {
+          "tr": "Kayıtlar arka planda yazıldığı için görüntü beklemiyor.",
+          "en": "Records are written in the background, so the video never waits."
+        }
+      }
+    ],
+    "links": [],
+    "chapters": [],
+    "slide": {
+      "title": {
+        "tr": "Yüz tanıyan turnike",
+        "en": "Face recognition turnstile"
+      },
+      "summary": {
+        "tr": "Canlılık kontrollü giriş sistemi",
+        "en": "Access control with a liveness check"
+      },
+      "tools": {
+        "tr": "Python, InsightFace, OpenCV",
+        "en": "Python, InsightFace, OpenCV"
+      },
+      "about": {
+        "tr": "Yüzünü tanıdığı kişiyi geçiren giriş kontrol sistemi.",
+        "en": "An access control system that lets in people it knows."
+      },
+      "allTools": {
+        "tr": "Python, InsightFace, MediaPipe, OpenCV, SQLite",
+        "en": "Python, InsightFace, MediaPipe, OpenCV, SQLite"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Göz kırpmayı izler: fotoğraf değil, canlı biri mi?",
+            "en": "Watches for blinks: a live person or a photo?"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Yüz karşılaştırması vektörel hesaplanır",
+            "en": "Compares faces with vector maths"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Kayıtlar arka planda yazılır, görüntü beklemez",
+            "en": "Writes records in the background"
+          }
+        }
+      ]
+    },
+    "role": {
+      "tr": "",
+      "en": ""
+    },
+    "team": {
+      "tr": "",
+      "en": ""
+    },
+    "start": "",
+    "end": "",
+    "screenshots": [],
+    "video": {
+      "src": "",
+      "poster": "",
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    }
+  },
+  {
+    "id": "smart",
+    "visible": true,
+    "slug": {
+      "tr": "smartcapture",
+      "en": "smartcapture"
+    },
+    "inProgress": false,
+    "name": {
+      "tr": "SmartCapture",
+      "en": "SmartCapture"
+    },
+    "tags": [
+      "masa"
+    ],
+    "description": {
+      "tr": "Kısayol tuşuyla ekranın istediğin bölümünü yakalayan ekran görüntüsü aracı.",
+      "en": "A screenshot tool that captures any part of the screen with a shortcut key."
+    },
+    "tools": {
+      "tr": "C#, .NET MAUI",
+      "en": "C#, .NET MAUI"
+    },
+    "quick": {
+      "description": {
+        "tr": "Kısayol tuşuyla çalışan ekran görüntüsü aracı.",
+        "en": "A screenshot tool that works with a shortcut key."
+      },
+      "tools": {
+        "tr": "C#, .NET MAUI",
+        "en": "C#, .NET MAUI"
+      }
+    },
+    "points": [],
+    "links": [
+      {
+        "id": "link1",
+        "href": "https://github.com/Gokhan012/SmartCapture",
+        "label": {
+          "tr": "SmartCapture’ı GitHub’da incele",
+          "en": "See SmartCapture on GitHub"
+        }
+      }
+    ],
+    "chapters": [],
+    "slide": {
+      "title": {
+        "tr": "SmartCapture",
+        "en": "SmartCapture"
+      },
+      "summary": {
+        "tr": "Kısayolla ekran görüntüsü aracı",
+        "en": "Screenshot tool with a shortcut"
+      },
+      "tools": {
+        "tr": "C#, .NET MAUI",
+        "en": "C#, .NET MAUI"
+      },
+      "about": {
+        "tr": "Kısayol tuşuyla ekranın istediğin bölümünü yakalayan ekran görüntüsü aracı.",
+        "en": "A screenshot tool that captures any part of the screen with a shortcut key."
+      },
+      "allTools": {
+        "tr": "C#, .NET MAUI",
+        "en": "C#, .NET MAUI"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Kısayol tuşuyla hemen açılır",
+            "en": "Opens at once with a shortcut key"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "Yalnızca seçtiğin bölümü alır",
+            "en": "Captures only the part you pick"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Kaynak kodu GitHub’da açık",
+            "en": "Source code is on GitHub"
+          }
+        }
+      ]
+    },
+    "role": {
+      "tr": "",
+      "en": ""
+    },
+    "team": {
+      "tr": "",
+      "en": ""
+    },
+    "start": "",
+    "end": "",
+    "screenshots": [],
+    "video": {
+      "src": "",
+      "poster": "",
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    }
+  },
+  {
+    "id": "hoparlor",
+    "visible": true,
+    "slug": {
+      "tr": "ekranli-hoparlor",
+      "en": "speaker-with-a-screen"
+    },
+    "inProgress": false,
+    "name": {
+      "tr": "Ekranlı hoparlör",
+      "en": "Speaker with a screen"
+    },
+    "tags": [
+      "donanim"
+    ],
+    "description": {
+      "tr": "Kasasını kendim tasarladığım Bluetooth hoparlör. Ortasında 3,5 inç dokunmatik ekran, iki yanında birer hoparlör var.",
+      "en": "A Bluetooth speaker whose case I designed. It has a 3.5-inch touchscreen in the middle and a speaker on each side."
+    },
+    "tools": {
+      "tr": "3B tasarım, Bluetooth",
+      "en": "3D design, Bluetooth"
+    },
+    "quick": {
+      "description": {
+        "tr": "Kasasını tasarladığım, ortasında dokunmatik ekran olan Bluetooth hoparlör.",
+        "en": "A Bluetooth speaker with a touchscreen in the middle; I designed its case."
+      },
+      "tools": {
+        "tr": "3B tasarım, Bluetooth",
+        "en": "3D design, Bluetooth"
+      }
+    },
+    "points": [
+      {
+        "id": "p1",
+        "text": {
+          "tr": "Arkada Tip-C girişi ve güç anahtarı bulunuyor.",
+          "en": "The USB-C port and power switch are at the back."
+        }
+      }
+    ],
+    "links": [],
+    "chapters": [],
+    "slide": {
+      "title": {
+        "tr": "Ekranlı hoparlör",
+        "en": "Speaker with a screen"
+      },
+      "summary": {
+        "tr": "3,5 inç dokunmatik ekranlı, kendi tasarımım",
+        "en": "My own design with a 3.5-inch touchscreen"
+      },
+      "tools": {
+        "tr": "3B tasarım, Bluetooth",
+        "en": "3D design, Bluetooth"
+      },
+      "about": {
+        "tr": "Kasasını kendim tasarladığım Bluetooth hoparlör.",
+        "en": "A Bluetooth speaker with a case I designed myself."
+      },
+      "allTools": {
+        "tr": "3B tasarım, Bluetooth",
+        "en": "3D design, Bluetooth"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "text": {
+            "tr": "Ortasında 3,5 inç dokunmatik ekran var",
+            "en": "A 3.5-inch touchscreen in the middle"
+          }
+        },
+        {
+          "id": "p2",
+          "text": {
+            "tr": "İki yanda birer hoparlör",
+            "en": "One speaker on each side"
+          }
+        },
+        {
+          "id": "p3",
+          "text": {
+            "tr": "Arkada Tip-C girişi ve güç anahtarı",
+            "en": "USB-C port and power switch at the back"
+          }
+        }
+      ]
+    },
+    "role": {
+      "tr": "",
+      "en": ""
+    },
+    "team": {
+      "tr": "",
+      "en": ""
+    },
+    "start": "",
+    "end": "",
+    "screenshots": [],
+    "video": {
+      "src": "",
+      "poster": "",
+      "alt": {
+        "tr": "",
+        "en": ""
+      }
+    }
+  }
+]

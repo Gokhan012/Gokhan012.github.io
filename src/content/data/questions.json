@@ -1,0 +1,178 @@
+{
+  "questions": [
+    {
+      "id": "q1",
+      "question": {
+        "tr": "Topla değişirse ne etkilenir?",
+        "en": "What breaks if Topla changes?"
+      },
+      "marked": [
+        0
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "file": {
+            "tr": "OdemeServisi.cs",
+            "en": "OdemeServisi.cs"
+          },
+          "line": 41,
+          "confirmed": true
+        },
+        {
+          "id": "e2",
+          "file": {
+            "tr": "FaturaYazici.cs",
+            "en": "FaturaYazici.cs"
+          },
+          "line": 18,
+          "confirmed": true
+        },
+        {
+          "id": "e3",
+          "file": {
+            "tr": "SepetTesti.cs",
+            "en": "SepetTesti.cs"
+          },
+          "line": 9,
+          "confirmed": true
+        },
+        {
+          "id": "e4",
+          "file": {
+            "tr": "RaporEkrani.cs",
+            "en": "RaporEkrani.cs"
+          },
+          "line": 30,
+          "confirmed": false
+        }
+      ],
+      "answer": {
+        "tr": "3 yer etkilenir: ödeme, fatura ve bir test.",
+        "en": "3 places: payment, invoice and a test."
+      },
+      "longAnswer": {
+        "tr": "Üç yer etkilenir: ödeme, fatura ve bir test. Rapor ekranı da öne sürülmüştü; derleyici verisinde öyle bir çağrı bulunmadığı için cevaptan çıkarıldı.",
+        "en": "Three places are affected: payment, invoice and a test. The report screen was also suggested, but compiler data shows no such call, so it was removed from the answer."
+      }
+    },
+    {
+      "id": "q2",
+      "question": {
+        "tr": "İndirim nereden geliyor?",
+        "en": "Where does the discount come from?"
+      },
+      "marked": [
+        4
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "file": {
+            "tr": "Sepet.cs",
+            "en": "Sepet.cs"
+          },
+          "line": 16,
+          "confirmed": true
+        },
+        {
+          "id": "e2",
+          "file": {
+            "tr": "Indirim.cs",
+            "en": "Indirim.cs"
+          },
+          "line": 7,
+          "confirmed": true
+        },
+        {
+          "id": "e3",
+          "file": {
+            "tr": "Uye.cs",
+            "en": "Uye.cs"
+          },
+          "line": 22,
+          "confirmed": true
+        }
+      ],
+      "answer": {
+        "tr": "Üyenin seviyesinden geliyor.",
+        "en": "From the member’s level."
+      },
+      "longAnswer": {
+        "tr": "Üyenin seviyesinden geliyor. Topla, Indirim.Bul’u çağırıyor; o da üyenin seviyesine bakıyor. Üç adımın da satırı gösteriliyor.",
+        "en": "From the member’s level. Topla calls Indirim.Bul, which looks at the member’s level. Each of the three steps is shown with its line."
+      }
+    },
+    {
+      "id": "q3",
+      "question": {
+        "tr": "Kargo ücreti nasıl hesaplanıyor?",
+        "en": "How is shipping calculated?"
+      },
+      "marked": [],
+      "evidence": [],
+      "answer": {
+        "tr": "Bu kodda kargo hesabı yok.",
+        "en": "This code has no shipping calculation."
+      },
+      "longAnswer": {
+        "tr": "Bu kodda kargo hesabı yok. Kanıt bulamadığı için tahmin yürütmüyor, bulamadığını söylüyor.",
+        "en": "This code has no shipping calculation. With no evidence it does not guess; it says it found none."
+      }
+    }
+  ],
+  "codeSample": {
+    "file": {
+      "tr": "Sepet.cs",
+      "en": "Sepet.cs"
+    },
+    "firstLine": 12,
+    "lines": [
+      "decimal Topla()",
+      "{",
+      " var ara = Urunler",
+      " .Sum(u => u.Tutar);",
+      " var ind = Indirim.Bul();",
+      " return ara - ind;",
+      "}"
+    ]
+  },
+  "questionTexts": {
+    "sample": {
+      "tr": "Örnek gösterim",
+      "en": "Sample demo"
+    },
+    "searching": {
+      "tr": "Kodda kanıt arıyor",
+      "en": "Searching the code for evidence"
+    },
+    "checking": {
+      "tr": "Derleyici verisiyle denetliyor",
+      "en": "Checking against compiler data"
+    },
+    "looking": {
+      "tr": "Kanıt var mı, bakıyor",
+      "en": "Checking whether there is evidence"
+    },
+    "verified": {
+      "tr": "Denetlenmiş kanıtlar",
+      "en": "Verified evidence"
+    },
+    "notFound": {
+      "tr": "Kanıt bulunamadı",
+      "en": "No evidence found"
+    },
+    "noCall": {
+      "tr": "çağrı yok",
+      "en": "no such call"
+    },
+    "line": {
+      "tr": "satır",
+      "en": "line"
+    },
+    "brand": {
+      "tr": "TanıKode",
+      "en": "TanıKode"
+    }
+  }
+}

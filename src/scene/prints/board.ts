@@ -266,12 +266,11 @@ export const boardCanvas = () => createCanvas(WIDTH, HEIGHT);
 export const boardMetalCanvas = () => createCanvas(WIDTH / 2, HEIGHT / 2);
 
 /** The print on the chip. */
-export function chipPrint() {
-  const canvas = createCanvas(1400, 290);
+export const chipCanvas = () => createCanvas(1400, 290);
+export function drawChip(canvas: HTMLCanvasElement, say: Say) {
   const c = contextOf(canvas);
-  write(c, "GÖKHAN MCU", 700, 130, "700 104px sans-serif", "#b4b8bc", "center");
-  write(c, "8 bit, 16 MHz", 700, 225, "500 70px sans-serif", "#94989c", "center");
+  write(c, say(prints.chip), 700, 130, "700 104px sans-serif", "#b4b8bc", "center");
+  write(c, say(prints.spec), 700, 225, "500 70px sans-serif", "#94989c", "center");
   dot(c, 0, 145, 62, "#070809");
   dot(c, 110, 235, 17, "#94989c");
-  return canvas;
 }

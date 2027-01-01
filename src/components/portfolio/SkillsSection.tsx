@@ -1,3 +1,5 @@
+import { sectionIds } from "../../content/site";
+import { projectPath } from "../../content/projects/pages";
 import { useState, type MouseEvent } from "react";
 
 import { projectsById, skillProjectOrder, skills } from "../../content/projects";
@@ -11,12 +13,13 @@ interface SkillsSectionProps {
 }
 
 export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
-  const { text, pick } = useSite();
+  const { text, pick, language } = useSite();
   const [selectedSkill, setSelectedSkill] = useState<number | null>(null);
 
   const activeProjects = selectedSkill !== null ? skills[selectedSkill]?.projects : undefined;
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, id: ProjectId) => {
+    if (!sectionIds.includes("projeler")) return;
     event.preventDefault();
     onSelectProject(id);
   };
@@ -43,11 +46,12 @@ export function SkillsSection({ onSelectProject }: SkillsSectionProps) {
           <div id="hangi" className={styles.links}>
             {skillProjectOrder.map((id) => {
               const project = projectsById[id];
+              if (!project) return null;
               const dimmed = activeProjects !== undefined && !activeProjects.includes(id);
               return (
                 <a
                   key={id}
-                  href={`#p-${id}`}
+                  href={sectionIds.includes("projeler") ? `#p-${id}` : projectPath(id, language)}
                   data-p={id}
                   className={dimmed ? styles.dimmed : undefined}
                   onClick={(event) => handleLinkClick(event, id)}

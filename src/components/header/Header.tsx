@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import type { Stop } from "../../scene/contract";
 import { useSite } from "../../shell/site";
-import { MENU } from "../../shell/stage/page-position";
+import { menuIds as MENU } from "../../content/site";
 import { useStage, useStageState } from "../../shell/stage/use-stage";
 import styles from "./Header.module.css";
 

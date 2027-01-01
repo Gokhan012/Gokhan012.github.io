@@ -578,9 +578,9 @@ export class StageController {
   private showSeen() {
     const { camera } = this.live;
     if (!camera) return;
-    const { cameraLooks, cameraSees, items } = messages[this.language].shell.robot;
+    const { cameraLooks, cameraSees, items, distanceUnit } = messages[this.language].shell.robot;
     const { item, distanceCm } = this.seen;
-    camera.textContent = item ? `${cameraSees} ${items[item]}, ${String(distanceCm)} cm` : cameraLooks;
+    camera.textContent = item ? `${cameraSees} ${items[item]}, ${String(distanceCm)} ${distanceUnit}` : cameraLooks;
   }
 
   // ---- Every frame

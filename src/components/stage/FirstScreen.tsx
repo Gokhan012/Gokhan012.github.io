@@ -1,3 +1,4 @@
+import { sectionIds } from "../../content/site";
 import { SceneCanvas } from "../../scene/SceneCanvas";
 import { useSite } from "../../shell/site";
 import { readSetting } from "../../shell/storage";
@@ -13,6 +14,7 @@ import { StopTexts } from "./StopTexts";
 
 /** The 3D scene that fills the first window and scrolls away with the page. */
 export function FirstScreen() {
+  const first = sectionIds[0];
   const { text } = useSite();
   const stage = useStage();
   const scene = useStageState((state) => state.scene);
@@ -74,18 +76,20 @@ export function FirstScreen() {
       {scene !== "failed" && (
         <>
           <PlayButton />
-          <a
-            id="inis"
-            className={styles.down}
-            href="#hak"
-            onClick={(event) => {
-              event.preventDefault();
-              stage.scrollToSection("hak");
-            }}
-          >
-            <span>{copy.down}</span>
-            <Icon name="scroll" />
-          </a>
+          {first && (
+            <a
+              id="inis"
+              className={styles.down}
+              href={`#${first}`}
+              onClick={(event) => {
+                event.preventDefault();
+                stage.scrollToSection(first);
+              }}
+            >
+              <span>{copy.down}</span>
+              <Icon name="scroll" />
+            </a>
+          )}
         </>
       )}
     </div>

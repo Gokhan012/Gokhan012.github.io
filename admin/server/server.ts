@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Api, Content, State } from "../api.ts";
 import { formSchema, type Content as Checked } from "../../content-check/schema.ts";
 import { Files, Failure, parseJson } from "./files.ts";
-import { draftId, drafts, previewProblems, publishDraft, saveDraft } from "./drafts.ts";
+import { deleteDraft, draftId, drafts, previewProblems, publishDraft, saveDraft } from "./drafts.ts";
 import { Repository } from "./git.ts";
 import { inventory, mediaPath, upload, uploadLimit } from "./media.ts";
 import { panelAssets } from "./panel.ts";
@@ -90,7 +90,7 @@ export async function startAdmin(root: string, makePreview: (files: Files, panel
         const { dir, name } = mediaPath(src);
         const list = await inventory(files, files.snapshot().content, drafts(files));
         if (list.find((f) => f.src === src)?.usedBy.length)
-          throw new Failure(409, "Önce dosyanın kullanıldığı alanları değiştirin.");
+          throw new Failure(409, "Önce dosyanın kullanıldığı alanları değiştir.");
         files.remove(dir, name);
         return { media: list.filter((f) => f.src !== src) };
       }
@@ -98,13 +98,13 @@ export async function startAdmin(root: string, makePreview: (files: Files, panel
         saveDraft(files, body);
         return { drafts: drafts(files) };
       case "POST /api/drafts/delete": {
-        const { id } = z.strictObject({ id: draftId }).parse(body);
-        files.remove("admin/drafts", id + ".json");
+        const { id, changed } = z.strictObject({ id: draftId, changed: z.string() }).parse(body);
+        deleteDraft(files, id, changed);
         return { drafts: drafts(files) };
       }
       case "POST /api/drafts/publish": {
-        const input = z.strictObject({ id: draftId, version }).parse(body);
-        publishDraft(files, input.id, input.version);
+        const input = z.strictObject({ id: draftId, changed: z.string(), version }).parse(body);
+        publishDraft(files, input.id, input.changed, input.version);
         preview?.update(files.snapshot().content as Checked);
         return state();
       }
@@ -161,7 +161,7 @@ export async function startAdmin(root: string, makePreview: (files: Files, panel
     } catch (error) {
       if (error instanceof Failure) respond(error.status, { message: error.message, problems: error.problems });
       else if (error instanceof z.ZodError) respond(422, { message: "İstek alanları eksik veya geçersiz." });
-      else respond(500, { message: "İşlem tamamlanamadı. Dosyaları ve erişim izinlerini kontrol edin." });
+      else respond(500, { message: "İşlem tamamlanamadı. Dosyaları ve erişim izinlerini kontrol et." });
     }
   });
   server.listen(0, "127.0.0.1");

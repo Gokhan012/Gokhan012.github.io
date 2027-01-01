@@ -40,8 +40,9 @@ export async function startPreview(files: Files, panel: string): Promise<Preview
   const waiting: (() => void)[] = [];
   const settle = () => {
     if (rendering || !change) return;
-    change();
+    const apply = change;
     change = undefined;
+    apply();
     for (const go of waiting.splice(0)) go();
   };
 
@@ -79,12 +80,14 @@ export async function startPreview(files: Files, panel: string): Promise<Preview
             res.end(bytes);
             return;
           }
-          const isPage = path.endsWith("/") || path.endsWith(".data");
+          const isPage = path.endsWith("/") || path.endsWith(".data") || /^\/(en|projeler)(\/[^.]*)?$/.test(path);
           if (!isPage) {
             next();
             return;
           }
           const render = () => {
+            // Gone while it waited: it would never say that it is over.
+            if (res.closed || res.destroyed) return;
             rendering++;
             res.once("close", () => {
               rendering--;
@@ -120,8 +123,8 @@ export async function startPreview(files: Files, panel: string): Promise<Preview
   return {
     origin: "http://127.0.0.1:" + address.port,
     update(next) {
-      if (JSON.stringify(next) === JSON.stringify(content)) return;
       change = () => {
+        if (JSON.stringify(next) === JSON.stringify(content)) return;
         content = next;
         for (const env of Object.values(server.environments)) env.moduleGraph.invalidateAll();
         server.ws.send({ type: "full-reload", path: "*" });

@@ -207,6 +207,23 @@
   align-items: center;
 }
 
+.pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.pair {
+  display: flex;
+  gap: 4px;
+}
+
+.pair button {
+  min-height: 44px;
+  padding: 0 9px;
+  font-size: 14px;
+}
+
 .primaryBtn {
   background: var(--btn);
   color: var(--btn-ink);

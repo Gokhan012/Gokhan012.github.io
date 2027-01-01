@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { knownProjects } from "../../../content-check/schema.ts";
+import { knownProjects } from "../../../content-check/known-projects.ts";
 import { isLocalizedValue, isRecord, SECTION_NAMES, type PathSegment } from "../logic/content.ts";
 import { reorderList } from "../logic/list.ts";
 import styles from "./Layout.module.css";

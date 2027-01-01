@@ -234,7 +234,7 @@ export function MediaField({
         )}
 
         {alt && onChangeAlt && (
-          <LocalizedField label="Alternatif metin (alt)" value={alt} onChange={onChangeAlt} optional />
+          <LocalizedField label="Alternatif metin (alt)" value={alt} onChange={onChangeAlt} optional={!src} />
         )}
       </div>
     </div>

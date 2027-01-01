@@ -151,7 +151,7 @@ export function SendDialog({
               <button
                 type="button"
                 className={styles.primaryBtn}
-                disabled={loading || blocked}
+                disabled={loading || blocked || (error !== null && changes.length === 0)}
                 onClick={() => void handleStart()}
               >
                 Gönder

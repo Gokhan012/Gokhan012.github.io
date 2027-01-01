@@ -197,7 +197,7 @@ test.describe("names, structure and language purity", () => {
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(`#${sections[0] ?? "hak"} h2`)).toBeVisible();
+    for (const id of sections.slice(0, 1)) await expect(page.locator(`#${id} h2`)).toBeVisible();
     // The h1 belongs to the first stop: the scene must not go on to the next one while the page is looked at.
     await pauseAutoplay(page);
     await expect.poll(async () => (await auditStructure(page)).h1Count).toBe(1);

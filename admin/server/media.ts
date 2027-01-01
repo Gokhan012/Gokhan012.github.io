@@ -97,7 +97,7 @@ export async function upload(files: Files, bytes: Buffer, draft: boolean, unders
   let ext = videoFormat(bytes);
   let removed = "Video olduğu gibi saklandı. Üst verileri ve konum bilgileri silinmedi.";
   if (/^%PDF-\d\.\d/.test(bytes.subarray(0, 8).toString()) && bytes.subarray(-1024).includes("%%EOF")) {
-    if (!understood) throw new Failure(422, "PDF üst verileri korunur. Önce uyarıyı onaylayın.");
+    if (!understood) throw new Failure(422, "PDF üst verileri korunur. Önce uyarıyı onayla.");
     ext = "pdf";
     removed = "PDF olduğu gibi saklandı. Üst verileri ve içeriği silinmedi.";
   } else if (!ext) {
@@ -112,7 +112,7 @@ export async function upload(files: Files, bytes: Buffer, draft: boolean, unders
         .webp()
         .toBuffer();
     } catch {
-      throw new Failure(422, "Geçerli JPEG, PNG, WebP, AVIF, MP4, WebM veya PDF dosyası seçin.");
+      throw new Failure(422, "Geçerli JPEG, PNG, WebP, AVIF, MP4, WebM veya PDF dosyası seç.");
     }
     ext = "webp";
     removed = "Görsel yönü düzeltildi ve WebP olarak kaydedildi. EXIF, GPS ve diğer üst veriler taşınmadı.";

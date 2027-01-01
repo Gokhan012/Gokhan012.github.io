@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import type { LinkDescriptor, MetaDescriptor } from "react-router";
 
 import { homePath, SITE_ADDRESS } from "../../content/projects/pages";
 import { messages } from "../../content/site";
 import type { Language } from "../../content/types";
+import { useSite } from "../../shell/site";
 import { SiteProvider } from "../../shell/SiteProvider";
 import { Header } from "../header/Header";
 import { Portfolio } from "../portfolio/Portfolio";
@@ -43,10 +45,29 @@ export function homeMeta(language: Language): MetaDescriptor[] {
   ];
 }
 
+/** The language changes without a navigation, so the title and the addresses in the head have to follow by themselves. */
+function HeadFollowsLanguage() {
+  const { language } = useSite();
+  useEffect(() => {
+    for (const entry of homeMeta(language)) {
+      if ("title" in entry) document.title = String(entry.title);
+      else if ("property" in entry || "name" in entry) {
+        const key = "property" in entry ? "property" : "name";
+        document.head
+          .querySelector(`meta[${key}="${String((entry as Record<string, unknown>)[key])}"]`)
+          ?.setAttribute("content", String((entry as Record<string, unknown>).content));
+      } else if ("rel" in entry && entry.rel === "canonical")
+        document.head.querySelector('link[rel="canonical"]')?.setAttribute("href", String(entry.href));
+    }
+  }, [language]);
+  return null;
+}
+
 /** The home page. Its two addresses show the same page; the button for the language changes it in place. */
 export function HomePage({ language }: { language: Language }) {
   return (
     <SiteProvider homeLanguage={language}>
+      <HeadFollowsLanguage />
       <Header />
       <FirstScreen />
       <Portfolio />

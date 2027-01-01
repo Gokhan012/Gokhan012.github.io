@@ -50,7 +50,7 @@ export function check(input: unknown, mediaDir = resolve("public/media")) {
       } else if (issue.code === "invalid_value") {
         report(path, "İzin verilen değerler: " + issue.values.join(", ") + ".");
       } else if (/\.(start|end|date)$/.test(path)) {
-        report(path, "Tarihi YYYY veya YYYY-AA biçiminde girin.");
+        report(path, "Tarihi YYYY veya YYYY-AA biçiminde yaz.");
       } else report(path || "site", "Alan eksik veya veri biçimi yanlış.");
     }
     return { errors, gaps };
@@ -100,7 +100,7 @@ export function check(input: unknown, mediaDir = resolve("public/media")) {
         const next = path ? path + "." + key : key;
         if (typeof child === "string") {
           if (child && ["href", "linkedin", "githubHref"].includes(key) && !validLink(child))
-            report(next, "HTTPS veya mailto bağlantısı girin.");
+            report(next, "HTTPS veya mailto bağlantısı yaz.");
           if (["src", "poster", "file"].includes(key)) media(next, child);
         }
         walk(child, field.properties?.[key] ?? {}, next);

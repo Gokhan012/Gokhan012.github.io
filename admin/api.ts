@@ -36,6 +36,7 @@ export interface Draft {
   id: string;
   list: "projects" | "certificates" | "experience" | "skills";
   entry: unknown;
+  /** Time of the last save. Sent back with every request about the draft; 409 when another window saved since then. */
   changed: string;
 }
 
@@ -103,9 +104,9 @@ export interface Api {
   "POST /api/upload": { send: Blob; get: { file: MediaFile; removed: string } };
   "POST /api/media/delete": { send: { src: string }; get: { media: readonly MediaFile[] } };
   "PUT /api/drafts": { send: Draft; get: { drafts: readonly Draft[] } };
-  "POST /api/drafts/delete": { send: { id: string }; get: { drafts: readonly Draft[] } };
+  "POST /api/drafts/delete": { send: { id: string; changed: string }; get: { drafts: readonly Draft[] } };
   /** "Siteye ekle": moves the entry and its files to the public data, as saved content. */
-  "POST /api/drafts/publish": { send: { id: string; version: string }; get: State };
+  "POST /api/drafts/publish": { send: { id: string; changed: string; version: string }; get: State };
   "GET /api/changes": { send: undefined; get: { changes: readonly Change[]; files: readonly string[] } };
   /** "Gönder": check, build, commit, push of `develop`. While one is running, a second one gets 409. */
   "POST /api/send": { send: { version: string }; get: Job };

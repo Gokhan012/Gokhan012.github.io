@@ -117,7 +117,7 @@ export function createMockClient(): AdminClient {
       return structuredClone(state.drafts);
     },
 
-    async publishDraft(id, version) {
+    async publishDraft(id, _changed, version) {
       if (version !== state.version) {
         throw new ApiError("Dosyalar başka bir yerde değişmiş.", 409);
       }

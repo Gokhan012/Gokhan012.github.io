@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { knownProjects } from "./known-projects.ts";
 
 // The limits on texts drawn in the scene are the longest original value in each slot
 // (both languages) plus 15%, rounded down. Keep them independent from editable data.
@@ -28,16 +29,6 @@ function text(title: string, limit = 0, optional = false, multiline = false) {
 }
 const point = (limit = 0) => object({ id, text: text("Madde", limit, false, true) });
 const section = z.enum(["hak", "projeler", "yetenek", "deneyim", "iletisim"]);
-export const knownProjects = [
-  "tanikode",
-  "crewup",
-  "robot",
-  "fiksera",
-  "kutu",
-  "turnike",
-  "smart",
-  "hoparlor",
-] as const;
 export const site = object({
   home: object({ title: text("Sayfa başlığı"), description: text("Sayfa açıklaması", 0, false, true) }),
   profile: object({
@@ -517,3 +508,5 @@ const questions = object({
 export const schema = object({ site, texts, projects, experience, skills, phone, laptop, labels, questions });
 export type Content = z.infer<typeof schema>;
 export const formSchema = z.toJSONSchema(schema);
+
+export { knownProjects };

@@ -12,7 +12,7 @@ test.describe("small screens, touch targets and resilient storage", () => {
   test("no horizontal overflow at 320px and 390px on home and project pages in both languages", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(`#${sections[0] ?? "hak"} h2`)).toBeVisible();
+    for (const id of sections.slice(0, 1)) await expect(page.locator(`#${id} h2`)).toBeVisible();
     for (const id of [...sections.map((s) => `#${s}`), ...projects.slice(0, 2).map((p) => `#p-${p.id}`)]) {
       await page.locator(id).scrollIntoViewIfNeeded();
     }
@@ -44,7 +44,7 @@ test.describe("small screens, touch targets and resilient storage", () => {
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(`#${sections[0] ?? "hak"} h2`)).toBeVisible();
+    for (const id of sections.slice(0, 1)) await expect(page.locator(`#${id} h2`)).toBeVisible();
     for (const id of [...sections.map((s) => `#${s}`), ...projects.slice(0, 2).map((p) => `#p-${p.id}`)]) {
       await page.locator(id).scrollIntoViewIfNeeded();
     }

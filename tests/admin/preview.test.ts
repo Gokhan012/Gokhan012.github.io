@@ -36,6 +36,20 @@ test("the preview stays whole while the content changes, and keeps the files of 
   }
   for (const page of await pages) assert.equal(page.status, 200, (await page.text()).slice(0, 600));
   assert.match(await (await fetch(preview.origin + "/")).text(), new RegExp(`<title>${title}</title>`));
+  // The last content counts, also when it is the one shown already; and a visitor who left does not block the rest.
+  const html = async (path: string, ms = 20_000) => (await fetch(preview.origin + path, { signal: AbortSignal.timeout(ms) })).text();
+  for (let round = 0; round < 3; round++) {
+    const first = html("/");
+    await wait(5);
+    preview.update(titled("Vazgeçilen"));
+    await html("/en/", 1).catch(() => undefined);
+    preview.update(titled(title));
+    await first;
+    assert.match(await html("/"), new RegExp(`<title>${title}</title>`));
+    preview.update(titled("Sonraki"));
+    assert.match(await html("/"), /<title>Sonraki<\/title>/);
+    preview.update(titled(title));
+  }
   for (const path of ["/api/state", "/admin/api.ts", "/admin/drafts/a.json", "/src/content/data/site.json", "/.git/config"])
     assert.equal((await fetch(preview.origin + path)).status, 403, path);
 });

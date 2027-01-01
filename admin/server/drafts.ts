@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Content, Draft } from "../api.ts";
 import { formSchema } from "../../content-check/schema.ts";
-import { badPath, Failure, Files, draftsDir, privateDir, publicDir, json, parseJson } from "./files.ts";
+import { badPath, conflict, Failure, Files, draftsDir, privateDir, publicDir, json, parseJson } from "./files.ts";
 import { mediaPath, references } from "./media.ts";
 
 export const draftId = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
@@ -50,15 +50,26 @@ export function drafts(files: Files) {
     return draft;
   });
 }
+/** `changed` tells which state of the draft a window has seen. Another window may have saved since then. */
+function sameDraft(files: Files, id: string, changed: string) {
+  const saved = drafts(files).find((d) => d.id === id);
+  if (saved && saved.changed !== changed) throw conflict();
+}
+export function deleteDraft(files: Files, id: string, changed: string) {
+  sameDraft(files, id, changed);
+  files.remove(draftsDir, id + ".json");
+}
 export function saveDraft(files: Files, value: unknown) {
   const draft = readDraft(value);
+  sameDraft(files, draft.id, draft.changed);
   for (const src of references(draft.entry, "").keys()) {
     const { dir, name } = mediaPath(src);
     files.path(dir, name);
   }
   files.write(draftsDir, draft.id + ".json", json({ ...draft, changed: new Date().toISOString() }));
 }
-export function publishDraft(files: Files, id: string, version: string) {
+export function publishDraft(files: Files, id: string, changed: string, version: string) {
+  sameDraft(files, id, changed);
   const { content } = files.snapshot(version);
   const all = drafts(files);
   const item = all.find((d) => d.id === id);

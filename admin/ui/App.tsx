@@ -30,6 +30,7 @@ import {
 import { newId, restoreDeletedItem } from "./logic/list.ts";
 import { mergeAfterConflict, type MergeConflict } from "./logic/merge.ts";
 import { readablePath } from "./logic/labels.ts";
+import { afterSaving, mergeDrafts } from "./logic/drafts.ts";
 import { draftListPath, removeProject, restoreProject, withDraft } from "./logic/projects.ts";
 import { emptyEntry, type JsonSchema } from "./logic/schema.ts";
 
@@ -67,6 +68,8 @@ export function App({ client }: AppProps) {
   const [sendOpen, setSendOpen] = useState(false);
   const [confirmState, setConfirmState] = useState<{ label: string; run: () => void } | null>(null);
   const [undoToast, setUndoToast] = useState<{ message: string; undo: () => void } | null>(null);
+  /** What the preview shows: the last content without mistakes. */
+  const [previewed, setPreviewed] = useState<Content | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [draftProblems, setDraftProblems] = useState<readonly Problem[]>([]);
   const [pendingJump, setPendingJump] = useState<PendingJump | null>(null);
@@ -82,6 +85,7 @@ export function App({ client }: AppProps) {
         setState(initial);
         setDraftContent(structuredClone(initial.content));
         setProblems(initial.problems);
+        setPreviewed(initial.content);
         setHistory(versions);
         loadedRef.current = true;
       })
@@ -163,6 +167,7 @@ export function App({ client }: AppProps) {
         .then((res) => {
           if (stale) return;
           const waits = res.problems.some((p) => p.kind === "error");
+          if (!waits) setPreviewed(shown);
           setPreviewError(waits ? "Önizleme, aşağıda işaretli alanlar düzelince yenilenir." : null);
           if (!openDraft) {
             setProblems(res.problems);
@@ -247,7 +252,7 @@ export function App({ client }: AppProps) {
     let latestVersion = state.version;
     let latestProblems = problems;
     let latestDrafts = state.drafts;
-    const savedDraftIds: string[] = [];
+    const savedDrafts: Draft[] = [];
 
     try {
       if (hasContentEdits) {
@@ -270,8 +275,9 @@ export function App({ client }: AppProps) {
       for (const draft of dirtyDraftList) {
         try {
           latestDrafts = await client.saveDraft(draft);
-          savedDraftIds.push(draft.id);
+          savedDrafts.push(draft);
         } catch (err) {
+          if (err instanceof ApiError && err.status === 409) setConflictOffer(true);
           const nameObj = isRecord(draft.entry) ? draft.entry.name ?? draft.entry.title : null;
           const draftLabel =
             isLocalizedValue(nameObj) && (nameObj.tr || nameObj.en) ? nameObj.tr || nameObj.en : draft.id;
@@ -280,7 +286,7 @@ export function App({ client }: AppProps) {
         }
       }
 
-      if (contentSaved || savedDraftIds.length > 0) {
+      if (contentSaved || savedDrafts.length > 0) {
         setState((prev) =>
           prev
             ? {
@@ -294,22 +300,19 @@ export function App({ client }: AppProps) {
             : prev,
         );
         if (contentSaved) setProblems(latestProblems);
-        if (savedDraftIds.length > 0) {
-          const savedSet = new Set(savedDraftIds);
-          setEditedDrafts((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !savedSet.has(k))));
-        }
+        setEditedDrafts((prev) => afterSaving(prev, savedDrafts, latestDrafts));
       }
 
       if (failures.length > 0) {
         setBannerError(failures.join(" "));
-        if (contentSaved && savedDraftIds.length === 0) {
+        if (contentSaved && savedDrafts.length === 0) {
           setBannerOk("Site içeriği kaydedildi ancak bazı taslaklar kaydedilemedi.");
-        } else if (!contentSaved && savedDraftIds.length > 0) {
-          setBannerOk(`${String(savedDraftIds.length)} taslak kaydedildi ancak site içeriği kaydedilemedi.`);
+        } else if (!contentSaved && savedDrafts.length > 0) {
+          setBannerOk(`${String(savedDrafts.length)} taslak kaydedildi ancak site içeriği kaydedilemedi.`);
         }
-      } else if (contentSaved && savedDraftIds.length > 0) {
+      } else if (contentSaved && savedDrafts.length > 0) {
         setBannerOk("Site değişiklikleri ve taslaklar kaydedildi.");
-      } else if (savedDraftIds.length > 0) {
+      } else if (savedDrafts.length > 0) {
         setBannerOk("Taslaklar kaydedildi.");
       } else if (contentSaved) {
         setBannerOk("Değişikliklerin kaydedildi.");
@@ -324,14 +327,18 @@ export function App({ client }: AppProps) {
     try {
       const fresh = await client.getState();
       const { merged, conflicts } = mergeAfterConflict(state.content, draftContent, fresh.content);
+      const drafts = mergeDrafts(state.drafts, editedDrafts, fresh.drafts);
       setState(fresh);
       setDraftContent(merged);
+      setEditedDrafts(drafts.edited);
       setConflictOffer(false);
       setMergeConflicts(conflicts);
       setBannerError(null);
       setBannerOk(
         conflicts.length > 0
           ? "Güncel sürüm alındı ve yazdıkların korundu. İki tarafta da değişen alanları aşağıda kontrol et."
+          : drafts.conflicts > 0
+            ? "Güncel sürüm alındı. Taslakta iki pencerede de değişen alanlarda bu pencerede yazdığın kaldı; kontrol edip kaydet."
           : "Güncel sürüm alındı ve yazdıkların korundu. Şimdi yeniden kaydedebilirsin.",
       );
     } catch (err) {
@@ -384,36 +391,46 @@ export function App({ client }: AppProps) {
     try {
       const drafts = await client.saveDraft(draft);
       setState((prev) => (prev ? { ...prev, drafts } : prev));
-      handleRevertDraft(draft.id);
+      setEditedDrafts((prev) => afterSaving(prev, [draft], drafts));
       setBannerOk("Taslak kaydedildi.");
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) setConflictOffer(true);
       setBannerError(err instanceof Error ? err.message : "Taslak kaydedilemedi; yazdıkların kaybolmadı.");
     }
   };
 
-  const handleDeleteDraft = async (id: string) => {
+  const handleDeleteDraft = async ({ id, changed }: Draft) => {
     try {
-      const drafts = await client.deleteDraft(id);
+      const drafts = await client.deleteDraft(id, changed);
       setState((prev) => (prev ? { ...prev, drafts } : prev));
       handleRevertDraft(id);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) setConflictOffer(true);
       setBannerError(err instanceof Error ? err.message : "Taslak silinemedi.");
     }
   };
 
-  const handlePublishDraft = async (id: string) => {
+  /** Shows what the server put into the files. What was typed since `before` stays, on top of it. */
+  const takeOver = (next: State, before: Content) => {
+    setState(next);
+    setDraftContent((now) =>
+      structuredClone(now ? mergeAfterConflict(before, now, next.content).merged : next.content),
+    );
+    setProblems(next.problems);
+  };
+
+  const handlePublishDraft = async ({ id, changed }: Draft) => {
     if (!state || hasContentEdits) return;
     try {
-      const next = await client.publishDraft(id, state.version);
-      setState(next);
-      setDraftContent(structuredClone(next.content));
-      setProblems(next.problems);
+      const next = await client.publishDraft(id, changed, state.version);
+      takeOver(next, state.content);
       handleRevertDraft(id);
       setBannerOk("Taslak site verilerine eklendi.");
       const list = state.drafts.find((draft) => draft.id === id)?.list;
       setActiveMenu(list === "experience" || list === "skills" ? list : list === "certificates" ? "profile" : "projects");
       if (list === "projects") setSelectedProject((next.content.projects as unknown[]).length - 1);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) setConflictOffer(true);
       setBannerError(err instanceof Error ? err.message : "Taslak siteye eklenemedi.");
     }
   };
@@ -422,9 +439,7 @@ export function App({ client }: AppProps) {
     if (!state || dirty.hasChanges) return;
     try {
       const next = await client.restore(commit, state.version);
-      setState(next);
-      setDraftContent(structuredClone(next.content));
-      setProblems(next.problems);
+      takeOver(next, state.content);
       setHistory(await client.getHistory());
       setBannerOk("Önceki sürüm geri yüklendi.");
     } catch (err) {
@@ -865,6 +880,7 @@ export function App({ client }: AppProps) {
           isDraft={openDraft !== null}
           section={SECTION_OF[openDraft ? (openDraft.list === "certificates" ? "profile" : openDraft.list) : activeMenu]}
           content={draftContent}
+          previewed={previewed}
           previewError={previewError}
         />
       </div>

@@ -76,7 +76,7 @@ test("admin boundaries, editing, private media, publishing to a bare remote and 
   const unknown = { ...content, site: { ...content.site, unknown: true } };
   await call("POST /api/save", { version, content: unknown }, 422);
   await call("POST /api/media/delete", { src: "/media/../site.json" }, 400);
-  await call("POST /api/drafts/delete", { id: "../site" }, 422);
+  await call("POST /api/drafts/delete", { id: "../site", changed: "" }, 422);
   await call("POST /api/upload", new Blob(["not a jpeg"]), 422, "?name=photo.jpg");
   for (const format of ["png", "avif", "webp"] as const) {
     const bytes = await sharp({ create: { width: 12, height: 16, channels: 3, background: "blue" } })
@@ -119,22 +119,30 @@ test("admin boundaries, editing, private media, publishing to a bare remote and 
   const draft = { id: "example", list: "projects" as const, entry: project, changed: "" };
   await call("PUT /api/drafts", { ...draft, entry: { unknown: true } }, 422);
   await call("PUT /api/drafts", draft);
-  assert.equal((await state()).drafts.length, 1);
+  // Two windows with the same draft: the second does not overwrite what the first saved.
+  const seen = (await state()).drafts;
+  assert.equal(seen.length, 1);
+  const changed = seen[0]?.changed ?? "";
+  await call("PUT /api/drafts", draft, 409);
+  await call("POST /api/drafts/delete", { id: draft.id, changed: "" }, 409);
+  await call("POST /api/drafts/publish", { version, id: draft.id, changed: "" }, 409);
+  assert.deepEqual((await state()).drafts, seen);
   const unsaved = structuredClone(content);
   unsaved.projects.push(project);
   assert.deepEqual((await call("PUT /api/preview", { content: unsaved })).problems, []);
   assert.ok(JSON.stringify(preview) === JSON.stringify(unsaved));
   assert.equal((await state()).version, version);
   assert.equal(git("status", "--porcelain"), "");
-  await call("PUT /api/drafts", { ...draft, entry: { ...project, slug: base.slug } });
-  await call("POST /api/drafts/publish", { version, id: draft.id }, 422);
+  const twice = await call("PUT /api/drafts", { ...draft, changed, entry: { ...project, slug: base.slug } });
+  const again = twice.drafts[0]?.changed ?? "";
+  await call("POST /api/drafts/publish", { version, id: draft.id, changed: again }, 422);
   assert.ok(existsSync(privateFile));
   assert.equal(
     (await state()).media.some((m) => !m.draft),
     false,
   );
-  await call("PUT /api/drafts", draft);
-  const published = await call("POST /api/drafts/publish", { version, id: draft.id });
+  const last = (await call("PUT /api/drafts", { ...draft, changed: again })).drafts[0]?.changed ?? "";
+  const published = await call("POST /api/drafts/publish", { version, id: draft.id, changed: last });
   assert.equal(published.drafts.length, 0);
   assert.equal(existsSync(privateFile), false);
   const publicFile = published.media[0];

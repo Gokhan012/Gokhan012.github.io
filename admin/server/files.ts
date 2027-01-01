@@ -115,7 +115,7 @@ export class Files {
   validate(data: unknown, strict = false) {
     const problems = this.problems(data);
     if (problems.some((p) => strict || p.kind === "error"))
-      throw new Failure(422, "İçerikteki işaretli alanları düzeltin.", problems);
+      throw new Failure(422, "İçerikteki işaretli alanları düzelt.", problems);
     return problems;
   }
   save(content: Content, version: string) {

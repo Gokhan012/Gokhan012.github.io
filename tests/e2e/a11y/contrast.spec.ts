@@ -148,7 +148,7 @@ test.describe("WCAG AA colour contrast", () => {
     page,
   }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(`#${sections[0] ?? "hak"} h2`)).toBeVisible();
+    for (const id of sections.slice(0, 1)) await expect(page.locator(`#${id} h2`)).toBeVisible();
     // Scroll through visible sections and project cards once so all lazy demos mount.
     for (const id of [...sections.map((s) => `#${s}`), ...projects.map((p) => `#p-${p.id}`)]) {
       await page.locator(id).scrollIntoViewIfNeeded();

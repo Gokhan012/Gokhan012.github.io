@@ -1,4 +1,4 @@
-import { knownProjects } from "../../../content-check/schema.ts";
+import { knownProjects } from "../../../content-check/known-projects.ts";
 import { isLocalizedValue, isRecord, type PathSegment } from "../logic/content.ts";
 import { slugifyTurkish, type JsonSchema } from "../logic/schema.ts";
 import { SchemaForm, type SchemaFormProps } from "./SchemaForm.tsx";

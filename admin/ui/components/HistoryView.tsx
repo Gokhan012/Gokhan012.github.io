@@ -8,6 +8,14 @@ export interface HistoryViewProps {
   onRequestConfirm: (label: string, confirm: () => void) => void;
 }
 
+/** The records the panel makes itself. Others were made while the site was being built, in English. */
+const OWN: readonly (readonly [RegExp, string])[] = [
+  [/^Update portfolio content$/, "Panelden gönderildi"],
+  [/^Restore portfolio content from /, "Önceki sürüme dönüldü"],
+];
+const title = (summary: string) => OWN.find(([pattern]) => pattern.test(summary))?.[1] ?? "Panel dışından değişiklik";
+const day = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeStyle: "short" });
+
 /** Content commit history with one-click restore (disabled while unsaved edits exist). */
 export function HistoryView({ versions, hasUnsavedChanges, onRestore, onRequestConfirm }: HistoryViewProps) {
   return (
@@ -27,9 +35,11 @@ export function HistoryView({ versions, hasUnsavedChanges, onRestore, onRequestC
           <div key={v.commit} className={styles.listItem}>
             <div className={styles.listItemBar}>
               <div>
-                <span className={styles.listItemTitle}>{v.summary}</span>
+                <span className={styles.listItemTitle} title={v.summary}>
+                  {title(v.summary)}
+                </span>
                 <p className={styles.badgeMuted}>
-                  {v.date}
+                  {day.format(new Date(v.date))}
                   {v.places.length > 0 ? ` · ${v.places.join(", ")}` : ""}
                 </p>
               </div>
@@ -38,7 +48,7 @@ export function HistoryView({ versions, hasUnsavedChanges, onRestore, onRequestC
                 disabled={hasUnsavedChanges}
                 title={hasUnsavedChanges ? "Önce kaydedilmemiş değişiklikleri kaydet veya geri al." : undefined}
                 onClick={() => {
-                  onRequestConfirm(`"${v.summary}" sürümüne dönülsün mü?`, () => {
+                  onRequestConfirm(`${day.format(new Date(v.date))} tarihli sürüme dönülsün mü?`, () => {
                     void onRestore(v.commit);
                   });
                 }}

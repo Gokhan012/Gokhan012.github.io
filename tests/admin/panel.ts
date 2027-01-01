@@ -3,7 +3,9 @@
 // repository and its "GitHub" are folders made for this test.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync, unlinkSync } from "node:fs";
+import { EventEmitter, once } from "node:events";
 import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { chromium, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { startPreview } from "../../admin/server/preview.ts";
@@ -52,6 +54,10 @@ async function step(name: string, run: () => Promise<void>) {
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 950 } });
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    // Only the panel itself. The preview reloads while it is being read.
+    if (message.type() === "error" && message.location().url.startsWith(server.origin)) errors.push(message.text());
+  });
   const site = page.frameLocator('iframe[title="Canlı site önizlemesi"]');
 
   await step("without the key of this start the panel shows nothing", async () => {
@@ -209,6 +215,47 @@ try {
     assert.ok(existsSync(join(root, "public", profile.cv.tr)));
   });
 
+  await step("text typed while a draft is being saved stays, and a second window adds to it", async () => {
+    await menu(page, "Taslaklar");
+    await page.getByRole("button", { name: "+ Yetenek taslağı" }).click();
+    const name = (where: Page) => field(where, "draft.name");
+    await name(page).getByLabel("Türkçe").fill("Birinci");
+    const gate = new EventEmitter();
+    const held = once(gate, "open");
+    await page.route("**/api/drafts", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Kaydet", exact: true }).click();
+    await name(page).getByLabel("Türkçe").fill("İkinci");
+    gate.emit("open");
+    await expect(page.getByText("Taslaklar kaydedildi.")).toBeVisible();
+    await expect(name(page).getByLabel("Türkçe")).toHaveValue("İkinci");
+    await page.unroute("**/api/drafts");
+    await page.getByRole("button", { name: "Taslağı kaydet" }).click();
+    await expect(page.getByText("Taslak kaydedildi.")).toBeVisible();
+
+    const second = await page.context().newPage();
+    await second.goto(server.url);
+    await menu(second, "Taslaklar");
+    await name(page).getByLabel("Türkçe").fill("Üçüncü");
+    await page.getByRole("button", { name: "Taslağı kaydet" }).click();
+    await expect(page.getByRole("button", { name: "Taslağı kaydet" })).toBeDisabled();
+    await name(second).getByLabel("İngilizce").fill("Third");
+    await second.getByRole("button", { name: "Taslağı kaydet" }).click();
+    await second.getByRole("button", { name: "Güncel halini al, yazdıklarımı koru" }).click();
+    await expect(name(second).getByLabel("Türkçe")).toHaveValue("Üçüncü");
+    await expect(name(second).getByLabel("İngilizce")).toHaveValue("Third");
+    await second.getByRole("button", { name: "Taslağı kaydet" }).click();
+    await expect(second.getByRole("button", { name: "Taslağı kaydet" })).toBeDisabled();
+    await second.getByRole("button", { name: "Taslağı sil" }).click();
+    await approve(second);
+    await expect(second.getByText(/Henüz taslak yok/)).toBeVisible();
+    await second.close();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Yönetim Paneli" })).toBeVisible();
+  });
+
   await step("a draft project gets all its fields and its picture, and only then reaches the site", async () => {
     await menu(page, "Taslaklar");
     await page.getByRole("button", { name: "+ Proje taslağı" }).click();
@@ -217,6 +264,10 @@ try {
       await field(page, `draft.${path}`).getByLabel("İngilizce").fill(en);
     };
     await both("name", "Yağmur Ölçer", "Rain Gauge");
+    // Without all its fields it has no page yet: the site stays, no error page.
+    await wait(1500);
+    await expect(site.locator("h1")).toBeVisible();
+    await expect(site.getByText("Application Error")).toHaveCount(0);
     await expect(field(page, "draft.slug").getByLabel("Türkçe")).toHaveValue("yagmur-olcer");
     await expect(field(page, "draft.slug").getByLabel("İngilizce")).toHaveValue("rain-gauge");
     await both("description", "Yağmuru ölçer.", "Measures rain.");

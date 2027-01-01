@@ -101,6 +101,16 @@ test("the home page has an address in each language", async ({ page, request }) 
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");
   await page.locator("#lang").click();
   await expect(page).toHaveURL(/\/en\/$/);
+  // What the head says follows the address.
+  const head = () =>
+    page.evaluate(() => [
+      document.title,
+      document.querySelector('link[rel="canonical"]')?.getAttribute("href"),
+      document.querySelector('meta[property="og:url"]')?.getAttribute("content"),
+      document.querySelector('meta[name="description"]')?.getAttribute("content"),
+    ]);
+  const { title, description } = data.site.home;
+  await expect.poll(head).toEqual([title.en, `${SITE}/en/`, `${SITE}/en/`, description.en]);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("#hak h2")).toHaveText(data.texts.portfolio.about.title.en);

@@ -117,8 +117,9 @@ export function targetForPath(path: readonly PathSegment[]): {
 } {
   const menu = menuForPath(path);
   const projectIndex = menu === "projects" && typeof path[1] === "number" ? path[1] : undefined;
+  // The two CVs are two fields; everywhere else both languages are one.
   const trimmed =
-    path.length >= 2 && (path[path.length - 1] === "tr" || path[path.length - 1] === "en")
+    path.length >= 2 && path[path.length - 2] !== "cv" && (path[path.length - 1] === "tr" || path[path.length - 1] === "en")
       ? path.slice(0, -1)
       : path;
   return { menu, projectIndex, fieldPath: pathKey(trimmed) };

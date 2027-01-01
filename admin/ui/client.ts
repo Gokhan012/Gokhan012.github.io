@@ -25,8 +25,8 @@ export interface AdminClient {
   upload(file: Blob, options: UploadOptions): Promise<Api["POST /api/upload"]["get"]>;
   deleteMedia(src: string): Promise<readonly MediaFile[]>;
   saveDraft(draft: Draft): Promise<readonly Draft[]>;
-  deleteDraft(id: string): Promise<readonly Draft[]>;
-  publishDraft(id: string, version: string): Promise<State>;
+  deleteDraft(id: string, changed: string): Promise<readonly Draft[]>;
+  publishDraft(id: string, changed: string, version: string): Promise<State>;
   getChanges(): Promise<Api["GET /api/changes"]["get"]>;
   send(version: string): Promise<Job>;
   getJob(): Promise<Job | null>;
@@ -92,8 +92,8 @@ export function createHttpClient(token: string, baseUrl = ""): AdminClient {
     },
     deleteMedia: async (src) => (await request<Api["POST /api/media/delete"]["get"]>("POST", "/api/media/delete", { src })).media,
     saveDraft: async (draft) => (await request<Api["PUT /api/drafts"]["get"]>("PUT", "/api/drafts", draft)).drafts,
-    deleteDraft: async (id) => (await request<Api["POST /api/drafts/delete"]["get"]>("POST", "/api/drafts/delete", { id })).drafts,
-    publishDraft: (id, version) => request("POST", "/api/drafts/publish", { id, version }),
+    deleteDraft: async (id, changed) => (await request<Api["POST /api/drafts/delete"]["get"]>("POST", "/api/drafts/delete", { id, changed })).drafts,
+    publishDraft: (id, changed, version) => request("POST", "/api/drafts/publish", { id, changed, version }),
     getChanges: () => request("GET", "/api/changes"),
     send: (version) => request("POST", "/api/send", { version }),
     getJob: () => request("GET", "/api/job"),

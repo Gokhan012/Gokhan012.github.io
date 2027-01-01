@@ -21,8 +21,8 @@ export interface DraftsViewProps {
   onEditDraft: (draft: Draft) => void;
   onSaveDraft: (draft: Draft) => Promise<void>;
   onRevertDraft: (id: string) => void;
-  onDeleteDraft: (id: string) => Promise<void>;
-  onPublishDraft: (id: string) => Promise<void>;
+  onDeleteDraft: (draft: Draft) => Promise<void>;
+  onPublishDraft: (draft: Draft) => Promise<void>;
   onRequestDelete: (label: string, confirm: () => void) => void;
   onUndoableDelete: (
     message: string,
@@ -196,7 +196,7 @@ export function DraftsView({
                   onClick={() => {
                     onRequestDelete(
                       `"${draftTitle(current)}" site verilerine eklensin mi? Bundan sonra herkes okuyabilir.`,
-                      () => void onPublishDraft(current.id),
+                      () => void onPublishDraft(current),
                     );
                   }}
                 >
@@ -207,7 +207,7 @@ export function DraftsView({
                   className={`${styles.smallBtn} ${styles.dangerBtn}`}
                   onClick={() => {
                     onRequestDelete(`"${draftTitle(current)}" taslağı silinsin mi? Bu geri alınamaz.`, () => {
-                      void onDeleteDraft(current.id);
+                      void onDeleteDraft(current);
                     });
                   }}
                 >

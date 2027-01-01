@@ -79,7 +79,7 @@ const options = {
 const denied = () =>
   new Failure(
     409,
-    "Önce develop dalına geçin. Diğer dosyaları hazırlama alanından çıkarın ve uzak değişiklikleri alın.",
+    "Proje klasörü şu an göndermeye hazır değil: başka bir dalda, içinde içerik dışında değişiklik var ya da GitHub’daki sürüm daha yeni. Yazdıkların duruyor. Claude’a “develop dalına geç ve güncelle” de, sonra yeniden dene.",
   );
 
 export class Repository {
@@ -92,7 +92,7 @@ export class Repository {
     try {
       return (await run("git", args, { ...options, cwd: this.files.root })).stdout.trimEnd();
     } catch {
-      throw new Failure(409, "Git işlemi tamamlanamadı. Dalı, bağlantıyı ve erişim izinlerini kontrol edin.");
+      throw new Failure(409, "Git işlemi tamamlanamadı. İnternet bağlantını kontrol edip yeniden dene.");
     }
   }
   private async base() {
@@ -121,6 +121,8 @@ export class Repository {
     );
   }
   async changes() {
+    // Says before the list whether it could be sent at all.
+    await this.guard();
     const base = await this.base();
     const files = await this.changed(base);
     const changes: Change[] = [];
@@ -190,7 +192,7 @@ export class Repository {
     this.job = job;
     const execute = async () => {
       const npm = process.env.npm_execpath;
-      if (!npm) throw new Failure(500, "Sunucuyu npm run admin ile başlatın.");
+      if (!npm) throw new Failure(500, "Paneli npm run admin ile başlat.");
       // The build checks the content itself. The long tests run on GitHub after the push.
       await run(process.execPath, [npm, "run", "build"], { ...options, timeout: 600000, cwd: this.files.root });
     };
@@ -233,7 +235,7 @@ export class Repository {
     if (!/^[a-f0-9]{40}$/.test(commit) || !(await this.history()).some((v) => v.commit === commit))
       throw new Failure(422, "Bu sürüm geçmişte yok.");
     await this.guard();
-    if ((await this.changed("HEAD")).length) throw new Failure(409, "Önce kaydedilmiş değişiklikleri gönderin.");
+    if ((await this.changed("HEAD")).length) throw new Failure(409, "Önce kaydettiğin değişiklikleri gönder.");
     const before = this.files.snapshot(version);
     const content = await this.at(commit);
     const added: string[] = [];

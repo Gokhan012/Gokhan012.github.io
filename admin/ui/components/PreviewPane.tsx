@@ -12,6 +12,8 @@ export interface PreviewPaneProps {
   /** Part of the home page that belongs to the open form, such as "deneyim". */
   section?: string | undefined;
   content: Content;
+  /** What the preview server has. Only its projects have a page. */
+  previewed: Content | null;
   previewError?: string | null | undefined;
   className?: string | undefined;
 }
@@ -21,6 +23,35 @@ const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
 } as const;
 
+/** Two buttons that stay together when the row breaks. */
+function Pair<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className={styles.pair}>
+      {options.map(([option, label]) => (
+        <button
+          key={option}
+          type="button"
+          className={value === option ? styles.tabActive : undefined}
+          aria-pressed={value === option}
+          onClick={() => {
+            onChange(option);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Right-side live preview scaled from real 390x844 or 1440x900 dimensions, with phone/desktop, TR/EN, and Gündüz/Gece toggles. */
 export function PreviewPane({
   previewBase,
@@ -28,6 +59,7 @@ export function PreviewPane({
   isDraft,
   section,
   content,
+  previewed,
   previewError,
   className,
 }: PreviewPaneProps) {
@@ -53,7 +85,12 @@ export function PreviewPane({
   // A hidden project has no page. A draft is shown although it is not on the site yet.
   const hidden = isRecord(project) && project.visible === false && !isDraft;
   const activeProject = isRecord(project) && !hidden ? project : null;
-  const slugObj = activeProject && isLocalizedValue(activeProject.slug) ? activeProject.slug : null;
+  const page =
+    activeProject &&
+    (Array.isArray(previewed?.projects) ? (previewed.projects as unknown[]) : []).find(
+      (p) => isRecord(p) && p.id === activeProject.id && p.visible !== false,
+    );
+  const slugObj = isRecord(page) && isLocalizedValue(page.slug) ? page.slug : null;
   const projectSlug = slugObj ? slugObj[lang] || slugObj.tr : null;
 
   const targetPath =
@@ -91,67 +128,33 @@ export function PreviewPane({
           <code className={styles.badgeMuted}>{targetPath}</code>
         </div>
 
-        <div className={styles.rowActions}>
-          <button
-            type="button"
-            className={`${styles.smallBtn} ${device === "phone" ? styles.tabActive : ""}`}
-            aria-pressed={device === "phone"}
-            onClick={() => {
-              setDevice("phone");
+        <div className={styles.pairs}>
+          <Pair
+            value={device}
+            options={[
+              ["phone", "Telefon"],
+              ["desktop", "Masaüstü"],
+            ]}
+            onChange={setDevice}
+          />
+          <Pair
+            value={lang}
+            options={[
+              ["tr", "TR"],
+              ["en", "EN"],
+            ]}
+            onChange={setLang}
+          />
+          <Pair
+            value={night ? "night" : "day"}
+            options={[
+              ["day", "Gündüz"],
+              ["night", "Gece"],
+            ]}
+            onChange={(value) => {
+              setNight(value === "night");
             }}
-          >
-            Telefon
-          </button>
-          <button
-            type="button"
-            className={`${styles.smallBtn} ${device === "desktop" ? styles.tabActive : ""}`}
-            aria-pressed={device === "desktop"}
-            onClick={() => {
-              setDevice("desktop");
-            }}
-          >
-            Masaüstü
-          </button>
-          <button
-            type="button"
-            className={`${styles.smallBtn} ${lang === "tr" ? styles.tabActive : ""}`}
-            aria-pressed={lang === "tr"}
-            onClick={() => {
-              setLang("tr");
-            }}
-          >
-            TR
-          </button>
-          <button
-            type="button"
-            className={`${styles.smallBtn} ${lang === "en" ? styles.tabActive : ""}`}
-            aria-pressed={lang === "en"}
-            onClick={() => {
-              setLang("en");
-            }}
-          >
-            EN
-          </button>
-          <button
-            type="button"
-            className={`${styles.smallBtn} ${!night ? styles.tabActive : ""}`}
-            aria-pressed={!night}
-            onClick={() => {
-              setNight(false);
-            }}
-          >
-            Gündüz
-          </button>
-          <button
-            type="button"
-            className={`${styles.smallBtn} ${night ? styles.tabActive : ""}`}
-            aria-pressed={night}
-            onClick={() => {
-              setNight(true);
-            }}
-          >
-            Gece
-          </button>
+          />
         </div>
 
         {hidden && (

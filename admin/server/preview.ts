@@ -1,3 +1,5 @@
+import { realpathSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer, type Plugin } from "vite";
 import type { Content } from "../../content-check/schema.ts";
@@ -73,12 +75,16 @@ export async function startPreview(files: Files, panel: string): Promise<Preview
       });
     },
   };
+  // Only what visitors see.
+  process.env.DEV_ROUTES = "0";
   const config = siteConfig(() => content, files.folder("public/media"));
   const server = await createServer({
     ...config,
     configFile: fileURLToPath(new URL("./preview.config.ts", import.meta.url)),
     root: files.root,
     plugins: [preview, ...(config.plugins ?? [])],
+    // The packages may be linked from another folder.
+    server: { fs: { allow: [files.root, realpathSync(join(files.root, "node_modules"))] } },
   });
   await server.listen();
   const address = server.httpServer?.address();

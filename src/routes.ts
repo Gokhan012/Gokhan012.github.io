@@ -1,7 +1,8 @@
 import { index, route, type RouteConfig } from "@react-router/dev/routes";
 
-// The dev routes show one part of the page by itself. `npm run dev` has them, a normal build does not.
-const withDevRoutes = process.env.NODE_ENV === "development" || process.env.DEV_ROUTES === "1";
+// The dev routes show one part of the page by itself. `npm run dev` has them; a normal build and the
+// preview of the admin panel (DEV_ROUTES=0) do not.
+const withDevRoutes = process.env.DEV_ROUTES ? process.env.DEV_ROUTES === "1" : process.env.NODE_ENV === "development";
 
 export default [
   index("routes/home.tsx"),

@@ -2,6 +2,8 @@
 // `--without-browser` leaves those out: GitHub runs them on machines of their own.
 import { spawn } from "node:child_process";
 
+const annotation = (text: string) => text.trimEnd().slice(-3000).replaceAll("%", "%25").replaceAll("\n", "%0A");
+
 function run(name: string, live = false): Promise<boolean> {
   return new Promise((done) => {
     const child = spawn(`npm run --silent ${name}`, { shell: true, stdio: live ? "inherit" : "pipe" });
@@ -11,6 +13,8 @@ function run(name: string, live = false): Promise<boolean> {
     child.on("close", (code) => {
       if (!live) console.log(`\n=== ${name}: ${code === 0 ? "ok" : `FAILED (${code})`}\n${output.trimEnd()}`);
       else console.log(`\n=== ${name}: ${code === 0 ? "ok" : `FAILED (${code})`}`);
+      // GitHub shows such a line without signing in; its full log needs an account.
+      if (code !== 0 && process.env.GITHUB_ACTIONS) console.log(`::error title=${name}::${annotation(output)}`);
       done(code === 0);
     });
   });

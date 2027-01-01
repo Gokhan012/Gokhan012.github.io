@@ -283,6 +283,11 @@ try {
 
   assert.deepEqual(errors, []);
   console.log("The panel works from start to end.");
+} catch (error) {
+  // GitHub shows such a line without signing in.
+  const text = (error instanceof Error ? (error.stack ?? error.message) : String(error)).slice(0, 1500);
+  if (process.env.GITHUB_ACTIONS) console.log(`::error title=panel::${text.replaceAll("%", "%25").replaceAll("\n", "%0A")}`);
+  throw error;
 } finally {
   await browser.close();
   await server.close();

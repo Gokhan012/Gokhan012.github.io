@@ -25,7 +25,7 @@
 .keys button {
   min-height: 0;
   padding: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.75);
+  border: 2px solid #fff;
   border-radius: 16px;
   background: rgba(12, 18, 30, 0.5);
   touch-action: none;

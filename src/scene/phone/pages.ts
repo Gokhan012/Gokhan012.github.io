@@ -11,9 +11,9 @@ export const appIds = Object.keys(phoneApps) as PhoneAppId[];
 export const spots = appIds.map((id, i) => ({ id, x: 86 + (i % 2) * 258, y: 600 + (i >> 1) * 322, size: 210 }));
 
 export const looks: Record<PhoneAppId, { accent: string; top: readonly [string, string] }> = {
-  crewup: { accent: "#0091ff", top: ["#00b9ea", "#0072dd"] },
+  crewup: { accent: "#0070d6", top: ["#007aa8", "#0060c4"] },
   kutu: { accent: "#0f6b5e", top: ["#148272", "#06423c"] },
-  robot: { accent: "#d9540a", top: ["#2c62c9", "#173f8f"] },
+  robot: { accent: "#c24a08", top: ["#2c62c9", "#173f8f"] },
 };
 
 const DARK = "#14201e";
@@ -118,7 +118,11 @@ export function drawHome(c: Draw, { say, locale, crewUpLogo }: PageSources) {
   for (const { id, x, y, size } of spots) {
     iconShadow(c, x, y, size, size * 0.24, ["rgba(10,8,30,.45)", 26, 12]);
     icon(c, id, x, y, size, crewUpLogo);
-    write(c, phoneApps[id].name, x + size / 2, y + size + 52, textFont(600, 36), "#fff", "center");
+    const { name } = phoneApps[id];
+    c.font = textFont(600, 36);
+    const room = c.measureText(name).width + 36;
+    box(c, x + (size - room) / 2, y + size + 14, room, 54, 20, "rgba(12,18,40,.42)");
+    write(c, name, x + size / 2, y + size + 52, textFont(600, 36), "#fff", "center");
   }
   homeLine(c, "#fff");
 }
@@ -226,7 +230,7 @@ export function drawCrewUpSample(c: Draw, say: Say) {
   box(c, 410, 1144, 166, 70, 35, "#fff");
   write(c, say(remind), 493, 1190, textFont(600, 28), "#0072dd", "center");
   for (const [i, tab] of tabs.entries()) {
-    write(c, say(tab), 88 + i * 155, 1338, textFont(i ? 500 : 600, 26), i ? "#66798a" : "#0072dd", "center");
+    write(c, say(tab), 88 + i * 155, 1338, textFont(i ? 500 : 600, 26), i ? "#5d7080" : "#006bd1", "center");
   }
   homeLine(c, "#10202c");
 }

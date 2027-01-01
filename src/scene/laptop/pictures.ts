@@ -38,7 +38,7 @@ const tanikode: Picture = (c, [x, y, w, h], say) => {
 const fiksera: Picture = (c, [x, y, w, h], say) => {
   for (const [i, [votes, colour]] of (
     [
-      [128, "#d9541e"],
+      [128, "#c94a17"],
       [94, "#2f7f79"],
       [71, "#8a4fb0"],
     ] as const
@@ -187,15 +187,17 @@ export interface SlideLook {
   /** Only bright slides have their own ink; the others use white. */
   ink?: string;
   accent: string;
+  /** The accent as small text, where the accent itself is too close to the background. */
+  accentText?: string;
   picture: Picture;
 }
 
 export const looks: Record<ProjectId, SlideLook> = {
   tanikode: { background: "#0d1626", accent: "#39c5ee", picture: tanikode },
-  fiksera: { background: "#f6e7d2", ink: "#2a1a12", accent: "#d9541e", picture: fiksera },
+  fiksera: { background: "#f6e7d2", ink: "#2a1a12", accent: "#d9541e", accentText: "#b8420f", picture: fiksera },
   crewup: { background: "#4a22b8", accent: "#ffc36b", picture: crewup },
-  robot: { background: "#173f8f", accent: "#ff8a3c", picture: robot },
-  hoparlor: { background: "#d8dcdf", ink: "#15191d", accent: "#c56d10", picture: speaker },
+  robot: { background: "#173f8f", accent: "#ff8a3c", accentText: "#ff9a55", picture: robot },
+  hoparlor: { background: "#d8dcdf", ink: "#15191d", accent: "#c56d10", accentText: "#8a4a06", picture: speaker },
   kutu: { background: "#06423c", accent: "#f0c26a", picture: kutu },
   turnike: { background: "#10262b", accent: "#5fe3b1", picture: turnike },
   smart: { background: "#20242c", accent: "#ff9d5c", picture: smart },

@@ -50,7 +50,7 @@ export const sunPoint = (u: number, v: number): Place => [
 export const skyPoint = (up: number, angle: number): Place => {
   const y = 0.12 + 0.88 * up;
   const k = Math.sqrt(1 - y * y);
-  return [2.7 * k * Math.cos(angle), 2.7 * y, 2.7 * k * Math.sin(angle)];
+  return [SKY_FAR * k * Math.cos(angle), SKY_FAR * y, SKY_FAR * k * Math.sin(angle)];
 };
 
 const LOOKS = 16;
@@ -60,15 +60,22 @@ const SKY_TILE = 224;
 const WIDTH = 4 * SUN_TILE;
 const HEIGHT = 4 * SUN_TILE + 2 * SKY_TILE;
 
+const SUN_SIDE = 0.0045;
+/** Shares of the side at which each pixel looks. On slow devices it is one point near the middle. */
+const SUN_POINTS = [0.33, 1];
+/** Low light throws long shadows. One of 16 would show as a line on the floor, so it is looked at more often. */
+const LOW_SKY_POINTS = [0.2, 0.6, 1];
+/** How wide a shadow fades out at the edge of a picture; in pictures. Low light from the sky ends softer. */
+const SUN_FADE = 0.02;
+const SKY_FADE = 0.12;
+const SKY_FAR = 2.7;
+
 /** One small picture in the large map: what a light sees from `from`. */
 interface Look {
   from: Vector3;
   view: Matrix4;
-  /** Where neighbouring pixels look, one on each side, and how wide the shadow fades out at the edge; in pictures. */
+  /** Where neighbouring pixels look, one on each side; in pictures. */
   side: readonly [number, number];
-  /** Shares of `side` at which each pixel looks. On slow devices it is one point near the middle. */
-  points: readonly number[];
-  fade: number;
   /** Corner and size in pixels. */
   x: number;
   y: number;
@@ -93,9 +100,7 @@ const sunLooks = Array.from({ length: LOOKS }, (_, i): Look => {
   return {
     from,
     view,
-    side: [0.0045, 0],
-    points: [0.33, 1],
-    fade: 0.02,
+    side: [SUN_SIDE, 0],
     x: (i % 4) * SUN_TILE,
     y: Math.floor(i / 4) * SUN_TILE,
     size: SUN_TILE,
@@ -104,14 +109,11 @@ const sunLooks = Array.from({ length: LOOKS }, (_, i): Look => {
 const skyLooks = Array.from({ length: LOOKS }, (_, i): Look => {
   const from = new Vector3(...skyPoint(0.1 + 0.9 * halton(i + 1, 2), i * 2.39996));
   const view = viewFrom(from, SKY_RANGE);
-  // Low light throws long shadows. One of 16 would show as a line on the floor, so they end softer.
   const low = clamp(1.2 / from.y, 1, 3);
   return {
     from,
     view,
     side: turned(0.012 * low * low, i),
-    points: low > 1.4 ? [0.2, 0.6, 1] : [1],
-    fade: 0.12 * low,
     x: (i % 8) * SKY_TILE,
     y: 4 * SUN_TILE + Math.floor(i / 8) * SKY_TILE,
     size: SKY_TILE,
@@ -130,46 +132,51 @@ class CurrentMap extends Texture {
 const number = (value: number) => value.toFixed(6);
 const list = (values: readonly number[]) => values.map(number).join(",");
 
-/** The numbers of all `looks` as constants for the shader; `place` is where the light of three.js stands. */
-function table(name: string, looks: readonly Look[], place: Place, range: readonly [number, number]) {
+/** The numbers of all `looks` for the shader, as groups of four; `place` is where the light of three.js stands. */
+function table(looks: readonly Look[], place: Place, range: readonly [number, number], more: (look: Look) => number[]) {
   const toUnit = new Matrix4().makeTranslation(0.5, 0.5, 0.5).multiply(new Matrix4().makeScale(0.5, 0.5, 0.5));
   const back = toUnit
     .clone()
     .multiply(viewFrom(new Vector3(...place), range))
     .invert();
-  const array = (part: string, values: (look: Look) => readonly number[]) =>
-    ` const vec4 ${name}${part}[${looks.length}]=vec4[${looks.length}](${looks.map((look) => `vec4(${list(values(look))})`).join(",")});\n`;
-  const row = (r: number) => (look: Look) => {
-    const m = toUnit.clone().multiply(look.view).multiply(back).elements;
-    return [m[r] ?? 0, m[r + 4] ?? 0, m[r + 8] ?? 0, m[r + 12] ?? 0];
-  };
-  return (
-    array("X", row(0)) +
-    array("Y", row(1)) +
-    array("Z", row(2)) +
-    array("Tile", ({ x, y, size }) => [x / WIDTH, y / HEIGHT, size / WIDTH, size / HEIGHT]) +
-    array("Side", ({ side, points, fade }) => [...side, 0.5 - fade, points.length]) +
-    array("From", ({ from }) => [...from.clone().normalize().toArray(), 0])
+  return new Float32Array(
+    looks.flatMap((look) => {
+      const m = toUnit.clone().multiply(look.view).multiply(back).elements;
+      const rows = [0, 1, 2].flatMap((r) => [m[r] ?? 0, m[r + 4] ?? 0, m[r + 8] ?? 0, m[r + 12] ?? 0]);
+      return [...rows, ...more(look)];
+    }),
   );
 }
+const sunTable = table(sunLooks, SUN_PLACE, SUN_RANGE, () => []);
+/** Its height follows from the two other parts of the direction. */
+const skyTable = table(skyLooks, SKY_PLACE, SKY_RANGE, ({ from, side }) => {
+  const { x, z } = from.clone().normalize();
+  return [x, z, ...side];
+});
 
 /**
- * Shader text that adds up what all looks of a table see. Loops with an end that is not known beforehand, because the
- * same text 16 times over took browsers on Windows seven seconds longer to turn into a program.
+ * Shader text that adds up what all looks see. A loop, because the same text 16 times over took browsers on Windows
+ * seconds longer to turn into a program. Its numbers are uniforms: constants in a list are slow to read there.
  */
-function sum(name: string, looks: readonly Look[], facing: boolean) {
-  const size = looks[0]?.size ?? 1;
-  const [first = 1, second = 1, third = 1] = looks.find((look) => look.points.length > 1)?.points ?? [];
+function sum(kind: "sun" | "sky", facing = false) {
+  const sun = kind === "sun";
+  const row = (r: number) => `dot(p,${kind}Looks[i*${sun ? 3 : 4}+${r}])`;
+  const size = sun ? SUN_TILE : SKY_TILE;
+  const across = sun ? 4 : 8;
+  const [first = 1, second = 1, third = 1] = sun ? SUN_POINTS : LOW_SKY_POINTS;
   return `  int last=int(ceil(many));
   for(int i=0;i<last;i++){
-   vec3 at=vec3(dot(p,${name}X[i]),dot(p,${name}Y[i]),dot(p,${name}Z[i]));vec4 s=${name}Side[i];
-   int points=detail>0.0?int(s.w):1;float v=0.0;
-   for(int k=0;k<points;k++){
-    float far=k>1?${number(third)}:k>0?${number(second)}:s.w>1.5?mix(.75,${number(first)},detail):1.0;
-    v+=(k>0?detail:1.0)*look(at,side*far*s.xy,vec2(${number(0.75 / size)},${facing ? number(0.48) : "s.z"}),${name}Tile[i]);
+   vec3 at=vec3(${row(0)},${row(1)},${row(2)});
+   vec4 tile=vec4(vec2(float(i%${across})*${number(size / WIDTH)},${number(sun ? 0 : (4 * SUN_TILE) / HEIGHT)}+float(i/${across})*${number(size / HEIGHT)}),${list([size / WIDTH, size / HEIGHT])});
+   ${
+     sun
+       ? `vec2 to=vec2(${list([SUN_SIDE, 0])});float points=${number(SUN_POINTS.length)},fade=${number(0.5 - SUN_FADE)};`
+       : `vec4 s=skyLooks[i*4+3];vec2 to=s.zw;float up=sqrt(1.0-dot(s.xy,s.xy)),low=clamp(${number(1.2 / SKY_FAR)}/up,1.0,3.0),points=low>1.4?${number(LOW_SKY_POINTS.length)}:1.0,fade=${facing ? number(0.48) : `.5-${number(SKY_FADE)}*low`};`
    }
-   v/=1.0+detail*(s.w-1.0);
-   sum+=min(many-float(i),1.0)*${facing ? `mix(.62,v,smoothstep(-.12,.4,dot(normal,${name}From[i].xyz)))` : "v"};
+   vec2 edge=vec2(${number(0.75 / size)},fade);
+   float v=look(at,side*(points>1.5?mix(.75,${number(first)},detail):1.0)*to,edge,tile);
+   if(points>1.5&&detail>0.0)v=(v+detail*(${(sun ? [second] : [second, third]).map((far) => `look(at,side*${number(far)}*to,edge,tile)`).join("+")}))/(1.0+detail*(points-1.0));
+   sum+=min(many-float(i),1.0)*${facing ? "mix(.62,v,smoothstep(-.12,.4,dot(normal,vec3(s.x,up,s.y))))" : "v"};
   }`;
 }
 
@@ -186,26 +193,27 @@ export const quickShadowShader = () => `
 #endif
 #if __VERSION__ >= 300
  uniform highp sampler2DShadow quickDepth;
+ uniform highp vec4 sunLooks[${sunTable.length / 4}],skyLooks[${skyTable.length / 4}];
  float oddPixel(){return mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.0);}
  float pairMean(float a){float odd=oddPixel();return clamp(a-dFdx(a)*dFdx(odd)*(odd-.5),0.0,1.0);}
  float look(vec3 at,vec2 side,vec2 edge,vec4 tile){
   at.xy+=side;vec2 off=abs(at.xy-.5);
   return max(smoothstep(edge.y,.5,max(off.x,off.y)),textureLod(quickDepth,vec3(clamp(at.xy,edge.x,1.0-edge.x)*tile.zw+tile.xy,at.z),0.0));
  }
-${table("sun", sunLooks, SUN_PLACE, SUN_RANGE)}${table("sky", skyLooks, SKY_PLACE, SKY_RANGE)} float quickSun(vec3 place,float detail){
+ float quickSun(vec3 place,float detail){
   vec4 p=vec4(place,1.0);float sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
-${sum("sun", sunLooks, false)}
+${sum("sun")}
   return pairMean(sum/many);
  }
  float quickSky(vec3 place,float detail){
   vec4 p=vec4(place,1.0);float sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
-${sum("sky", skyLooks, false)}
+${sum("sky")}
   return pairMean(sum/many);
  }
  /** How much of the surroundings a surface sees that faces \`normal\`. */
  float quickReach(vec3 place,vec3 normal,float detail){
   vec4 p=vec4(place,1.0);float sum=0.0,many=mix(${number(LEAST_LOOKS)},${number(LOOKS)},detail),side=oddPixel()*2.0-1.0;
-${sum("sky", skyLooks, true)}
+${sum("sky", true)}
   return pairMean(sum/many);
  }
 #endif
@@ -247,7 +255,10 @@ export function shareQuickMap() {
   const placeholder = new CurrentMap();
   for (const name of ["standard", "physical", "shadow"]) {
     const uniforms = (ShaderLib as unknown as Record<string, { uniforms: Record<string, IUniform> }>)[name]?.uniforms;
-    if (uniforms) uniforms.quickDepth = { value: placeholder };
+    if (!uniforms) continue;
+    uniforms.quickDepth = { value: placeholder };
+    uniforms.sunLooks = { value: sunTable };
+    uniforms.skyLooks = { value: skyTable };
   }
 }
 

@@ -29,6 +29,8 @@ export class Lights {
   private size = 1;
   /** The hard shadows of `legacy/` in moving pictures: without WebGL 2, and in tests that compare the movement. */
   plain: boolean;
+  /** Of the last moving picture. */
+  private detail = 1;
   /** For measurements: no shadow falls anywhere. */
   private off = false;
   private readonly ground: Vector3;
@@ -123,22 +125,38 @@ export class Lights {
 
   /** One picture with soft shadows while something moves. `detail`: 0 on slow devices, 1 on fast ones. */
   quick(scene: Scene, detail: number) {
-    const { sun, sky, size, map } = this;
-    if (map && !this.plain) {
-      sun.shadow.radius = -1 - detail;
-      sky.shadow.radius = -8 - detail;
-      sun.shadow.normalBias = size * 0.005;
-      map.draw(scene, this.ground, size, detail);
-      // Both lights have no map of their own now, but places are still looked up through them.
-      for (const light of this.pair) {
-        light.updateMatrixWorld();
-        light.target.updateMatrixWorld();
-        light.shadow.updateMatrices(light);
-        light.shadow.needsUpdate = false;
-      }
+    if (!this.map || this.plain) {
+      this.mirrored();
       return;
     }
-    this.mirrored();
+    this.map.draw(scene, this.ground, this.size, detail);
+    this.detail = detail;
+    this.soft();
+  }
+
+  /** Takes the shadows from the map of the last moving picture. */
+  private soft() {
+    const { sun, sky, size, detail } = this;
+    sun.shadow.radius = -1 - detail;
+    sky.shadow.radius = -8 - detail;
+    sun.shadow.normalBias = size * 0.005;
+    // Both lights have no map of their own now, but places are still looked up through them.
+    for (const light of this.pair) {
+      light.updateMatrixWorld();
+      light.target.updateMatrixWorld();
+      light.shadow.updateMatrices(light);
+      light.shadow.needsUpdate = false;
+    }
+  }
+
+  /**
+   * Between two passes of the refined picture: the light stands still for the lamps that are drawn over it, or they
+   * would flicker with its many places.
+   */
+  steady() {
+    if (!this.map || this.plain) return;
+    this.place(-1);
+    this.soft();
   }
 
   /** Cheap hard shadows, good enough for the blurred mirror picture on the floor of the settled picture. */

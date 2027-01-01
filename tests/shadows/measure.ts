@@ -155,12 +155,12 @@ async function run(url: string, { view, night, name }: (typeof jobs)[number]): P
     if (i > 150) throw new Error("the scene did not start");
     await page.waitForTimeout(100);
   }
-  const advance = (frames: number) =>
+  const advance = (frames: number, ms = STEP) =>
     page.evaluate(
       ([n, step]) => {
         window.__test.advance(n, step);
       },
-      [frames, STEP] as const,
+      [frames, ms] as const,
     );
   const rest = async () => {
     for (let i = 0; i < 40; i++) {
@@ -200,14 +200,14 @@ async function run(url: string, { view, night, name }: (typeof jobs)[number]): P
     let fade = 0;
     let fadeAt = "";
     if (options.fade === "yes" && moment.startsWith("stop")) {
-      // The lights of the board go out by themselves; that is no shadow.
-      await advance(400);
+      // Time nearly stands still here: lamps that go out and blinking eyes are no shadows.
+      await advance(1, 0.01);
       await page.evaluate((detail) => {
         (window as unknown as { __gl: Hooks }).__gl.still(false, true, detail);
       }, detail);
       let before = await picture();
       for (let pass = 1; pass <= 33; pass++) {
-        await advance(1);
+        await advance(1, 0.01);
         const after = await picture();
         const change = await compare(before, after, lit);
         if (change.step > fade) {

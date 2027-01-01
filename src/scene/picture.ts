@@ -274,7 +274,10 @@ export class Picture {
     lights.endRefine();
     floor.setSeed(0);
     rig.shift(0, 0);
-    if (this.quick) this.present(live);
+    if (!this.quick) return;
+    if (n < PASSES) lights.steady();
+    this.present(live);
+    if (n < PASSES) lights.sharp();
   }
 
   /**

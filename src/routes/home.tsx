@@ -8,7 +8,8 @@ import { SiteProvider } from "../shell/SiteProvider";
 
 const ADDRESS = "https://gokhan012.github.io/";
 
-// Without this the browser finds the fonts only after the styles, and the text changes its form later.
+// The scene writes with these fonts too. Measured on a slow line (tests/speed/measure.ts) it is there over a second
+// earlier with them in front; the text itself is painted at the same time with or without.
 export const links: Route.LinksFunction = () =>
   ["saira-latin", "saira-turkish", "saira-condensed-700-latin"].map((name) => ({
     rel: "preload",

@@ -3,6 +3,9 @@ import { mix } from "./math";
 /** Lowest and highest size of the moving picture; coarse screens need more. */
 const RANGE = { coarse: { low: 0.72, high: 0.95 }, fine: { low: 0.5, high: 0.8 } };
 
+/** No moving picture is ever larger than this share of the full one. */
+export const LARGEST = (ratio: number) => (ratio < 1.5 ? RANGE.coarse : RANGE.fine).high;
+
 const PAUSE_MS = 400;
 
 /** Watches how long the frames take and chooses the size of the moving picture. */

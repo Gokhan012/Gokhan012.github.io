@@ -410,6 +410,7 @@ export class Stage {
     this.dirty = false;
     picture.restart();
     this.faceSeen = to === 2;
+    if (table.moving) picture.forgetRefined();
     quality.frame(now, rig.ratio, floor.mirroring);
     picture.resolution = quality.resolution;
     rig.aim(motion);

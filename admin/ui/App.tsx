@@ -11,38 +11,58 @@ import { PreviewPane } from "./components/PreviewPane.tsx";
 import { ProfileForm } from "./components/ProfileForm.tsx";
 import { ProjectsForm } from "./components/ProjectsForm.tsx";
 import { SchemaForm } from "./components/SchemaForm.tsx";
+import { SectionsForm } from "./components/SectionsForm.tsx";
 import { SendDialog } from "./components/SendDialog.tsx";
 import {
   computeDirtyState,
   countMissingTranslations,
+  getAtPath,
   isRecord,
   MENU_ENTRIES,
   searchContentTexts,
   setAtPath,
+  targetForProblem,
   type MenuId,
   type PathSegment,
 } from "./logic/content.ts";
+import { newId, restoreDeletedItem } from "./logic/list.ts";
+import { mergeAfterConflict, type MergeConflict } from "./logic/merge.ts";
 import type { JsonSchema } from "./logic/schema.ts";
 
 export interface AppProps {
   client: AdminClient;
 }
 
+interface PendingJump {
+  fieldPath: string;
+}
+
 export function App({ client }: AppProps) {
   const [state, setState] = useState<State | null>(null);
   const [draftContent, setDraftContent] = useState<Content | null>(null);
+  const [editedDrafts, setEditedDrafts] = useState<Record<string, Draft>>({});
   const [problems, setProblems] = useState<readonly Problem[]>([]);
   const [history, setHistory] = useState<readonly Version[]>([]);
   const [activeMenu, setActiveMenu] = useState<MenuId>("profile");
   const [selectedProject, setSelectedProject] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [conflictOffer, setConflictOffer] = useState(false);
+  const [mergeConflicts, setMergeConflicts] = useState<readonly MergeConflict[]>([]);
   const [bannerOk, setBannerOk] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [confirmState, setConfirmState] = useState<{ label: string; run: () => void } | null>(null);
-  const [undoToast, setUndoToast] = useState<{ message: string; undo: () => void } | null>(null);
+  const [undoToast, setUndoToast] = useState<{
+    message: string;
+    listPath: readonly PathSegment[];
+    index: number;
+    removedItem: unknown;
+  } | null>(null);
+  const [pendingJump, setPendingJump] = useState<PendingJump | null>(null);
   const confirmDialogRef = useRef<HTMLDialogElement>(null);
+  const loadedRef = useRef(false);
 
   // Initial load
   useEffect(() => {
@@ -54,6 +74,7 @@ export function App({ client }: AppProps) {
         setDraftContent(structuredClone(initial.content));
         setProblems(initial.problems);
         setHistory(versions);
+        loadedRef.current = true;
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -65,24 +86,36 @@ export function App({ client }: AppProps) {
     };
   }, [client]);
 
-  const dirty = useMemo(
-    () =>
-      state && draftContent
-        ? computeDirtyState(state.content, draftContent)
-        : { dirtyPaths: new Set<string>(), dirtyMenus: new Set<MenuId>(), hasChanges: false },
+  const schemas = useMemo(
+    () => (state ? (state.schema as Record<keyof Content, JsonSchema>) : undefined),
+    [state],
+  );
+
+  const dirty = useMemo(() => {
+    if (!state || !draftContent) {
+      return { dirtyPaths: new Set<string>(), dirtyMenus: new Set<MenuId>(), hasChanges: false };
+    }
+    const base = computeDirtyState(state.content, draftContent);
+    const hasDraftEdits = Object.keys(editedDrafts).length > 0;
+    if (hasDraftEdits) base.dirtyMenus.add("drafts");
+    return { ...base, hasChanges: base.hasChanges || hasDraftEdits };
+  }, [state, draftContent, editedDrafts]);
+
+  const hasContentEdits = useMemo(
+    () => (state && draftContent ? computeDirtyState(state.content, draftContent).hasChanges : false),
     [state, draftContent],
   );
 
   const missing = useMemo(
     () =>
       draftContent
-        ? countMissingTranslations(draftContent)
+        ? countMissingTranslations(draftContent, schemas)
         : {
             total: 0,
             byMenu: Object.fromEntries(MENU_ENTRIES.map((m) => [m.id, 0])) as Record<MenuId, number>,
             missingByPath: new Map<string, "tr" | "en">(),
           },
-    [draftContent],
+    [draftContent, schemas],
   );
 
   const searchHits = useMemo(
@@ -90,7 +123,7 @@ export function App({ client }: AppProps) {
     [draftContent, searchQuery],
   );
 
-  // Warn before leaving when there are unsaved changes
+  // Warn before leaving when there are unsaved changes (content OR drafts)
   useEffect(() => {
     if (!dirty.hasChanges) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -103,23 +136,45 @@ export function App({ client }: AppProps) {
     };
   }, [dirty.hasChanges]);
 
-  // Debounced live preview sync
+  // Always sync live preview whenever draftContent changes (including revert, save, or typing back to original value)
   useEffect(() => {
-    if (!draftContent || !dirty.hasChanges) return;
+    if (!draftContent || !loadedRef.current) return;
     const timer = window.setTimeout(() => {
       client
         .putPreview(draftContent)
         .then((res) => {
           setProblems(res.problems);
+          setPreviewError(null);
         })
-        .catch(() => {
-          // Preview errors should not wipe user edits.
+        .catch((err: unknown) => {
+          setPreviewError(err instanceof Error ? err.message : "Önizleme güncellenemedi.");
         });
-    }, 350);
+    }, 300);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [client, draftContent, dirty.hasChanges]);
+  }, [client, draftContent]);
+
+  // Scroll, focus, and highlight a jumped-to field after menu/project switch
+  useEffect(() => {
+    if (!pendingJump) return;
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>(`[data-field-path="${pendingJump.fieldPath}"]`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.setAttribute("data-highlighted", "true");
+        const focusable = target.querySelector<HTMLElement>("input, textarea, select, button");
+        focusable?.focus({ preventScroll: true });
+        window.setTimeout(() => {
+          target.removeAttribute("data-highlighted");
+        }, 2000);
+      }
+      setPendingJump(null);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [pendingJump, activeMenu, selectedProject]);
 
   // Confirm modal sync
   useEffect(() => {
@@ -128,6 +183,12 @@ export function App({ client }: AppProps) {
     if (confirmState && !dialog.open) dialog.showModal();
     else if (!confirmState && dialog.open) dialog.close();
   }, [confirmState]);
+
+  const jumpToTarget = useCallback((menu: MenuId, fieldPath: string, projectIndex?: number) => {
+    setActiveMenu(menu);
+    if (projectIndex !== undefined) setSelectedProject(projectIndex);
+    setPendingJump({ fieldPath });
+  }, []);
 
   const updateAt = useCallback((path: readonly PathSegment[], nextValue: unknown) => {
     setDraftContent((prev) => (prev ? setAtPath(prev, path, nextValue) : prev));
@@ -138,6 +199,8 @@ export function App({ client }: AppProps) {
     if (!state || !draftContent) return;
     setSaving(true);
     setBannerError(null);
+    setConflictOffer(false);
+    setMergeConflicts([]);
     setBannerOk(null);
     try {
       const res = await client.save(draftContent, state.version);
@@ -153,23 +216,49 @@ export function App({ client }: AppProps) {
           : prev,
       );
       setProblems(res.problems);
-      setBannerOk("Değişiklikler kaydedildi.");
+      setBannerOk("Değişikliklerin kaydedildi.");
     } catch (err) {
-      if (err instanceof ApiError && err.problems.length > 0) setProblems(err.problems);
-      setBannerError(err instanceof Error ? err.message : "Kaydetme sırasında hata oluştu.");
+      if (err instanceof ApiError) {
+        if (err.problems.length > 0) setProblems(err.problems);
+        if (err.status === 409) setConflictOffer(true);
+      }
+      setBannerError(err instanceof Error ? err.message : "Kaydetme sırasında bir hata oluştu; yazdıkların kaybolmadı.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleMergeRemote = async () => {
+    if (!state || !draftContent) return;
+    try {
+      const fresh = await client.getState();
+      const { merged, conflicts } = mergeAfterConflict(state.content, draftContent, fresh.content);
+      setState(fresh);
+      setDraftContent(merged);
+      setConflictOffer(false);
+      setMergeConflicts(conflicts);
+      setBannerError(null);
+      setBannerOk(
+        conflicts.length > 0
+          ? "Güncel sürüm alındı ve yazdıkların korundu. İki tarafta da değişen alanları aşağıda kontrol et."
+          : "Güncel sürüm alındı ve yazdıkların korundu. Şimdi yeniden kaydedebilirsin.",
+      );
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : "Güncel sürüm alınamadı.");
     }
   };
 
   const handleRevert = () => {
     if (!state) return;
     setConfirmState({
-      label: "Kaydedilmemiş tüm değişiklikler geri alınsın mı?",
+      label: "Kaydedilmemiş tüm değişikliklerin geri alınsın mı?",
       run: () => {
         setDraftContent(structuredClone(state.content));
+        setEditedDrafts({});
         setProblems(state.problems);
         setBannerError(null);
+        setConflictOffer(false);
+        setMergeConflicts([]);
         setBannerOk("Kaydedilmemiş değişiklikler geri alındı.");
       },
     });
@@ -191,12 +280,23 @@ export function App({ client }: AppProps) {
     }
   };
 
+  const handleEditDraft = (draft: Draft) => {
+    setEditedDrafts((prev) => ({ ...prev, [draft.id]: draft }));
+  };
+
+  const handleRevertDraft = (id: string) => {
+    setEditedDrafts((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== id)));
+  };
+
   const handleSaveDraft = async (draft: Draft) => {
+    setBannerError(null);
     try {
       const drafts = await client.saveDraft(draft);
       setState((prev) => (prev ? { ...prev, drafts } : prev));
+      handleRevertDraft(draft.id);
+      setBannerOk("Taslak kaydedildi.");
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : "Taslak kaydedilemedi.");
+      setBannerError(err instanceof Error ? err.message : "Taslak kaydedilemedi; yazdıkların kaybolmadı.");
     }
   };
 
@@ -204,18 +304,20 @@ export function App({ client }: AppProps) {
     try {
       const drafts = await client.deleteDraft(id);
       setState((prev) => (prev ? { ...prev, drafts } : prev));
+      handleRevertDraft(id);
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : "Taslak silinemedi.");
     }
   };
 
   const handlePublishDraft = async (id: string) => {
-    if (!state) return;
+    if (!state || hasContentEdits) return;
     try {
       const next = await client.publishDraft(id, state.version);
       setState(next);
       setDraftContent(structuredClone(next.content));
       setProblems(next.problems);
+      handleRevertDraft(id);
       setBannerOk("Taslak site verilerine eklendi.");
       setActiveMenu("projects");
     } catch (err) {
@@ -224,34 +326,61 @@ export function App({ client }: AppProps) {
   };
 
   const handleRestore = async (commit: string) => {
-    if (!state) return;
+    if (!state || dirty.hasChanges) return;
     try {
       const next = await client.restore(commit, state.version);
       setState(next);
       setDraftContent(structuredClone(next.content));
       setProblems(next.problems);
       setHistory(await client.getHistory());
-      setBannerOk(`${commit} sürümü geri yüklendi.`);
+      setBannerOk("Önceki sürüm geri yüklendi.");
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : "Sürüme dönülemedi.");
     }
   };
 
   const handleStartDraftProject = () => {
-    const id = `taslak-proje-${String(Date.now()).slice(-4)}`;
+    const id = newId("taslak");
     void handleSaveDraft({
       id,
       list: "projects",
-      entry: { id, visible: false, name: { tr: "Yeni Proje Taslağı", en: "" }, summary: { tr: "", en: "" } },
+      entry: {
+        id,
+        visible: false,
+        slug: { tr: id, en: id },
+        name: { tr: "Yeni Proje Taslağı", en: "" },
+        description: { tr: "", en: "" },
+        role: { tr: "", en: "" },
+        team: { tr: "", en: "" },
+        start: "",
+        end: "",
+        points: [],
+        links: [],
+        chapters: [],
+        screenshots: [],
+        video: { src: "", poster: "", alt: { tr: "", en: "" } },
+      },
       changed: new Date().toISOString().slice(0, 16).replace("T", " "),
     }).then(() => {
       setActiveMenu("drafts");
     });
   };
 
-  const unusedMedia = useMemo(() => (state ? state.media.filter((m) => m.usedBy.length === 0) : []), [state]);
+  const handleUndoDelete = () => {
+    if (!undoToast) return;
+    const { listPath, index, removedItem } = undoToast;
+    setDraftContent((prev) => {
+      if (!prev) return prev;
+      const curList = getAtPath(prev, listPath);
+      if (!Array.isArray(curList)) return prev;
+      return setAtPath(prev, listPath, restoreDeletedItem(curList, index, removedItem));
+    });
+    setUndoToast(null);
+  };
 
-  if (!state || !draftContent) {
+  const unusedMedia = useMemo(() => (state ? state.media.filter((m) => !m.draft && m.usedBy.length === 0) : []), [state]);
+
+  if (!state || !draftContent || !schemas) {
     return (
       <main className={appStyles.main}>
         <h1>Yönetim Paneli</h1>
@@ -266,23 +395,25 @@ export function App({ client }: AppProps) {
     );
   }
 
-  const schemaOf = (name: keyof Content): JsonSchema => (state.schema[name] as JsonSchema | undefined) ?? {};
+  const schemaOf = (name: keyof Content): JsonSchema => schemas[name] ?? {};
   const siteObj = isRecord(draftContent.site) ? draftContent.site : {};
-  const siteSchemaProps = schemaOf("site").properties ?? {};
+  const projectsList = Array.isArray(draftContent.projects) ? draftContent.projects : [];
+  const hardErrors = problems.filter((p) => p.kind === "error");
 
   return (
     <div className={appStyles.shell}>
       <header className={appStyles.topbar}>
         <div className={appStyles.brand}>
           <h1>Yönetim Paneli</h1>
-          {dirty.hasChanges && <span className={layoutStyles.badgeDirty}>Kaydedilmemiş değişiklik var</span>}
-          {!dirty.hasChanges && state.unsent && (
-            <span className={layoutStyles.badgeMissing}>Gönderilmemiş kayıt var</span>
-          )}
+          {dirty.hasChanges ? (
+            <span className={layoutStyles.badgeDirty}>Değişti</span>
+          ) : state.unsent ? (
+            <span className={layoutStyles.badgeMissing}>Gönderilmedi</span>
+          ) : null}
         </div>
 
         <div className={appStyles.searchWrap}>
-          <label htmlFor="admin-search" className={layoutStyles.badgeMuted} style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>
+          <label htmlFor="admin-search" className={appStyles.srOnly}>
             Tüm metinlerde ara
           </label>
           <input
@@ -302,10 +433,7 @@ export function App({ client }: AppProps) {
                     type="button"
                     className={appStyles.searchHit}
                     onClick={() => {
-                      setActiveMenu(hit.menu);
-                      if (hit.menu === "projects" && typeof hit.path[1] === "number") {
-                        setSelectedProject(hit.path[1]);
-                      }
+                      jumpToTarget(hit.menu, hit.fieldPath, hit.projectIndex);
                       setSearchQuery("");
                     }}
                   >
@@ -327,7 +455,7 @@ export function App({ client }: AppProps) {
           <button
             type="button"
             className={layoutStyles.primaryBtn}
-            disabled={!dirty.hasChanges || saving}
+            disabled={!hasContentEdits || saving}
             onClick={() => void handleSave()}
           >
             {saving ? "Kaydediliyor..." : "Kaydet"}
@@ -340,14 +468,12 @@ export function App({ client }: AppProps) {
           >
             Gönder
           </button>
-          <div className={appStyles.publishWrap}>
-            <button type="button" disabled title={state.cannotPublishBecause} aria-describedby="publish-reason">
-              Yayına al
-            </button>
-            <span id="publish-reason" className={layoutStyles.badgeMuted} style={{ maxWidth: 220, fontSize: 13 }}>
-              {state.cannotPublishBecause}
-            </span>
-          </div>
+          <button type="button" disabled title={state.cannotPublishBecause} aria-describedby="publish-reason">
+            Yayına al
+          </button>
+          <span id="publish-reason" className={appStyles.srOnly}>
+            {state.cannotPublishBecause}
+          </span>
         </div>
       </header>
 
@@ -371,9 +497,7 @@ export function App({ client }: AppProps) {
                     <span className={appStyles.navMeta}>
                       {isDirty && <span className={appStyles.dirtyDot} aria-label="Kaydedilmemiş değişiklik" />}
                       {missingCount > 0 && <span className={layoutStyles.badgeMissing}>{missingCount} eksik</span>}
-                      {entry.id === "drafts" && state.drafts.length > 0 && (
-                        <span>({state.drafts.length})</span>
-                      )}
+                      {entry.id === "drafts" && state.drafts.length > 0 && <span>({state.drafts.length})</span>}
                     </span>
                   </button>
                 </li>
@@ -385,9 +509,55 @@ export function App({ client }: AppProps) {
         <main className={appStyles.main}>
           {bannerError && (
             <div className={layoutStyles.errorBox} role="alert">
-              {bannerError}
+              <p>{bannerError}</p>
+              {conflictOffer && (
+                <div className={layoutStyles.rowActions} style={{ marginTop: 10 }}>
+                  <button type="button" className={layoutStyles.primaryBtn} onClick={() => void handleMergeRemote()}>
+                    Güncel halini al, yazdıklarımı koru
+                  </button>
+                </div>
+              )}
             </div>
           )}
+
+          {mergeConflicts.length > 0 && (
+            <div className={layoutStyles.warningBox} role="alert">
+              <strong>İki tarafta da değişen alanlar ({mergeConflicts.length}):</strong>
+              <ul className={appStyles.problemList}>
+                {mergeConflicts.map((c) => (
+                  <li key={c.label}>
+                    {c.label}: senin yazdığın korundu (diğer sürüm: {String(c.remoteValue)})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {hardErrors.length > 0 && (
+            <div className={layoutStyles.errorBox} role="alert">
+              <strong>Düzeltilmesi gereken alanlar ({hardErrors.length}):</strong>
+              <ul className={appStyles.problemList}>
+                {hardErrors.map((p, idx) => {
+                  const target = targetForProblem(p);
+                  return (
+                    <li key={`${target.fieldPath}-${String(idx)}`}>
+                      <button
+                        type="button"
+                        className={appStyles.problemJump}
+                        onClick={() => {
+                          jumpToTarget(target.menu, target.fieldPath, target.projectIndex);
+                        }}
+                      >
+                        <span>{target.message}</span>
+                        <span>Alana git →</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
           {bannerOk && (
             <div className={layoutStyles.okBox} role="status">
               {bannerOk}
@@ -397,38 +567,37 @@ export function App({ client }: AppProps) {
           {activeMenu === "profile" && (
             <ProfileForm
               site={siteObj}
+              media={state.media}
               onChange={updateAt}
+              onUpload={handleUpload}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
               onRequestDelete={(label, run) => {
                 setConfirmState({ label, run });
               }}
-              onUndoableDelete={(message, undo) => {
-                setUndoToast({ message, undo });
-              }}
-              onOpenMedia={() => {
-                setActiveMenu("media");
+              onUndoableDelete={(message, listPath, index, removedItem) => {
+                setUndoToast({ message, listPath, index, removedItem });
               }}
             />
           )}
 
           {activeMenu === "projects" && (
             <ProjectsForm
-              projects={Array.isArray(draftContent.projects) ? draftContent.projects : []}
+              projects={projectsList}
+              slideOrder={Array.isArray(siteObj.slideOrder) ? siteObj.slideOrder.map(String) : []}
+              media={state.media}
               selectedIndex={selectedProject}
               onSelectIndex={setSelectedProject}
               onChange={updateAt}
+              onUpload={handleUpload}
               onStartDraftProject={handleStartDraftProject}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
               onRequestDelete={(label, run) => {
                 setConfirmState({ label, run });
               }}
-              onUndoableDelete={(message, undo) => {
-                setUndoToast({ message, undo });
-              }}
-              onOpenMedia={() => {
-                setActiveMenu("media");
+              onUndoableDelete={(message, listPath, index, removedItem) => {
+                setUndoToast({ message, listPath, index, removedItem });
               }}
             />
           )}
@@ -444,8 +613,8 @@ export function App({ client }: AppProps) {
               onRequestDelete={(label, run) => {
                 setConfirmState({ label, run });
               }}
-              onUndoableDelete={(message, undo) => {
-                setUndoToast({ message, undo });
+              onUndoableDelete={(message, listPath, index, removedItem) => {
+                setUndoToast({ message, listPath, index, removedItem });
               }}
             />
           )}
@@ -461,43 +630,14 @@ export function App({ client }: AppProps) {
               onRequestDelete={(label, run) => {
                 setConfirmState({ label, run });
               }}
-              onUndoableDelete={(message, undo) => {
-                setUndoToast({ message, undo });
+              onUndoableDelete={(message, listPath, index, removedItem) => {
+                setUndoToast({ message, listPath, index, removedItem });
               }}
             />
           )}
 
           {activeMenu === "sections" && (
-            <div className={layoutStyles.sectionStack}>
-              <SchemaForm
-                rootPath={["site", "sections"]}
-                schema={siteSchemaProps.sections ?? { type: "array", title: "Ana sayfa bölümleri" }}
-                value={siteObj.sections}
-                onChange={updateAt}
-                dirtyPaths={dirty.dirtyPaths}
-                problems={problems}
-                onRequestDelete={(label, run) => {
-                  setConfirmState({ label, run });
-                }}
-                onUndoableDelete={(message, undo) => {
-                  setUndoToast({ message, undo });
-                }}
-              />
-              <SchemaForm
-                rootPath={["site", "quickOrder"]}
-                schema={siteSchemaProps.quickOrder ?? { type: "array", title: "Hızlı bakış sırası" }}
-                value={siteObj.quickOrder}
-                onChange={updateAt}
-                dirtyPaths={dirty.dirtyPaths}
-                problems={problems}
-                onRequestDelete={(label, run) => {
-                  setConfirmState({ label, run });
-                }}
-                onUndoableDelete={(message, undo) => {
-                  setUndoToast({ message, undo });
-                }}
-              />
-            </div>
+            <SectionsForm site={siteObj} projects={projectsList} onChange={updateAt} />
           )}
 
           {activeMenu === "phone" && (
@@ -511,8 +651,8 @@ export function App({ client }: AppProps) {
               onRequestDelete={(label, run) => {
                 setConfirmState({ label, run });
               }}
-              onUndoableDelete={(message, undo) => {
-                setUndoToast({ message, undo });
+              onUndoableDelete={(message, listPath, index, removedItem) => {
+                setUndoToast({ message, listPath, index, removedItem });
               }}
             />
           )}
@@ -529,8 +669,8 @@ export function App({ client }: AppProps) {
                 onRequestDelete={(label, run) => {
                   setConfirmState({ label, run });
                 }}
-                onUndoableDelete={(message, undo) => {
-                  setUndoToast({ message, undo });
+                onUndoableDelete={(message, listPath, index, removedItem) => {
+                  setUndoToast({ message, listPath, index, removedItem });
                 }}
               />
               <SchemaForm
@@ -543,8 +683,8 @@ export function App({ client }: AppProps) {
                 onRequestDelete={(label, run) => {
                   setConfirmState({ label, run });
                 }}
-                onUndoableDelete={(message, undo) => {
-                  setUndoToast({ message, undo });
+                onUndoableDelete={(message, listPath, index, removedItem) => {
+                  setUndoToast({ message, listPath, index, removedItem });
                 }}
               />
             </div>
@@ -561,8 +701,8 @@ export function App({ client }: AppProps) {
               onRequestDelete={(label, run) => {
                 setConfirmState({ label, run });
               }}
-              onUndoableDelete={(message, undo) => {
-                setUndoToast({ message, undo });
+              onUndoableDelete={(message, listPath, index, removedItem) => {
+                setUndoToast({ message, listPath, index, removedItem });
               }}
             />
           )}
@@ -578,8 +718,8 @@ export function App({ client }: AppProps) {
               onRequestDelete={(label, run) => {
                 setConfirmState({ label, run });
               }}
-              onUndoableDelete={(message, undo) => {
-                setUndoToast({ message, undo });
+              onUndoableDelete={(message, listPath, index, removedItem) => {
+                setUndoToast({ message, listPath, index, removedItem });
               }}
             />
           )}
@@ -598,11 +738,22 @@ export function App({ client }: AppProps) {
           {activeMenu === "drafts" && (
             <DraftsView
               drafts={state.drafts}
+              editedDrafts={editedDrafts}
+              schemas={schemas}
+              media={state.media}
+              hasUnsavedContent={hasContentEdits}
+              onEditDraft={handleEditDraft}
               onSaveDraft={handleSaveDraft}
+              onRevertDraft={handleRevertDraft}
+              onCreateDraft={handleSaveDraft}
               onDeleteDraft={handleDeleteDraft}
               onPublishDraft={handlePublishDraft}
+              onUpload={handleUpload}
               onRequestDelete={(label, run) => {
                 setConfirmState({ label, run });
+              }}
+              onUndoableDelete={(message, listPath, index, removedItem) => {
+                setUndoToast({ message, listPath, index, removedItem });
               }}
             />
           )}
@@ -610,6 +761,7 @@ export function App({ client }: AppProps) {
           {activeMenu === "history" && (
             <HistoryView
               versions={history}
+              hasUnsavedChanges={dirty.hasChanges}
               onRestore={handleRestore}
               onRequestConfirm={(label, run) => {
                 setConfirmState({ label, run });
@@ -624,6 +776,7 @@ export function App({ client }: AppProps) {
           activeMenu={activeMenu}
           selectedProjectIndex={selectedProject}
           content={draftContent}
+          previewError={previewError}
         />
       </div>
 
@@ -683,14 +836,7 @@ export function App({ client }: AppProps) {
       {undoToast && (
         <div className={appStyles.toast} role="status" aria-live="polite">
           <span>{undoToast.message}</span>
-          <button
-            type="button"
-            onClick={() => {
-              const fn = undoToast.undo;
-              setUndoToast(null);
-              fn();
-            }}
-          >
+          <button type="button" onClick={handleUndoDelete}>
             Geri al
           </button>
           <button

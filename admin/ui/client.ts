@@ -57,7 +57,7 @@ export function createHttpClient(token: string, baseUrl = ""): AdminClient {
         body: body === undefined ? undefined : isBinary ? (body as Blob) : JSON.stringify(body),
       });
     } catch {
-      throw new ApiError("Yönetim sunucusuna ulaşılamadı. `npm run admin` çalışıyor mu kontrol edin.", 0);
+      throw new ApiError("Yönetim sunucusuna ulaşılamadı. Panelin açık olduğundan emin ol; yazdıkların kaybolmadı.", 0);
     }
 
     if (!res.ok) {
@@ -68,7 +68,7 @@ export function createHttpClient(token: string, baseUrl = ""): AdminClient {
         // Non-JSON error body
       }
       throw new ApiError(
-        failure?.message ?? `Sunucu isteği reddetti (HTTP ${String(res.status)}).`,
+        failure?.message ?? "Sunucu isteği kabul etmedi; yazdıkların kaybolmadı.",
         res.status,
         failure?.problems ?? [],
       );

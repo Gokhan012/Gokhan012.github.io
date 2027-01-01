@@ -9,18 +9,20 @@ export interface LocalizedFieldProps {
   onChange: (next: { tr: string; en: string }) => void;
   multiline?: boolean | undefined;
   maxLength?: number | undefined;
+  optional?: boolean | undefined;
   dirty?: boolean | undefined;
   problems?: readonly Problem[] | undefined;
   pathId?: string | undefined;
 }
 
-/** Side-by-side Turkish and English text input with missing-language badge, dirty mark, and character limit. */
+/** Side-by-side Turkish and English text input with missing-language badge (only for required fields), dirty mark, and character limit. */
 export function LocalizedField({
   label,
   value,
   onChange,
   multiline,
   maxLength,
+  optional = false,
   dirty,
   problems = [],
   pathId,
@@ -28,7 +30,13 @@ export function LocalizedField({
   const baseId = useId();
   const trFilled = value.tr.trim().length > 0;
   const enFilled = value.en.trim().length > 0;
-  const missingLabel = trFilled && !enFilled ? "İngilizcesi eksik" : !trFilled && enFilled ? "Türkçesi eksik" : null;
+  const missingLabel = optional
+    ? null
+    : trFilled && !enFilled
+      ? "İngilizcesi eksik"
+      : !trFilled && enFilled
+        ? "Türkçesi eksik"
+        : null;
 
   const renderInput = (lang: "tr" | "en", langName: string) => {
     const id = `${baseId}-${lang}`;
@@ -58,6 +66,7 @@ export function LocalizedField({
         <span className={styles.fieldLabel}>{label}</span>
         <div className={styles.badges}>
           {dirty && <span className={styles.badgeDirty}>Değişti</span>}
+          {optional && <span className={styles.badgeMuted}>İsteğe bağlı</span>}
           {missingLabel && <span className={styles.badgeMissing}>{missingLabel}</span>}
         </div>
       </div>

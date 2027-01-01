@@ -7,7 +7,10 @@ export type ContentName =
   "site" | "texts" | "projects" | "experience" | "skills" | "phone" | "laptop" | "labels" | "questions";
 export type Content = Record<ContentName, unknown>;
 
-/** One thing that is wrong. `path` is made for finding the field: ["projects", 2, "name", "en"]. */
+/**
+ * One thing that is wrong. A gap is only a field the schema wants in both languages; a CV for one language is none.
+ * `path` is made for finding the field: ["projects", 2, "name", "en"].
+ */
 export interface Problem {
   /** error: cannot be saved. gap: one language is missing; can be saved, but not sent. */
   kind: "error" | "gap";
@@ -24,6 +27,8 @@ export interface MediaFile {
   height?: number;
   /** Entries that use it, as readable Turkish names. Empty: nobody uses it. */
   usedBy: readonly string[];
+  /** Only on this computer, with the drafts. Its `src` starts with "/taslak-media/", which only the preview serves. */
+  draft: boolean;
 }
 
 /** A project, certificate, skill or experience that only exists on this computer. */
@@ -43,7 +48,12 @@ export interface State {
   problems: readonly Problem[];
   media: readonly MediaFile[];
   drafts: readonly Draft[];
-  /** Address of the live preview. The home page is at "/", a project page at "/projeler/<slug>/". */
+  /**
+   * Address of the live preview, another port of 127.0.0.1. The paths are those of the site: "/", "/en/",
+   * "/projeler/<slug>/", "/en/projects/<slug>/". With `?gece=0` or `?gece=1` the preview server sets day or night before
+   * the page starts; the site itself does not know this parameter. After PUT /api/preview and after saving, the open
+   * page reloads by itself and keeps its place.
+   */
   preview: string;
   /** Saved changes that were not sent yet. */
   unsent: boolean;
@@ -65,6 +75,8 @@ export interface Job {
   id: string;
   steps: readonly { name: string; state: "waiting" | "running" | "done" | "failed"; detail?: string }[];
   finished: boolean;
+  /** What went wrong, in Turkish, when a step failed. */
+  error?: string;
   /** Short name of the commit that was pushed. */
   commit?: string;
 }
@@ -73,6 +85,8 @@ export interface Version {
   commit: string;
   date: string;
   summary: string;
+  /** What it changed, in words: ["Projeler", "Profil"]. */
+  places: readonly string[];
 }
 
 /** Method and path, what is sent, what comes back. */
@@ -93,7 +107,7 @@ export interface Api {
   /** "Siteye ekle": moves the entry and its files to the public data, as saved content. */
   "POST /api/drafts/publish": { send: { id: string; version: string }; get: State };
   "GET /api/changes": { send: undefined; get: { changes: readonly Change[]; files: readonly string[] } };
-  /** "Gönder": check, build, commit, push of `develop`. */
+  /** "Gönder": check, build, commit, push of `develop`. While one is running, a second one gets 409. */
   "POST /api/send": { send: { version: string }; get: Job };
   "GET /api/job": { send: undefined; get: Job | null };
   "GET /api/history": { send: undefined; get: readonly Version[] };

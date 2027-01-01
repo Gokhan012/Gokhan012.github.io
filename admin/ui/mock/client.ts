@@ -1,11 +1,12 @@
 import type { Change, Content, Draft, Job, MediaFile, Problem, State, Version } from "../../api.ts";
 import { ApiError, type AdminClient, type UploadOptions } from "../client.ts";
 import { countMissingTranslations, isRecord } from "../logic/content.ts";
-import { createInitialMockState, MOCK_HISTORY } from "./data.ts";
+import { newId } from "../logic/list.ts";
+import { createInitialMockState, MOCK_HISTORY, MOCK_SCHEMA } from "./data.ts";
 
 /**
  * Removable in-memory mock implementing `AdminClient`.
- * Used when `admin/server` is not running yet (e.g. `?mock=1` or Vite standalone dev).
+ * Only enabled in dev mode with `?mock=1`.
  */
 export function createMockClient(): AdminClient {
   let state: State = createInitialMockState();
@@ -15,7 +16,7 @@ export function createMockClient(): AdminClient {
   let jobTick = 0;
 
   const computeProblems = (content: Content): Problem[] => {
-    const gaps = countMissingTranslations(content);
+    const gaps = countMissingTranslations(content, MOCK_SCHEMA);
     const problems: Problem[] = [];
     for (const [k, missingLang] of gaps.missingByPath) {
       problems.push({
@@ -33,18 +34,27 @@ export function createMockClient(): AdminClient {
     },
 
     async putPreview(content) {
+      if (new URLSearchParams(window.location.search).get("fail") === "preview") {
+        throw new ApiError("Önizleme sunucusu yanıt vermedi.", 500);
+      }
       return { problems: computeProblems(content) };
     },
 
     async save(content, version) {
       if (new URLSearchParams(window.location.search).get("fail") === "save") {
+        // Simulate external change on a different field so conflict merge can be tested live.
+        const remote = structuredClone(state.content);
+        if (isRecord(remote.texts) && isRecord(remote.texts.portfolio)) {
+          remote.texts.portfolio.email = "guncel@example.com";
+        }
+        state = { ...state, content: remote, version: `mock-v${String(versionNum + 1)}` };
         throw new ApiError(
-          "Dosyalar bu panel dışında değiştirilmiş (409). Sayfayı yenileyip güncel halini alın; yazdıklarınız kaybolmadı.",
+          "Dosyalar bu panel dışında değişmiş. Güncel halini alıp yazdıklarını koruyabilirsin; yazdıkların kaybolmadı.",
           409,
         );
       }
       if (version !== state.version) {
-        throw new ApiError("Dosyalar başka bir yerde değişmiş (409). Önce güncel sürümü yükleyin.", 409);
+        throw new ApiError("Dosyalar başka bir yerde değişmiş. Güncel halini alıp yazdıklarını koruyabilirsin.", 409);
       }
       versionNum += 1;
       const problems = computeProblems(content);
@@ -63,30 +73,30 @@ export function createMockClient(): AdminClient {
       const isPdf = lower.endsWith(".pdf");
       const isVideo = lower.endsWith(".mp4") || lower.endsWith(".webm");
       if (isPdf && !options.understood) {
-        throw new ApiError("PDF yüklemeden önce herkese açık olma uyarısını onaylamalısınız.", 422);
+        throw new ApiError("PDF yüklemeden önce herkese açık olma uyarısını onaylamalısın.", 422);
       }
-      const slug = options.name
-        .replace(/\.[^.]+$/, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, "-")
-        .replace(/^-|-$/g, "") || "dosya";
+      const slug =
+        options.name
+          .replace(/\.[^.]+$/, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, "-")
+          .replace(/^-|-$/g, "") || "dosya";
       const ext = isPdf ? "pdf" : isVideo ? (lower.endsWith(".webm") ? "webm" : "mp4") : "webp";
-      const prefix = options.draft ? "/drafts/" : "/media/";
+      const prefix = options.draft ? "/taslak-media/" : "/media/";
       const mediaFile: MediaFile = {
-        src: `${prefix}${slug}-${String(Date.now()).slice(-4)}.${ext}`,
+        src: `${prefix}${slug}-${newId("f").slice(-4)}.${ext}`,
         kind: isPdf ? "pdf" : isVideo ? "video" : "image",
         bytes: file.size || 24500,
         ...(isPdf || isVideo ? {} : { width: 1200, height: 750 }),
         usedBy: [],
+        draft: Boolean(options.draft),
       };
-      if (!options.draft) {
-        state = { ...state, media: [mediaFile, ...state.media] };
-      }
+      state = { ...state, media: [mediaFile, ...state.media] };
       const removed = isPdf
-        ? "PDF içindeki meta veriler (yazar adı, metin, telefon, adres) silinmedi; dosyanın tamamı herkese açık olacak."
+        ? "PDF içindeki bilgiler (yazar adı, metin, telefon, adres) silinmedi; dosyanın tamamı herkese açık olacak."
         : isVideo
-          ? "Video yeniden kodlanmadı; varsa video meta verileri korunur."
-          : "Görsel WebP biçimine çevrildi, en fazla 2000 px olarak ölçeklendi; EXIF, kamera ve konum bilgileri tamamen temizlendi.";
+          ? "Video yeniden kodlanmadı; varsa video içindeki ek bilgiler korunur."
+          : "Görsel WebP biçimine çevrildi, en fazla 2000 px olarak ölçeklendi; kamera ve konum bilgileri tamamen temizlendi.";
       return { file: mediaFile, removed };
     },
 
@@ -109,7 +119,7 @@ export function createMockClient(): AdminClient {
 
     async publishDraft(id, version) {
       if (version !== state.version) {
-        throw new ApiError("Dosyalar başka bir yerde değişmiş (409).", 409);
+        throw new ApiError("Dosyalar başka bir yerde değişmiş.", 409);
       }
       const draft = state.drafts.find((d) => d.id === id);
       if (!draft) throw new ApiError("Taslak bulunamadı.", 404);
@@ -117,6 +127,17 @@ export function createMockClient(): AdminClient {
       if (draft.list === "projects" && Array.isArray(nextContent.projects)) {
         const entry = isRecord(draft.entry) ? { ...draft.entry, visible: true } : draft.entry;
         nextContent.projects.push(entry);
+      } else if (draft.list === "experience" && Array.isArray(nextContent.experience)) {
+        nextContent.experience.push(draft.entry);
+      } else if (draft.list === "skills" && Array.isArray(nextContent.skills)) {
+        nextContent.skills.push(draft.entry);
+      } else if (
+        draft.list === "certificates" &&
+        isRecord(nextContent.site) &&
+        isRecord(nextContent.site.profile) &&
+        Array.isArray(nextContent.site.profile.certificates)
+      ) {
+        nextContent.site.profile.certificates.push(draft.entry);
       }
       versionNum += 1;
       state = {
@@ -133,28 +154,28 @@ export function createMockClient(): AdminClient {
     async getChanges() {
       const changes: Change[] = [
         {
-          place: "Profil › Ne arıyorum (Türkçe)",
+          place: "Profil › Arayış (Türkçe)",
           before: "(boş)",
           after: "Yazılım geliştirme ve gömülü sistemler alanında tam zamanlı fırsatlara açığım.",
         },
         {
-          place: "Projeler › TanıKode › Kısa özet (Türkçe)",
+          place: "Projeler › TanıKode › Açıklama (Türkçe)",
           before: "Kod asistanı ve bitirme projesi.",
           after: "Kod asistanı ve bitirme projemiz.",
         },
       ];
-      return { changes, files: ["src/content/data/site.json", "src/content/data/projects.json"] };
+      return { changes, files: ["site.json", "projects.json"] };
     },
 
     async send() {
       jobTick = 0;
       activeJob = {
-        id: `job-${String(Date.now())}`,
+        id: newId("job"),
         steps: [
-          { name: "İçerik şeması doğrulanıyor", state: "running" },
-          { name: "Site derleniyor (build)", state: "waiting" },
-          { name: "Değişiklikler kaydediliyor (commit)", state: "waiting" },
-          { name: "develop dalına gönderiliyor (push)", state: "waiting" },
+          { name: "İçerik denetleniyor", state: "running" },
+          { name: "Site hazırlanıyor", state: "waiting" },
+          { name: "Kayıt oluşturuluyor", state: "waiting" },
+          { name: "Sunucuya gönderiliyor", state: "waiting" },
         ],
         finished: false,
       };
@@ -168,20 +189,20 @@ export function createMockClient(): AdminClient {
         activeJob = {
           ...activeJob,
           steps: [
-            { name: "İçerik şeması doğrulanıyor", state: "done" },
-            { name: "Site derleniyor (build)", state: "running" },
-            { name: "Değişiklikler kaydediliyor (commit)", state: "waiting" },
-            { name: "develop dalına gönderiliyor (push)", state: "waiting" },
+            { name: "İçerik denetleniyor", state: "done" },
+            { name: "Site hazırlanıyor", state: "running" },
+            { name: "Kayıt oluşturuluyor", state: "waiting" },
+            { name: "Sunucuya gönderiliyor", state: "waiting" },
           ],
         };
       } else if (jobTick === 2) {
         activeJob = {
           ...activeJob,
           steps: [
-            { name: "İçerik şeması doğrulanıyor", state: "done" },
-            { name: "Site derleniyor (build)", state: "done" },
-            { name: "Değişiklikler kaydediliyor (commit)", state: "done" },
-            { name: "develop dalına gönderiliyor (push)", state: "running" },
+            { name: "İçerik denetleniyor", state: "done" },
+            { name: "Site hazırlanıyor", state: "done" },
+            { name: "Kayıt oluşturuluyor", state: "done" },
+            { name: "Sunucuya gönderiliyor", state: "running" },
           ],
         };
       } else {
@@ -189,16 +210,19 @@ export function createMockClient(): AdminClient {
         activeJob = {
           ...activeJob,
           steps: [
-            { name: "İçerik şeması doğrulanıyor", state: "done" },
-            { name: "Site derleniyor (build)", state: "done" },
-            { name: "Değişiklikler kaydediliyor (commit)", state: "done" },
-            { name: "develop dalına gönderiliyor (push)", state: "done", detail: `Commit ${commit} gönderildi.` },
+            { name: "İçerik denetleniyor", state: "done" },
+            { name: "Site hazırlanıyor", state: "done" },
+            { name: "Kayıt oluşturuluyor", state: "done" },
+            { name: "Sunucuya gönderiliyor", state: "done", detail: `Kayıt ${commit} gönderildi.` },
           ],
           finished: true,
           commit,
         };
         state = { ...state, unsent: false };
-        history = [{ commit, date: "2027-01-01 19:58", summary: "Panelden gönderilen içerik güncellemesi" }, ...history];
+        history = [
+          { commit, date: "2027-01-01 20:15", summary: "Panelden gönderilen içerik güncellemesi", places: ["Profil", "Projeler"] },
+          ...history,
+        ];
       }
       return structuredClone(activeJob);
     },
@@ -215,7 +239,7 @@ export function createMockClient(): AdminClient {
         unsent: true,
       };
       history = [
-        { commit: `r${commit.slice(0, 6)}`, date: "2027-01-01 19:59", summary: `${commit} sürümüne dönüldü` },
+        { commit: `r${commit.slice(0, 6)}`, date: "2027-01-01 20:18", summary: `${commit} sürümüne dönüldü`, places: ["Tüm içerik"] },
         ...history,
       ];
       return structuredClone(state);

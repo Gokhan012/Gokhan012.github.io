@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Content } from "../../api.ts";
 import { isLocalizedValue, isRecord, type MenuId } from "../logic/content.ts";
@@ -9,23 +9,46 @@ export interface PreviewPaneProps {
   activeMenu: MenuId;
   selectedProjectIndex: number;
   content: Content;
+  previewError?: string | null | undefined;
   className?: string | undefined;
 }
 
-/** Right-side live preview with phone/desktop, TR/EN, and day/night toggles. */
+const VIEWPORTS = {
+  phone: { width: 390, height: 844 },
+  desktop: { width: 1440, height: 900 },
+} as const;
+
+/** Right-side live preview scaled from real 390x844 or 1440x900 dimensions, with phone/desktop, TR/EN, and Gündüz/Gece toggles. */
 export function PreviewPane({
   previewBase,
   activeMenu,
   selectedProjectIndex,
   content,
+  previewError,
   className,
 }: PreviewPaneProps) {
   const [device, setDevice] = useState<"phone" | "desktop">("phone");
   const [lang, setLang] = useState<"tr" | "en">("tr");
   const [night, setNight] = useState(false);
+  const frameWrapRef = useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState(360);
+
+  useEffect(() => {
+    const el = frameWrapRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w && w > 0) setBoxWidth(w);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+    };
+  }, []);
 
   const projects = Array.isArray(content.projects) ? content.projects : [];
-  const activeProject = activeMenu === "projects" && isRecord(projects[selectedProjectIndex]) ? projects[selectedProjectIndex] : null;
+  const activeProject =
+    activeMenu === "projects" && isRecord(projects[selectedProjectIndex]) ? projects[selectedProjectIndex] : null;
   const slugObj = activeProject && isLocalizedValue(activeProject.slug) ? activeProject.slug : null;
   const projectSlug = slugObj ? slugObj[lang] || slugObj.tr : null;
 
@@ -41,13 +64,20 @@ export function PreviewPane({
   const isMock = previewBase.startsWith("mock://");
   const iframeSrc = isMock ? "" : `${previewBase.replace(/\/$/, "")}${targetPath}?gece=${night ? "1" : "0"}`;
 
+  const vp = VIEWPORTS[device];
+  const scale = Math.min(1, boxWidth / vp.width);
+  const scaledHeight = Math.round(vp.height * scale);
+
   const site = isRecord(content.site) ? content.site : {};
   const home = isRecord(site.home) ? site.home : {};
   const homeTitle = isLocalizedValue(home.title) ? home.title[lang] || home.title.tr : "Gökhan Arda";
   const homeDesc = isLocalizedValue(home.description) ? home.description[lang] || home.description.tr : "";
-  const projName = activeProject && isLocalizedValue(activeProject.name) ? activeProject.name[lang] || activeProject.name.tr : "";
-  const projSummary =
-    activeProject && isLocalizedValue(activeProject.summary) ? activeProject.summary[lang] || activeProject.summary.tr : "";
+  const projName =
+    activeProject && isLocalizedValue(activeProject.name) ? activeProject.name[lang] || activeProject.name.tr : "";
+  const projDesc =
+    activeProject && isLocalizedValue(activeProject.description)
+      ? activeProject.description[lang] || activeProject.description.tr
+      : "";
 
   return (
     <aside className={className} aria-label="Canlı önizleme">
@@ -100,62 +130,88 @@ export function PreviewPane({
           </button>
           <button
             type="button"
+            className={`${styles.smallBtn} ${!night ? styles.tabActive : ""}`}
+            aria-pressed={!night}
+            onClick={() => {
+              setNight(false);
+            }}
+          >
+            Gündüz
+          </button>
+          <button
+            type="button"
             className={`${styles.smallBtn} ${night ? styles.tabActive : ""}`}
             aria-pressed={night}
             onClick={() => {
-              setNight((n) => !n);
+              setNight(true);
             }}
           >
-            {night ? "Gece" : "Gündüz"}
+            Gece
           </button>
         </div>
 
-        {isMock ? (
+        {previewError && (
+          <p className={styles.errorBox} role="alert">
+            Önizleme güncellenemedi: {previewError}
+          </p>
+        )}
+
+        <div
+          ref={frameWrapRef}
+          style={{
+            width: "100%",
+            height: `min(${String(scaledHeight)}px, calc(100vh - 210px))`,
+            overflow: "auto",
+            border: "2px solid var(--line)",
+            borderRadius: 12,
+            background: night ? "#10181c" : "#e6eeea",
+          }}
+        >
           <div
             style={{
-              width: device === "phone" ? "min(360px, 100%)" : "100%",
-              minHeight: 460,
-              margin: "0 auto",
-              padding: 20,
-              borderRadius: 14,
-              border: "2px solid var(--line)",
-              background: night ? "#10181c" : "#e6eeea",
-              color: night ? "#e9f0ee" : "#10231f",
-              display: "grid",
-              alignContent: "start",
-              gap: 14,
+              width: vp.width,
+              height: vp.height,
+              transform: `scale(${String(scale)})`,
+              transformOrigin: "top left",
             }}
           >
-            <p style={{ fontSize: 13, opacity: 0.8 }}>
-              Önizleme ({device === "phone" ? "390 px" : "Masaüstü"} · {lang.toUpperCase()} · {night ? "Gece" : "Gündüz"})
-            </p>
-            {activeProject ? (
-              <>
-                <h3 style={{ fontSize: 32 }}>{projName || "(Başlıksız proje)"}</h3>
-                <p>{projSummary || "(Özet boş)"}</p>
-              </>
+            {isMock ? (
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  padding: 28,
+                  background: night ? "#10181c" : "#e6eeea",
+                  color: night ? "#e9f0ee" : "#10231f",
+                  display: "grid",
+                  alignContent: "start",
+                  gap: 16,
+                }}
+              >
+                <p style={{ fontSize: 15, opacity: 0.8 }}>
+                  Önizleme ({vp.width}×{vp.height} · {lang.toUpperCase()} · {night ? "Gece" : "Gündüz"})
+                </p>
+                {activeProject ? (
+                  <>
+                    <h3 style={{ fontSize: 42 }}>{projName || "(Başlıksız proje)"}</h3>
+                    <p style={{ fontSize: 18 }}>{projDesc || "(Açıklama boş)"}</p>
+                  </>
+                ) : (
+                  <>
+                    <h3 style={{ fontSize: 46 }}>{homeTitle}</h3>
+                    <p style={{ fontSize: 18 }}>{homeDesc}</p>
+                  </>
+                )}
+              </div>
             ) : (
-              <>
-                <h3 style={{ fontSize: 34 }}>{homeTitle}</h3>
-                <p>{homeDesc}</p>
-              </>
+              <iframe
+                title="Canlı site önizlemesi"
+                src={iframeSrc}
+                style={{ width: vp.width, height: vp.height, border: 0, display: "block" }}
+              />
             )}
           </div>
-        ) : (
-          <iframe
-            title="Canlı site önizlemesi"
-            src={iframeSrc}
-            style={{
-              width: device === "phone" ? "min(390px, 100%)" : "100%",
-              height: 620,
-              margin: "0 auto",
-              display: "block",
-              border: "2px solid var(--line)",
-              borderRadius: 12,
-              background: "#fff",
-            }}
-          />
-        )}
+        </div>
       </div>
     </aside>
   );

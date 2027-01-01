@@ -54,7 +54,7 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
       setAlt({ tr: "", en: "" });
       setPdfConfirmed(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Dosya yüklenemedi.");
+      setError(err instanceof Error ? err.message : "Dosya yüklenemedi; yazdıkların kaybolmadı.");
     } finally {
       setBusy(false);
     }
@@ -78,7 +78,7 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
         }}
       >
         <h2 className={styles.groupTitle}>Dosya yükle</h2>
-        <p>Görsel (JPEG, PNG, WebP, AVIF), video (MP4, WebM) veya PDF dosyasını buraya sürükleyip bırakın ya da seçin.</p>
+        <p>Görsel, video veya PDF dosyasını buraya sürükleyip bırakabilir ya da seçebilirsin.</p>
         <div className={styles.rowActions}>
           <input
             ref={inputRef}
@@ -98,16 +98,16 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
           >
             Dosya seç
           </button>
-          {pendingFile && <span>Seçilen: <strong>{pendingFile.name}</strong> ({formatBytes(pendingFile.size)})</span>}
+          {pendingFile && (
+            <span>
+              Seçilen: <strong>{pendingFile.name}</strong> ({formatBytes(pendingFile.size)})
+            </span>
+          )}
         </div>
 
         {pendingFile && (
           <>
-            <LocalizedField
-              label="Alternatif metin (alt — her iki dilde)"
-              value={alt}
-              onChange={setAlt}
-            />
+            <LocalizedField label="Alternatif metin (her iki dilde)" value={alt} onChange={setAlt} optional />
 
             <label className={styles.switchRow}>
               <input
@@ -124,7 +124,7 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
               <div className={styles.warningBox} role="alert">
                 <p>
                   <strong>PDF uyarısı:</strong> Bu PDF dosyasındaki her bilgi (örneğin telefon numarası, ev adresi,
-                  e-posta veya belge meta verileri) herkese açık hale gelir ve otomatik olarak silinmez.
+                  e-posta veya belge bilgileri) herkese açık hale gelir ve otomatik silinmez.
                 </p>
                 <label className={styles.switchRow}>
                   <input
@@ -165,7 +165,7 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
         {lastReport && (
           <div className={styles.okBox} role="status">
             <p>
-              <strong>Yüklendi:</strong> <code>{lastReport.src}</code>
+              <strong>Yüklendi:</strong> {lastReport.src.split("/").at(-1)}
             </p>
             <p>{lastReport.removed}</p>
           </div>
@@ -178,16 +178,20 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
           {media.map((file) => (
             <div key={file.src} className={styles.listItem}>
               <div className={styles.listItemBar}>
-                <span className={styles.listItemTitle}>{file.src}</span>
+                <span className={styles.listItemTitle}>
+                  {file.src.split("/").at(-1)} {file.draft ? "(Taslak)" : ""}
+                </span>
                 <button
                   type="button"
                   className={`${styles.smallBtn} ${styles.dangerBtn}`}
+                  disabled={file.usedBy.length > 0}
+                  title={
+                    file.usedBy.length > 0
+                      ? "Kullanımda olduğu için silinemez; önce ilgili yerlerden kaldır."
+                      : undefined
+                  }
                   onClick={() => {
-                    const warn =
-                      file.usedBy.length > 0
-                        ? `"${file.src}" şu yerlerde kullanılıyor (${file.usedBy.join(", ")}). Yine de silinsin mi?`
-                        : `"${file.src}" silinsin mi?`;
-                    onRequestDelete(warn, () => {
+                    onRequestDelete(`"${file.src.split("/").at(-1) ?? file.src}" silinsin mi?`, () => {
                       void onDelete(file.src);
                     });
                   }}
@@ -196,12 +200,15 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
                 </button>
               </div>
               <p className={styles.badgeMuted}>
-                Tür: {file.kind.toUpperCase()} · Boyut: {formatBytes(file.bytes)}
+                Boyut: {formatBytes(file.bytes)}
                 {file.width && file.height ? ` · ${String(file.width)}×${String(file.height)} px` : ""}
               </p>
               <p>
                 {file.usedBy.length > 0 ? (
-                  <>Kullanıldığı yerler: {file.usedBy.join(", ")}</>
+                  <>
+                    Kullanıldığı yerler: {file.usedBy.join(", ")}.{" "}
+                    <span className={styles.badgeMuted}>Kullanımda olduğu için silinemez.</span>
+                  </>
                 ) : (
                   <span className={styles.badgeMissing}>Hiçbir yerde kullanılmıyor</span>
                 )}

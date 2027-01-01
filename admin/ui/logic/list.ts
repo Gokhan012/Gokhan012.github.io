@@ -1,3 +1,10 @@
+/** Generates a short, schema-valid ID (`^[a-z][a-z0-9-]*$`) using `crypto.randomUUID()`. */
+export function newId(prefix = "oge"): string {
+  const cleanPrefix = prefix.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "") || "oge";
+  const random = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+  return `${cleanPrefix}-${random}`;
+}
+
 /** Moves the item at `from` to `to`, returning a new array without mutating `items`. */
 export function reorderList<T>(items: readonly T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) {
@@ -18,10 +25,13 @@ export function removeListItem<T>(items: readonly T[], index: number): { next: T
   return { next, removed };
 }
 
-/** Inserts `item` at `index` (clamped to `[0, items.length]`), used for undo and adding. */
-export function insertListItem<T>(items: readonly T[], index: number, item: T): T[] {
-  const clamped = Math.max(0, Math.min(items.length, index));
-  const next = [...items];
+/**
+ * Reinserts a previously deleted `item` at `index` (clamped to `[0, current.length]`) into the
+ * CURRENT list so edits made after the deletion are never lost.
+ */
+export function restoreDeletedItem<T>(current: readonly T[], index: number, item: T): T[] {
+  const clamped = Math.max(0, Math.min(current.length, index));
+  const next = [...current];
   next.splice(clamped, 0, item);
   return next;
 }

@@ -1,32 +1,37 @@
-import type { Problem } from "../../api.ts";
+import type { MediaFile, Problem } from "../../api.ts";
+import type { UploadOptions } from "../client.ts";
 import { isLocalizedValue, isRecord, pathKey, type PathSegment } from "../logic/content.ts";
-import { removeListItem, reorderList } from "../logic/list.ts";
+import { newId, removeListItem, reorderList } from "../logic/list.ts";
 import styles from "./Layout.module.css";
 import { LocalizedField } from "./LocalizedField.tsx";
+import { MediaField } from "./MediaField.tsx";
 import { PublicRepoWarning } from "./PublicRepoWarning.tsx";
 
 export interface ProfileFormProps {
   site: Record<string, unknown>;
+  media: readonly MediaFile[];
   onChange: (path: readonly PathSegment[], next: unknown) => void;
+  onUpload: (file: File, options: UploadOptions) => Promise<{ file: MediaFile; removed: string }>;
   dirtyPaths: ReadonlySet<string>;
   problems: readonly Problem[];
   onRequestDelete: (label: string, confirm: () => void) => void;
-  onUndoableDelete: (message: string, undo: () => void) => void;
-  onOpenMedia: () => void;
+  onUndoableDelete: (message: string, listPath: readonly PathSegment[], index: number, removedItem: unknown) => void;
 }
 
-/** Hand-crafted layout for Gökhan's profile (home title, photo, CV PDFs, LinkedIn, looking-for, languages, certificates). */
+/** Hand-crafted layout for Gökhan's profile with inline media pickers (no hand-typed file paths). */
 export function ProfileForm({
   site,
+  media,
   onChange,
+  onUpload,
   dirtyPaths,
   problems,
   onRequestDelete,
   onUndoableDelete,
-  onOpenMedia,
 }: ProfileFormProps) {
   const home = isRecord(site.home) ? site.home : {};
   const profile = isRecord(site.profile) ? site.profile : {};
+  const photo = isRecord(profile.photo) ? profile.photo : { src: "", width: 0, height: 0, alt: { tr: "", en: "" } };
   const lookingFor = isRecord(profile.lookingFor) ? profile.lookingFor : { on: false, text: { tr: "", en: "" } };
   const languages = Array.isArray(profile.languages) ? profile.languages : [];
   const certificates = Array.isArray(profile.certificates) ? profile.certificates : [];
@@ -67,46 +72,70 @@ export function ProfileForm({
       </div>
 
       <div className={styles.group}>
-        <h2 className={styles.groupTitle}>Profil fotoğrafı, özgeçmiş ve bağlantılar</h2>
-        <div className={styles.twoCol}>
-          <label className={`${styles.field} ${dirtyPaths.has("site.profile.photo") ? styles.fieldDirty : ""}`}>
-            <span className={styles.fieldLabel}>Profil fotoğrafı adresi</span>
-            <input
-              type="text"
-              value={typeof profile.photo === "string" ? profile.photo : ""}
-              placeholder="/media/profil.webp"
-              onChange={(e) => {
-                onChange(["site", "profile", "photo"], e.target.value);
-              }}
-            />
-          </label>
-          <label className={`${styles.field} ${dirtyPaths.has("site.profile.linkedin") ? styles.fieldDirty : ""}`}>
-            <span className={styles.fieldLabel}>LinkedIn adresi</span>
-            <input
-              type="url"
-              value={typeof profile.linkedin === "string" ? profile.linkedin : ""}
-              placeholder="https://www.linkedin.com/in/..."
-              onChange={(e) => {
-                onChange(["site", "profile", "linkedin"], e.target.value);
-              }}
-            />
-          </label>
-        </div>
-        <LocalizedField
-          label="Özgeçmiş dosyası (PDF — yalnızca seçili dilin bağlantısı görünür)"
-          value={cv}
-          onChange={(v) => {
-            onChange(["site", "profile", "cv"], v);
+        <h2 className={styles.groupTitle}>Profil fotoğrafı, özgeçmiş ve LinkedIn</h2>
+        <MediaField
+          label="Profil fotoğrafı"
+          kind="image"
+          src={typeof photo.src === "string" ? photo.src : ""}
+          alt={isLocalizedValue(photo.alt) ? photo.alt : { tr: "", en: "" }}
+          media={media}
+          onUpload={onUpload}
+          dirty={dirtyPaths.has("site.profile.photo.src")}
+          pathId="site.profile.photo"
+          onChangeSrc={(src, file) => {
+            onChange(["site", "profile", "photo"], {
+              ...photo,
+              src,
+              width: file?.width ?? (typeof photo.width === "number" ? photo.width : 0),
+              height: file?.height ?? (typeof photo.height === "number" ? photo.height : 0),
+            });
           }}
-          dirty={dirtyPaths.has("site.profile.cv")}
-          problems={filterProblems(["site", "profile", "cv"])}
-          pathId="site.profile.cv"
+          onChangeAlt={(alt) => {
+            onChange(["site", "profile", "photo", "alt"], alt);
+          }}
         />
-        <div>
-          <button type="button" onClick={onOpenMedia}>
-            Dosyalardan yükle / seç
-          </button>
+
+        <div className={styles.twoCol}>
+          <MediaField
+            label="Türkçe özgeçmiş (PDF — isteğe bağlı)"
+            kind="pdf"
+            src={cv.tr}
+            media={media}
+            onUpload={onUpload}
+            dirty={dirtyPaths.has("site.profile.cv.tr")}
+            pathId="site.profile.cv.tr"
+            onChangeSrc={(src) => {
+              onChange(["site", "profile", "cv"], { ...cv, tr: src });
+            }}
+          />
+          <MediaField
+            label="İngilizce özgeçmiş (PDF — isteğe bağlı)"
+            kind="pdf"
+            src={cv.en}
+            media={media}
+            onUpload={onUpload}
+            dirty={dirtyPaths.has("site.profile.cv.en")}
+            pathId="site.profile.cv.en"
+            onChangeSrc={(src) => {
+              onChange(["site", "profile", "cv"], { ...cv, en: src });
+            }}
+          />
         </div>
+
+        <label
+          className={`${styles.field} ${dirtyPaths.has("site.profile.linkedin") ? styles.fieldDirty : ""}`}
+          data-field-path="site.profile.linkedin"
+        >
+          <span className={styles.fieldLabel}>LinkedIn adresi</span>
+          <input
+            type="url"
+            value={typeof profile.linkedin === "string" ? profile.linkedin : ""}
+            placeholder="https://www.linkedin.com/in/..."
+            onChange={(e) => {
+              onChange(["site", "profile", "linkedin"], e.target.value);
+            }}
+          />
+        </label>
       </div>
 
       <div className={styles.group}>
@@ -135,6 +164,7 @@ export function ProfileForm({
           }}
           multiline
           maxLength={220}
+          optional
           dirty={dirtyPaths.has("site.profile.lookingFor.text")}
           problems={filterProblems(["site", "profile", "lookingFor", "text"])}
           pathId="site.profile.lookingFor.text"
@@ -150,7 +180,7 @@ export function ProfileForm({
             onClick={() => {
               onChange(["site", "profile", "languages"], [
                 ...languages,
-                { id: `dil-${String(Date.now())}`, name: { tr: "", en: "" }, level: { tr: "", en: "" } },
+                { id: newId("dil"), name: { tr: "", en: "" }, level: { tr: "", en: "" } },
               ]);
             }}
           >
@@ -193,11 +223,11 @@ export function ProfileForm({
                       onClick={() => {
                         const label = name.tr || `Dil ${String(idx + 1)}`;
                         onRequestDelete(`"${label}" silinsin mi?`, () => {
-                          const snapshot = [...languages];
-                          onChange(["site", "profile", "languages"], removeListItem(languages, idx).next);
-                          onUndoableDelete(`"${label}" silindi.`, () => {
-                            onChange(["site", "profile", "languages"], snapshot);
-                          });
+                          const { next, removed } = removeListItem(languages, idx);
+                          onChange(["site", "profile", "languages"], next);
+                          if (removed !== undefined) {
+                            onUndoableDelete(`"${label}" silindi.`, ["site", "profile", "languages"], idx, removed);
+                          }
                         });
                       }}
                     >
@@ -212,6 +242,7 @@ export function ProfileForm({
                     onChange(["site", "profile", "languages", idx, "name"], v);
                   }}
                   dirty={dirtyPaths.has(`site.profile.languages.${String(idx)}.name`)}
+                  pathId={`site.profile.languages.${String(idx)}.name`}
                 />
                 <LocalizedField
                   label="Seviye"
@@ -220,6 +251,7 @@ export function ProfileForm({
                     onChange(["site", "profile", "languages", idx, "level"], v);
                   }}
                   dirty={dirtyPaths.has(`site.profile.languages.${String(idx)}.level`)}
+                  pathId={`site.profile.languages.${String(idx)}.level`}
                 />
               </div>
             );
@@ -236,13 +268,7 @@ export function ProfileForm({
             onClick={() => {
               onChange(["site", "profile", "certificates"], [
                 ...certificates,
-                {
-                  id: `cert-${String(Date.now())}`,
-                  name: { tr: "", en: "" },
-                  issuer: { tr: "", en: "" },
-                  date: "",
-                  href: "",
-                },
+                { id: newId("sert"), name: { tr: "", en: "" }, issuer: { tr: "", en: "" }, date: "", href: "", file: "" },
               ]);
             }}
           >
@@ -285,11 +311,11 @@ export function ProfileForm({
                       onClick={() => {
                         const label = name.tr || `Sertifika ${String(idx + 1)}`;
                         onRequestDelete(`"${label}" silinsin mi?`, () => {
-                          const snapshot = [...certificates];
-                          onChange(["site", "profile", "certificates"], removeListItem(certificates, idx).next);
-                          onUndoableDelete(`"${label}" silindi.`, () => {
-                            onChange(["site", "profile", "certificates"], snapshot);
-                          });
+                          const { next, removed } = removeListItem(certificates, idx);
+                          onChange(["site", "profile", "certificates"], next);
+                          if (removed !== undefined) {
+                            onUndoableDelete(`"${label}" silindi.`, ["site", "profile", "certificates"], idx, removed);
+                          }
                         });
                       }}
                     >
@@ -304,6 +330,7 @@ export function ProfileForm({
                     onChange(["site", "profile", "certificates", idx, "name"], v);
                   }}
                   dirty={dirtyPaths.has(`site.profile.certificates.${String(idx)}.name`)}
+                  pathId={`site.profile.certificates.${String(idx)}.name`}
                 />
                 <LocalizedField
                   label="Veren kurum"
@@ -312,6 +339,7 @@ export function ProfileForm({
                     onChange(["site", "profile", "certificates", idx, "issuer"], v);
                   }}
                   dirty={dirtyPaths.has(`site.profile.certificates.${String(idx)}.issuer`)}
+                  pathId={`site.profile.certificates.${String(idx)}.issuer`}
                 />
                 <div className={styles.twoCol}>
                   <label className={styles.field}>
@@ -326,17 +354,27 @@ export function ProfileForm({
                     />
                   </label>
                   <label className={styles.field}>
-                    <span className={styles.fieldLabel}>Bağlantı veya PDF dosyası</span>
+                    <span className={styles.fieldLabel}>Doğrulama bağlantısı (isteğe bağlı)</span>
                     <input
-                      type="text"
+                      type="url"
                       value={typeof cert.href === "string" ? cert.href : ""}
-                      placeholder="/media/sertifika.pdf"
+                      placeholder="https://..."
                       onChange={(e) => {
                         onChange(["site", "profile", "certificates", idx, "href"], e.target.value);
                       }}
                     />
                   </label>
                 </div>
+                <MediaField
+                  label="Sertifika dosyası (PDF — isteğe bağlı)"
+                  kind="pdf"
+                  src={typeof cert.file === "string" ? cert.file : ""}
+                  media={media}
+                  onUpload={onUpload}
+                  onChangeSrc={(src) => {
+                    onChange(["site", "profile", "certificates", idx, "file"], src);
+                  }}
+                />
               </div>
             );
           })}

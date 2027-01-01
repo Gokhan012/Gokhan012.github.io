@@ -1,57 +1,67 @@
 import { useState } from "react";
 
-import type { Problem } from "../../api.ts";
+import type { MediaFile, Problem } from "../../api.ts";
+import type { UploadOptions } from "../client.ts";
 import { isLocalizedValue, isRecord, pathKey, type PathSegment } from "../logic/content.ts";
-import { removeListItem, reorderList } from "../logic/list.ts";
+import { newId, removeListItem, reorderList } from "../logic/list.ts";
 import styles from "./Layout.module.css";
 import { LocalizedField } from "./LocalizedField.tsx";
+import { MediaField } from "./MediaField.tsx";
 import { PublicRepoWarning } from "./PublicRepoWarning.tsx";
 
 export interface ProjectsFormProps {
   projects: readonly unknown[];
+  slideOrder: readonly string[];
+  media: readonly MediaFile[];
   selectedIndex: number;
   onSelectIndex: (index: number) => void;
   onChange: (path: readonly PathSegment[], next: unknown) => void;
+  onUpload: (file: File, options: UploadOptions) => Promise<{ file: MediaFile; removed: string }>;
   onStartDraftProject: () => void;
   dirtyPaths: ReadonlySet<string>;
   problems: readonly Problem[];
   onRequestDelete: (label: string, confirm: () => void) => void;
-  onUndoableDelete: (message: string, undo: () => void) => void;
-  onOpenMedia: () => void;
+  onUndoableDelete: (message: string, listPath: readonly PathSegment[], index: number, removedItem: unknown) => void;
 }
 
 function makeBlankProject() {
-  const id = `proje-${String(Date.now()).slice(-5)}`;
+  const id = newId("proje");
   return {
     id,
     visible: true,
     slug: { tr: id, en: id },
     name: { tr: "Yeni Proje", en: "" },
-    summary: { tr: "", en: "" },
+    tags: [],
+    inProgress: false,
+    description: { tr: "", en: "" },
+    tools: { tr: "", en: "" },
     role: { tr: "", en: "" },
     team: { tr: "", en: "" },
     start: "",
     end: "",
     points: [],
     links: [],
+    quick: { description: { tr: "", en: "" }, tools: { tr: "", en: "" } },
     chapters: [],
     screenshots: [],
     video: { src: "", poster: "", alt: { tr: "", en: "" } },
   };
 }
 
-/** Hand-crafted Projects manager with draft-first creation, reordering, visibility switch, and per-project editor. */
+/** Hand-crafted Projects manager with draft-first creation, reordering, visibility switch, inline media picker, and screenshot order. */
 export function ProjectsForm({
   projects,
+  slideOrder,
+  media,
   selectedIndex,
   onSelectIndex,
   onChange,
+  onUpload,
   onStartDraftProject,
   dirtyPaths,
   problems,
   onRequestDelete,
   onUndoableDelete,
-  onOpenMedia,
 }: ProjectsFormProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const safeIndex = Math.min(Math.max(0, selectedIndex), Math.max(0, projects.length - 1));
@@ -74,6 +84,22 @@ export function ProjectsForm({
   const filterProblems = (path: readonly PathSegment[]) => {
     const k = pathKey(path);
     return problems.filter((p) => pathKey(p.path).startsWith(k));
+  };
+
+  const screenshots = active && Array.isArray(active.screenshots) ? active.screenshots : [];
+  const video = active && isRecord(active.video) ? active.video : { src: "", poster: "", alt: { tr: "", en: "" } };
+  const activeId = active && typeof active.id === "string" ? active.id : "";
+  const canHaveLaptopSlide = activeId !== "" && slideOrder.includes(activeId);
+  const slideObj = active && isRecord(active.slide) ? active.slide : null;
+  const updateSlideField = (key: "title" | "summary" | "tools" | "about" | "allTools", value: { tr: string; en: string }) => {
+    const base = slideObj ?? {
+      title: { tr: "", en: "" },
+      summary: { tr: "", en: "" },
+      tools: { tr: "", en: "" },
+      about: { tr: "", en: "" },
+      allTools: { tr: "", en: "" },
+    };
+    onChange(["projects", safeIndex, "slide"], { ...base, [key]: value });
   };
 
   return (
@@ -161,9 +187,7 @@ export function ProjectsForm({
                 type="button"
                 className={styles.smallBtn}
                 disabled={safeIndex === 0}
-                onClick={() => {
-                  move(safeIndex, safeIndex - 1);
-                }}
+                onClick={() => move(safeIndex, safeIndex - 1)}
               >
                 ← Sola taşı
               </button>
@@ -171,9 +195,7 @@ export function ProjectsForm({
                 type="button"
                 className={styles.smallBtn}
                 disabled={safeIndex === projects.length - 1}
-                onClick={() => {
-                  move(safeIndex, safeIndex + 1);
-                }}
+                onClick={() => move(safeIndex, safeIndex + 1)}
               >
                 Sağa taşı →
               </button>
@@ -183,13 +205,12 @@ export function ProjectsForm({
                 onClick={() => {
                   const title = projectTitle(active, safeIndex);
                   onRequestDelete(`"${title}" projesi silinsin mi?`, () => {
-                    const snapshot = [...projects];
-                    const { next } = removeListItem(projects, safeIndex);
+                    const { next, removed } = removeListItem(projects, safeIndex);
                     onChange(["projects"], next);
                     onSelectIndex(Math.max(0, safeIndex - 1));
-                    onUndoableDelete(`"${title}" silindi.`, () => {
-                      onChange(["projects"], snapshot);
-                    });
+                    if (removed !== undefined) {
+                      onUndoableDelete(`"${title}" silindi.`, ["projects"], safeIndex, removed);
+                    }
                   });
                 }}
               >
@@ -211,7 +232,7 @@ export function ProjectsForm({
           />
 
           <LocalizedField
-            label="Sayfa adresi (slug)"
+            label="Sayfa adresi"
             value={isLocalizedValue(active.slug) ? active.slug : { tr: "", en: "" }}
             onChange={(v) => {
               onChange(["projects", safeIndex, "slug"], v);
@@ -222,34 +243,38 @@ export function ProjectsForm({
           />
 
           <LocalizedField
-            label="Kısa özet"
-            value={isLocalizedValue(active.summary) ? active.summary : { tr: "", en: "" }}
+            label="Açıklama"
+            value={isLocalizedValue(active.description) ? active.description : { tr: "", en: "" }}
             onChange={(v) => {
-              onChange(["projects", safeIndex, "summary"], v);
+              onChange(["projects", safeIndex, "description"], v);
             }}
             multiline
-            maxLength={160}
-            dirty={dirtyPaths.has(`projects.${String(safeIndex)}.summary`)}
-            problems={filterProblems(["projects", safeIndex, "summary"])}
-            pathId={`projects.${String(safeIndex)}.summary`}
+            maxLength={260}
+            dirty={dirtyPaths.has(`projects.${String(safeIndex)}.description`)}
+            problems={filterProblems(["projects", safeIndex, "description"])}
+            pathId={`projects.${String(safeIndex)}.description`}
           />
 
           <LocalizedField
-            label="Rolüm (isteğe bağlı)"
+            label="Rolüm"
             value={isLocalizedValue(active.role) ? active.role : { tr: "", en: "" }}
             onChange={(v) => {
               onChange(["projects", safeIndex, "role"], v);
             }}
+            optional
             dirty={dirtyPaths.has(`projects.${String(safeIndex)}.role`)}
+            pathId={`projects.${String(safeIndex)}.role`}
           />
 
           <LocalizedField
-            label="Ekip (isteğe bağlı)"
+            label="Ekip"
             value={isLocalizedValue(active.team) ? active.team : { tr: "", en: "" }}
             onChange={(v) => {
               onChange(["projects", safeIndex, "team"], v);
             }}
+            optional
             dirty={dirtyPaths.has(`projects.${String(safeIndex)}.team`)}
+            pathId={`projects.${String(safeIndex)}.team`}
           />
 
           <div className={styles.twoCol}>
@@ -286,7 +311,7 @@ export function ProjectsForm({
                   const chapters = Array.isArray(active.chapters) ? active.chapters : [];
                   onChange(["projects", safeIndex, "chapters"], [
                     ...chapters,
-                    { id: `ch-${String(Date.now())}`, title: { tr: "", en: "" }, text: { tr: "", en: "" } },
+                    { id: newId("bolum"), title: { tr: "", en: "" }, text: { tr: "", en: "" } },
                   ]);
                 }}
               >
@@ -304,6 +329,7 @@ export function ProjectsForm({
                       onChange(["projects", safeIndex, "chapters", cIdx, "title"], v);
                     }}
                     dirty={dirtyPaths.has(`projects.${String(safeIndex)}.chapters.${String(cIdx)}.title`)}
+                    pathId={`projects.${String(safeIndex)}.chapters.${String(cIdx)}.title`}
                   />
                   <LocalizedField
                     label={`Bölüm ${String(cIdx + 1)} metni`}
@@ -313,6 +339,7 @@ export function ProjectsForm({
                     }}
                     multiline
                     dirty={dirtyPaths.has(`projects.${String(safeIndex)}.chapters.${String(cIdx)}.text`)}
+                    pathId={`projects.${String(safeIndex)}.chapters.${String(cIdx)}.text`}
                   />
                 </div>
               );
@@ -321,35 +348,187 @@ export function ProjectsForm({
 
           <div className={styles.group}>
             <div className={styles.fieldHeader}>
-              <h3 className={styles.groupTitle}>Ekran görüntüleri ve video</h3>
-              <button type="button" onClick={onOpenMedia}>
-                Dosya yükle / yönet
+              <h3 className={styles.groupTitle}>Ekran görüntüleri ({screenshots.length})</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(["projects", safeIndex, "screenshots"], [
+                    ...screenshots,
+                    { id: newId("ekran"), src: "", width: 1200, height: 750, alt: { tr: "", en: "" } },
+                  ]);
+                }}
+              >
+                + Ekran görüntüsü ekle
               </button>
             </div>
-            {(Array.isArray(active.screenshots) ? active.screenshots : []).map((rawShot, sIdx) => {
-              const shot = isRecord(rawShot) ? rawShot : {};
-              return (
-                <div key={String(shot.src ?? sIdx)} className={styles.listItem}>
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>Görsel adresi</span>
-                    <input
-                      type="text"
-                      value={typeof shot.src === "string" ? shot.src : ""}
-                      onChange={(e) => {
-                        onChange(["projects", safeIndex, "screenshots", sIdx, "src"], e.target.value);
+            <div className={styles.list}>
+              {screenshots.map((rawShot, sIdx) => {
+                const shot = isRecord(rawShot) ? rawShot : {};
+                return (
+                  <div key={String(shot.id ?? sIdx)} className={styles.listItem}>
+                    <div className={styles.listItemBar}>
+                      <span className={styles.listItemTitle}>Ekran görüntüsü {sIdx + 1}</span>
+                      <div className={styles.rowActions}>
+                        <button
+                          type="button"
+                          className={styles.smallBtn}
+                          disabled={sIdx === 0}
+                          onClick={() => {
+                            onChange(["projects", safeIndex, "screenshots"], reorderList(screenshots, sIdx, sIdx - 1));
+                          }}
+                        >
+                          ↑ Yukarı
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.smallBtn}
+                          disabled={sIdx === screenshots.length - 1}
+                          onClick={() => {
+                            onChange(["projects", safeIndex, "screenshots"], reorderList(screenshots, sIdx, sIdx + 1));
+                          }}
+                        >
+                          ↓ Aşağı
+                        </button>
+                        <button
+                          type="button"
+                          className={`${styles.smallBtn} ${styles.dangerBtn}`}
+                          onClick={() => {
+                            onRequestDelete(`Ekran görüntüsü ${String(sIdx + 1)} silinsin mi?`, () => {
+                              const { next, removed } = removeListItem(screenshots, sIdx);
+                              onChange(["projects", safeIndex, "screenshots"], next);
+                              if (removed !== undefined) {
+                                onUndoableDelete(
+                                  `Ekran görüntüsü ${String(sIdx + 1)} silindi.`,
+                                  ["projects", safeIndex, "screenshots"],
+                                  sIdx,
+                                  removed,
+                                );
+                              }
+                            });
+                          }}
+                        >
+                          Sil
+                        </button>
+                      </div>
+                    </div>
+                    <MediaField
+                      label="Görsel"
+                      kind="image"
+                      src={typeof shot.src === "string" ? shot.src : ""}
+                      alt={isLocalizedValue(shot.alt) ? shot.alt : { tr: "", en: "" }}
+                      media={media}
+                      onUpload={onUpload}
+                      onChangeSrc={(src, file) => {
+                        onChange(["projects", safeIndex, "screenshots", sIdx], {
+                          ...shot,
+                          src,
+                          width: file?.width ?? (typeof shot.width === "number" ? shot.width : 1200),
+                          height: file?.height ?? (typeof shot.height === "number" ? shot.height : 750),
+                        });
+                      }}
+                      onChangeAlt={(alt) => {
+                        onChange(["projects", safeIndex, "screenshots", sIdx, "alt"], alt);
                       }}
                     />
-                  </label>
-                  <LocalizedField
-                    label="Alternatif metin (alt)"
-                    value={isLocalizedValue(shot.alt) ? shot.alt : { tr: "", en: "" }}
-                    onChange={(v) => {
-                      onChange(["projects", safeIndex, "screenshots", sIdx, "alt"], v);
-                    }}
-                  />
-                </div>
-              );
-            })}
+                  </div>
+                );
+              })}
+            </div>
+
+            <h3 className={styles.groupTitle}>Video (isteğe bağlı)</h3>
+            <MediaField
+              label="Video dosyası"
+              kind="video"
+              src={typeof video.src === "string" ? video.src : ""}
+              alt={isLocalizedValue(video.alt) ? video.alt : { tr: "", en: "" }}
+              media={media}
+              onUpload={onUpload}
+              onChangeSrc={(src) => {
+                onChange(["projects", safeIndex, "video", "src"], src);
+              }}
+              onChangeAlt={(alt) => {
+                onChange(["projects", safeIndex, "video", "alt"], alt);
+              }}
+            />
+            <MediaField
+              label="Video kapak görseli"
+              kind="image"
+              src={typeof video.poster === "string" ? video.poster : ""}
+              media={media}
+              onUpload={onUpload}
+              onChangeSrc={(src) => {
+                onChange(["projects", safeIndex, "video", "poster"], src);
+              }}
+            />
+          </div>
+
+          <div className={styles.group}>
+            <h3 className={styles.groupTitle}>Dizüstü slaytı</h3>
+            {canHaveLaptopSlide ? (
+              <div className={styles.sectionStack}>
+                <LocalizedField
+                  label="Slayt başlığı"
+                  value={slideObj && isLocalizedValue(slideObj.title) ? slideObj.title : { tr: "", en: "" }}
+                  onChange={(v) => {
+                    updateSlideField("title", v);
+                  }}
+                  maxLength={29}
+                  optional
+                  dirty={dirtyPaths.has(`projects.${String(safeIndex)}.slide.title`)}
+                  pathId={`projects.${String(safeIndex)}.slide.title`}
+                />
+                <LocalizedField
+                  label="Slayt özeti"
+                  value={slideObj && isLocalizedValue(slideObj.summary) ? slideObj.summary : { tr: "", en: "" }}
+                  onChange={(v) => {
+                    updateSlideField("summary", v);
+                  }}
+                  maxLength={49}
+                  optional
+                  dirty={dirtyPaths.has(`projects.${String(safeIndex)}.slide.summary`)}
+                  pathId={`projects.${String(safeIndex)}.slide.summary`}
+                />
+                <LocalizedField
+                  label="Slayt araçları"
+                  value={slideObj && isLocalizedValue(slideObj.tools) ? slideObj.tools : { tr: "", en: "" }}
+                  onChange={(v) => {
+                    updateSlideField("tools", v);
+                  }}
+                  maxLength={31}
+                  optional
+                  dirty={dirtyPaths.has(`projects.${String(safeIndex)}.slide.tools`)}
+                  pathId={`projects.${String(safeIndex)}.slide.tools`}
+                />
+                <LocalizedField
+                  label="Slayt hakkında"
+                  value={slideObj && isLocalizedValue(slideObj.about) ? slideObj.about : { tr: "", en: "" }}
+                  onChange={(v) => {
+                    updateSlideField("about", v);
+                  }}
+                  multiline
+                  maxLength={133}
+                  optional
+                  dirty={dirtyPaths.has(`projects.${String(safeIndex)}.slide.about`)}
+                  pathId={`projects.${String(safeIndex)}.slide.about`}
+                />
+                <LocalizedField
+                  label="Tüm araçlar"
+                  value={slideObj && isLocalizedValue(slideObj.allTools) ? slideObj.allTools : { tr: "", en: "" }}
+                  onChange={(v) => {
+                    updateSlideField("allTools", v);
+                  }}
+                  maxLength={52}
+                  optional
+                  dirty={dirtyPaths.has(`projects.${String(safeIndex)}.slide.allTools`)}
+                  pathId={`projects.${String(safeIndex)}.slide.allTools`}
+                />
+              </div>
+            ) : (
+              <p className={styles.badgeMuted}>
+                Dizüstü slaytı yalnızca mevcut sekiz proje için desteklenir; bu proje için laptop ekranı slaytı
+                eklenemez.
+              </p>
+            )}
           </div>
         </div>
       )}

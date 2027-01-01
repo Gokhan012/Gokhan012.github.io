@@ -21,7 +21,7 @@ const STEP_LABELS: Record<Job["steps"][number]["state"], string> = {
   failed: "Hata",
 };
 
-/** Modal dialog showing human-readable changes before committing & pushing to `develop`, then live job steps. */
+/** Modal dialog showing human-readable changes before sending, then live job steps. */
 export function SendDialog({
   open,
   onClose,
@@ -34,7 +34,6 @@ export function SendDialog({
 }: SendDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [changes, setChanges] = useState<readonly Change[]>([]);
-  const [files, setFiles] = useState<readonly string[]>([]);
   const [loading, setLoading] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +49,6 @@ export function SendDialog({
       loadChanges()
         .then((res) => {
           setChanges(res.changes);
-          setFiles(res.files);
         })
         .catch((err: unknown) => {
           setError(err instanceof Error ? err.message : "Değişiklikler alınamadı.");
@@ -95,16 +93,16 @@ export function SendDialog({
     <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="send-title" onClose={onClose}>
       <div className={styles.sectionStack}>
         <h2 id="send-title" className={styles.groupTitle}>
-          Değişiklikleri gönder (develop)
+          Değişiklikleri gönder
         </h2>
 
         {hasUnsavedChanges && (
-          <p className={styles.warningBox}>Önce &ldquo;Kaydet&rdquo; ile kaydedilmemiş değişiklikleri kaydedin.</p>
+          <p className={styles.warningBox}>Önce &ldquo;Kaydet&rdquo; ile kaydedilmemiş değişikliklerini kaydet.</p>
         )}
 
         {missingTranslations > 0 && (
           <p className={styles.warningBox}>
-            {missingTranslations} alanda bir dil eksik. Göndermeden önce eksik çevirileri tamamlayın.
+            {missingTranslations} alanda bir dil eksik. Göndermeden önce eksik çevirileri tamamla.
           </p>
         )}
 
@@ -112,7 +110,7 @@ export function SendDialog({
           <div className={styles.warningBox}>
             <p>
               <strong>Kullanılmayan dosyalar ({unusedMedia.length}):</strong>{" "}
-              {unusedMedia.map((m) => m.src).join(", ")}. İsterseniz Dosyalar sekmesinden silebilirsiniz.
+              {unusedMedia.map((m) => m.src.split("/").at(-1)).join(", ")}. İstersen Dosyalar bölümünden silebilirsin.
             </p>
           </div>
         )}
@@ -127,21 +125,18 @@ export function SendDialog({
           <>
             {loading ? (
               <p>Değişiklikler okunuyor...</p>
+            ) : changes.length === 0 ? (
+              <p className={styles.badgeMuted}>Gönderilecek yeni değişiklik görünmüyor.</p>
             ) : (
-              <>
-                <p className={styles.badgeMuted}>
-                  Güncellenecek dosyalar: {files.length > 0 ? files.join(", ") : "Yok"}
-                </p>
-                <div className={styles.list}>
-                  {changes.map((c, i) => (
-                    <div key={`${c.place}-${String(i)}`} className={styles.listItem}>
-                      <strong>{c.place}</strong>
-                      <p className={styles.badgeMuted}>Önce: {c.before}</p>
-                      <p>Sonra: {c.after}</p>
-                    </div>
-                  ))}
-                </div>
-              </>
+              <div className={styles.list}>
+                {changes.map((c, i) => (
+                  <div key={`${c.place}-${String(i)}`} className={styles.listItem}>
+                    <strong>{c.place}</strong>
+                    <p className={styles.badgeMuted}>Önce: {c.before}</p>
+                    <p>Sonra: {c.after}</p>
+                  </div>
+                ))}
+              </div>
             )}
             <div className={styles.dialogActions}>
               <button type="button" onClick={onClose}>
@@ -170,9 +165,14 @@ export function SendDialog({
                 </li>
               ))}
             </ol>
-            {job.finished && job.commit && (
+            {job.error && (
+              <p className={styles.errorBox} role="alert">
+                {job.error}
+              </p>
+            )}
+            {job.finished && !job.error && (
               <p className={styles.okBox} role="status">
-                Tamamlandı. Yeni kayıt: <code>{job.commit}</code>
+                Tamamlandı. Değişiklikler gönderildi.
               </p>
             )}
             <div className={styles.dialogActions}>

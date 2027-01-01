@@ -16,7 +16,7 @@ export interface SchemaFormProps {
   dirtyPaths: ReadonlySet<string>;
   problems: readonly Problem[];
   onRequestDelete: (label: string, confirm: () => void) => void;
-  onUndoableDelete: (message: string, undo: () => void) => void;
+  onUndoableDelete: (message: string, listPath: readonly PathSegment[], index: number, removedItem: unknown) => void;
 }
 
 function problemsFor(problems: readonly Problem[], path: readonly PathSegment[]): Problem[] {
@@ -30,7 +30,7 @@ function problemsFor(problems: readonly Problem[], path: readonly PathSegment[])
 function summarizeItem(item: unknown, index: number): string {
   if (typeof item === "string") return item || `Öğe ${String(index + 1)}`;
   if (isRecord(item)) {
-    for (const k of ["name", "title", "question", "id"]) {
+    for (const k of ["name", "title", "question"]) {
       const v = item[k];
       if (isLocalizedValue(v) && (v.tr || v.en)) return v.tr || v.en;
       if (typeof v === "string" && v) return v;
@@ -39,7 +39,7 @@ function summarizeItem(item: unknown, index: number): string {
   return `Öğe ${String(index + 1)}`;
 }
 
-/** Schema-driven form renderer supporting bilingual fields, switches, enums, nested objects, and reorderable lists. */
+/** Schema-driven form renderer (hides internal `id` fields, respects fixed-length lists, supports keyboard & drag reorder). */
 export function SchemaForm({
   rootPath,
   schema,
@@ -79,7 +79,7 @@ interface FieldNodeProps {
   dirtyPaths: ReadonlySet<string>;
   problems: readonly Problem[];
   onRequestDelete: (label: string, confirm: () => void) => void;
-  onUndoableDelete: (message: string, undo: () => void) => void;
+  onUndoableDelete: (message: string, listPath: readonly PathSegment[], index: number, removedItem: unknown) => void;
 }
 
 function FieldNode({
@@ -108,6 +108,7 @@ function FieldNode({
         }}
         multiline={field.multiline}
         maxLength={field.maxLength}
+        optional={field.optional}
         dirty={dirty}
         problems={fieldProblems}
         pathId={key}
@@ -226,19 +227,21 @@ function FieldNode({
     return (
       <div className={styles.group}>
         <h3 className={styles.groupTitle}>{field.title}</h3>
-        {Object.entries(field.properties).map(([propKey, subField]) => (
-          <FieldNode
-            key={propKey}
-            path={[...path, propKey]}
-            field={subField}
-            value={obj[propKey]}
-            onChange={onChange}
-            dirtyPaths={dirtyPaths}
-            problems={problems}
-            onRequestDelete={onRequestDelete}
-            onUndoableDelete={onUndoableDelete}
-          />
-        ))}
+        {Object.entries(field.properties)
+          .filter(([propKey]) => propKey !== "id")
+          .map(([propKey, subField]) => (
+            <FieldNode
+              key={propKey}
+              path={[...path, propKey]}
+              field={subField}
+              value={obj[propKey]}
+              onChange={onChange}
+              dirtyPaths={dirtyPaths}
+              problems={problems}
+              onRequestDelete={onRequestDelete}
+              onUndoableDelete={onUndoableDelete}
+            />
+          ))}
       </div>
     );
   }
@@ -246,6 +249,9 @@ function FieldNode({
   if (field.kind === "array" && field.item) {
     const items = Array.isArray(value) ? value : [];
     const itemField = field.item;
+    const isFixedLength = field.minItems !== undefined && field.minItems === field.maxItems;
+    const canAdd = !isFixedLength && (field.maxItems === undefined || items.length < field.maxItems);
+    const canDelete = !isFixedLength && (field.minItems === undefined || items.length > field.minItems);
 
     const move = (from: number, to: number) => {
       if (to < 0 || to >= items.length) return;
@@ -255,12 +261,11 @@ function FieldNode({
     const removeAt = (idx: number) => {
       const label = summarizeItem(items[idx], idx);
       onRequestDelete(`"${label}" silinsin mi?`, () => {
-        const snapshot = [...items];
-        const { next } = removeListItem(items, idx);
+        const { next, removed } = removeListItem(items, idx);
         onChange(path, next);
-        onUndoableDelete(`"${label}" silindi.`, () => {
-          onChange(path, snapshot);
-        });
+        if (removed !== undefined) {
+          onUndoableDelete(`"${label}" silindi.`, path, idx, removed);
+        }
       });
     };
 
@@ -270,15 +275,17 @@ function FieldNode({
           <h3 className={styles.groupTitle}>
             {field.title} ({items.length})
           </h3>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            onClick={() => {
-              onChange(path, [...items, createEmptyValue(itemField)]);
-            }}
-          >
-            + Yeni ekle
-          </button>
+          {canAdd && (
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              onClick={() => {
+                onChange(path, [...items, createEmptyValue(itemField)]);
+              }}
+            >
+              + Yeni ekle
+            </button>
+          )}
         </div>
         <div className={styles.list}>
           {items.map((item, idx) => {
@@ -338,16 +345,18 @@ function FieldNode({
                     >
                       ↓ Aşağı
                     </button>
-                    <button
-                      type="button"
-                      className={`${styles.smallBtn} ${styles.dangerBtn}`}
-                      aria-label={`${title} sil`}
-                      onClick={() => {
-                        removeAt(idx);
-                      }}
-                    >
-                      Sil
-                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className={`${styles.smallBtn} ${styles.dangerBtn}`}
+                        aria-label={`${title} sil`}
+                        onClick={() => {
+                          removeAt(idx);
+                        }}
+                      >
+                        Sil
+                      </button>
+                    )}
                   </div>
                 </div>
                 <FieldNode

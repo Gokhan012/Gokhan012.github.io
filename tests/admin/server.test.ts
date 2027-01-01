@@ -8,6 +8,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -53,6 +54,9 @@ function repository() {
     ".gitattributes",
   ]) {
     cpSync(name, join(root, name), { recursive: true });
+  }
+  for (const path of ["admin/server", "admin/api.ts", "admin/ui"]) {
+    if (existsSync(path)) cpSync(path, join(root, path), { recursive: true });
   }
   const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
   pkg.scripts.check = "npm run build";
@@ -122,6 +126,16 @@ test("admin boundaries, editing, private media, publishing to a bare remote and 
   await call("POST /api/media/delete", { src: "/media/../site.json" }, 400);
   await call("POST /api/drafts/delete", { id: "../site" }, 422);
   await call("POST /api/upload", new Blob(["not a jpeg"]), 422, "?name=photo.jpg");
+  for (const format of ["png", "avif", "webp"] as const) {
+    const bytes = await sharp({ create: { width: 12, height: 16, channels: 3, background: "blue" } })
+      .toFormat(format)
+      .toBuffer();
+    const result = await call("POST /api/upload", new Blob([Uint8Array.from(bytes)]));
+    assert.equal(result.file.width, 12);
+    assert.equal(result.file.height, 16);
+    assert.equal(result.file.kind, "image");
+    await call("POST /api/media/delete", { src: result.file.src });
+  }
   const pdf = new Blob(["%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF"]);
   await call("POST /api/upload", pdf, 422, "?name=cv.pdf");
   const attachment = await call("POST /api/upload", pdf, 200, "?name=cv.pdf&understood=1");
@@ -201,7 +215,20 @@ test("admin boundaries, editing, private media, publishing to a bare remote and 
     job = await call("GET /api/job");
   }
   assert.ok(job?.commit, job?.error);
-  assert.ok(existsSync(join(root, "build/client/index.html")));
+  const client = join(root, "build/client");
+  await t.test("the built site excludes the editor, its API and image library", () => {
+    const root = client;
+    const files = readdirSync(root, { recursive: true, encoding: "utf8" });
+    assert.ok(files.includes("index.html"));
+    const privateText =
+      /x-admin-token|taslak-media|\/api\/drafts|admin\/(server|ui|drafts)|Yönetim Paneli|Bu depo herkese açık|@img\/sharp|libvips|sharp[.]node|MediaManager|PreviewPane|DraftsView/i;
+    for (const file of files) {
+      assert.doesNotMatch(file.replaceAll("\\", "/"), privateText);
+      if (/\.(js|css|html|map|data|json)$/.test(file))
+        assert.equal(privateText.test(readFileSync(join(root, file), "utf8")), false, file);
+    }
+  });
+
   const sent = git("rev-parse", "HEAD");
   assert.equal(git("--git-dir=" + remote, "rev-parse", "develop"), sent);
   assert.equal(git("--git-dir=" + remote, "branch", "--list", "main"), "");

@@ -1,30 +1,33 @@
-# Yerel Yönetim Paneli (ADMIN)
+# Yönetim paneli
 
-Bu panel yalnızca bu bilgisayarda çalışır (`127.0.0.1`). Sitenin canlı sürümüne hiç eklenmez.
+Panel yalnızca bu bilgisayarda çalışır. Yayındaki sitenin içinde panelden hiçbir şey yoktur.
 
-## 1. Başlatma
+## Başlat
 
-Proje klasöründe şu komutu çalıştır:
+Proje klasöründe:
 
 ```sh
 npm run admin
 ```
 
-Komut, tarayıcıda paneli tek kullanımlık güvenlik anahtarıyla açar. Paneli kapatmak için terminalde `Ctrl + C` tuşlarına bas.
+Panel tarayıcıda açılır. Adresin sonundaki anahtar her açılışta yenidir, kimseyle paylaşma. Kapatmak için terminalde `Ctrl + C`. Sekmeyi kapattıysan terminalde yazan adresi yeniden aç.
 
-## 2. İçerik ve dosya düzenleme
+## Değiştir
 
-- **Sol menü:** Profil, Projeler, Deneyim ve eğitim, Yetenekler, Bölümler, Telefon ekranı, Laptop ekranı, Sahne etiketleri, Diğer yazılar, Dosyalar, Taslaklar ve Geçmiş.
-- **Arama:** Üstteki arama kutusu tüm Türkçe ve İngilizce metinlerde arama yapar; sonuca tıklayınca ilgili alana kaydırıp odaklanır.
-- **İki dil yan yana:** Her metin alanı Türkçe ve İngilizce yan yana görünür. Bir dil boş bırakılırsa **“İngilizcesi eksik”** veya **“Türkçesi eksik”** uyarısı çıkar; eksik sayısı sol menüde de gösterilir. İsteğe bağlı alanlar iki dilde de boşsa eksik sayılmaz.
-- **Listeler:** Kayıt ekleyebilir, onay verip silebilir (silinen kayıt “Geri al” ile sonradan başka düzenleme yapsan bile geri getirilebilir), **↑ / ↓** düğmeleriyle, sürükleyip bırakarak veya klavyede `Alt + Yukarı/Aşağı` ile sıralayabilirsin. Sabit bölümler yalnızca sıralanır ve açılıp kapatılır.
-- **Görünürlük ve taslaklar:** Bu depo herkese açıktır. **“Sitede göster”** kapatıldığında kayıt sitede görünmez ama depo dosyalarında okunabilir. Henüz paylaşmak istemediğin proje, sertifika, deneyim veya yetenek kayıtlarını **Taslaklar** bölümünde tut (`admin/drafts/`, depoya eklenmez); değişiklikleri **“Taslağı kaydet”** ile kaydet, hazır olunca **“Siteye ekle”** düğmesiyle genel veriye taşı.
-- **Dosya yükleme:** Fotoğraf, özgeçmiş, ekran görüntüsü, video ve sertifika alanlarının hepsinde doğrudan dosya seçici ve sürükle-bırak alanı vardır; ayrıca **Dosyalar** bölümünden tüm medyayı yönetebilirsin. Görseller otomatik olarak WebP’ye çevrilir, en fazla 2000 px olarak ölçeklenir ve EXIF/konum bilgileri silinir. **PDF** yüklemeden önce dosyanın içindeki telefon, adres gibi bilgilerin herkese açık olacağını onaylaman gerekir; PDF ve video meta verileri otomatik silinmez.
-- **Canlı önizleme:** Sağdaki önizlemede **Telefon / Masaüstü**, **TR / EN** ve **Gündüz / Gece** arasında geçiş yaparak değişiklikleri kaydetmeden görebilirsin.
+- **Solda** bölümler var: Profil, Projeler, Deneyim ve eğitim, Yetenekler, Bölümler, telefon ve laptop ekranı, sahne etiketleri, diğer yazılar, dosyalar, taslaklar, geçmiş. **Üstteki arama** her yazıyı bulur ve alanına götürür.
+- **Türkçe ve İngilizce yan yanadır.** Biri boşsa “eksik” işareti çıkar. Kaydedebilirsin, ama eksik varken gönderemezsin.
+- **Sağda sitenin gerçeği** görünür: telefon ya da masaüstü, TR ya da EN, gündüz ya da gece. Kaydetmeden önce de günceldir. Hatalı bir alan varsa önizleme o alan düzelince yenilenir.
+- **Listelerde** ekle, sil (hemen ardından “Geri al” var) ve sırala: düğmelerle, sürükleyerek ya da `Alt + ↑ / ↓` ile.
+- **Bir projeyi silersen** hızlı bakıştan, yeteneklerden ve laptop slaytlarından da çıkar. Yeni projeyi bu listelere **Bölümler** ve **Yetenekler** sayfasından eklersin. Laptop slaytı yalnızca ilk sekiz projede olabilir.
+- **Dosyalar:** alanın üstüne sürükle ya da “Yeni yükle”. Görseller küçültülür, WebP olur ve konum dahil bütün gizli bilgileri silinir. **PDF ve video olduğu gibi kalır:** içlerindeki telefon, adres ya da konum herkese açık olur.
 
-## 3. Kaydetme, gönderme ve geçmiş
+### Gizlemek saklamak değildir
 
-1. **Kaydet:** Değişiklikleri yerel içerik dosyalarına yazar. Kaydedilmemiş değişiklik varsa alanlarda, menüde ve üst çubukta işaretlenir; sayfadan ayrılırken uyarı çıkar. Dosya dışarıdan değişmişse **“Güncel halini al, yazdıklarımı koru”** seçeneğiyle çakışmayan düzenlemelerini koruyarak güncel sürümle birleştirebilirsin.
-2. **Gönder:** Son gönderimden bu yana değişen yerleri okunur biçimde listeler; onay verdiğinde doğrulama, derleme, kaydetme ve test dalına gönderme adımlarını sırayla çalıştırır.
-3. **Yayına al:** Canlı yayın bağlantısı açılana kadar kapalıdır; değişiklikler şimdilik yalnızca test ortamına gider.
-4. **Geçmiş:** Daha önceki içerik kayıtlarından birini seçip **“Bu sürüme dön”** diyerek yeni bir kayıt olarak geri getirebilirsin. Kaydedilmemiş değişikliğin varken **“Siteye ekle”** ve **“Bu sürüme dön”** düğmeleri kapalı kalır.
+Bu depo herkese açık. “Sitede göster” kapalı olan kayıt sitede görünmez, ama dosyada herkes okuyabilir. Hazır olmayanı **Taslaklar**’da tut: taslaklar ve dosyaları yalnızca bu bilgisayarda durur (`admin/drafts/`), yedeği de yoktur. **“Siteye ekle”** dediğinde herkese açık veriye taşınır.
+
+## Kaydet ve gönder
+
+1. **Kaydet**, dosyalara yazar. Kimse görmez.
+2. **Gönder**, önce nelerin değiştiğini gösterir. Onaylarsan içeriği denetler, siteyi derler, yalnızca içerik ve medya dosyalarını kaydeder ve GitHub’daki `develop` dalına yollar. Uzun testler orada çalışır. Bunun için bilgisayardaki klasör `develop` dalında olmalı.
+3. **Yayına al** şimdilik kapalı. Yayındaki siteyi panel değiştirmez.
+4. **Geçmiş:** eski bir sürümün yanındaki “Bu sürüme dön”, onu yeni bir kayıt olarak geri getirir. Arada hiçbir şey kaybolmaz; yaymak için yine “Gönder”.

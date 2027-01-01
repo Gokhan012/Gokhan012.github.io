@@ -1,4 +1,5 @@
 import type { Content, ContentName, Problem } from "../../api.ts";
+import { readablePath } from "./labels.ts";
 import { isLocalizedSchema, type JsonSchema } from "./schema.ts";
 
 export type MenuId =
@@ -185,7 +186,7 @@ function schemaAt(rootSchema: JsonSchema | undefined, path: readonly PathSegment
   for (const seg of path) {
     if (!cur) return undefined;
     if (typeof seg === "number") {
-      cur = cur.items;
+      cur = cur.prefixItems?.[seg] ?? cur.items;
     } else if (cur.properties && seg in cur.properties) {
       cur = cur.properties[seg];
     } else if (cur.additionalProperties && typeof cur.additionalProperties === "object") {
@@ -270,7 +271,12 @@ export interface SearchHit {
 }
 
 /** Case-insensitive search across all visible strings in `content` (skipping internal `id` fields). */
-export function searchContentTexts(content: Content, rawQuery: string, limit = 30): SearchHit[] {
+export function searchContentTexts(
+  content: Content,
+  rawQuery: string,
+  limit = 30,
+  schemas?: Partial<Record<ContentName, JsonSchema>>,
+): SearchHit[] {
   const query = rawQuery.trim().toLocaleLowerCase("tr-TR");
   if (query.length < 2) return [];
   const hits: SearchHit[] = [];
@@ -286,7 +292,7 @@ export function searchContentTexts(content: Content, rawQuery: string, limit = 3
           path,
           fieldPath: target.fieldPath,
           projectIndex: target.projectIndex,
-          label: path.join(" › "),
+          label: readablePath(path, schemas && { properties: schemas }),
           snippet: node.length > 90 ? `${node.slice(0, 90)}…` : node,
         });
       }

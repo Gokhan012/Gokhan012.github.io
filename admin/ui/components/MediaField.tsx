@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
-import type { MediaFile } from "../../api.ts";
-import type { UploadOptions } from "../client.ts";
+import type { MediaFile, Problem } from "../../api.ts";
+import { useFormTools } from "./context.ts";
 import styles from "./Layout.module.css";
 import { LocalizedField } from "./LocalizedField.tsx";
 
@@ -12,8 +12,7 @@ export interface MediaFieldProps {
   alt?: { tr: string; en: string } | undefined;
   onChangeSrc: (src: string, file?: MediaFile) => void;
   onChangeAlt?: ((next: { tr: string; en: string }) => void) | undefined;
-  media: readonly MediaFile[];
-  onUpload: (file: File, options: UploadOptions) => Promise<{ file: MediaFile; removed: string }>;
+  problems?: readonly Problem[] | undefined;
   draft?: boolean | undefined;
   dirty?: boolean | undefined;
   pathId?: string | undefined;
@@ -33,12 +32,12 @@ export function MediaField({
   alt,
   onChangeSrc,
   onChangeAlt,
-  media,
-  onUpload,
+  problems = [],
   draft = false,
   dirty,
   pathId,
 }: MediaFieldProps) {
+  const { media, mediaBase, upload } = useFormTools();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -55,7 +54,7 @@ export function MediaField({
     setError(null);
     setNotice(null);
     try {
-      const res = await onUpload(file, { name: file.name, understood, draft });
+      const res = await upload(file, { name: file.name, understood, draft });
       onChangeSrc(res.file.src, res.file);
       setNotice(res.removed);
       setPendingPdf(null);
@@ -105,7 +104,7 @@ export function MediaField({
           {src ? (
             kind === "image" ? (
               <img
-                src={src}
+                src={mediaBase + src}
                 alt={alt?.tr || label}
                 style={{ width: 64, height: 48, objectFit: "cover", borderRadius: 6, border: "1px solid var(--line)" }}
               />
@@ -143,7 +142,7 @@ export function MediaField({
               inputRef.current?.click();
             }}
           >
-            {busy ? "Yükleniyor..." : "Yeni yükle"}
+            {busy ? "Yükleniyor…" : "Yeni yükle"}
           </button>
           {src && (
             <button
@@ -218,6 +217,11 @@ export function MediaField({
           </div>
         )}
 
+        {problems.map((p) => (
+          <p key={p.message} className={styles.problemText} role="alert">
+            {p.message}
+          </p>
+        ))}
         {error && (
           <p className={styles.errorBox} role="alert">
             {error}

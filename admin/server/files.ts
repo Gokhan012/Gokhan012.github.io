@@ -34,7 +34,7 @@ type Folder = typeof dataDir | typeof publicDir | typeof draftsDir | typeof priv
 export const hash = (value: Buffer | string) => createHash("sha256").update(value).digest("hex");
 export const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
 export const badPath = () => new Failure(400, "Dosya yolu geçersiz veya bağlantı içeriyor.");
-export const conflict = () => new Failure(409, "Dosyalar değişti. Sayfayı yenileyip değişiklikleri karşılaştırın.");
+export const conflict = () => new Failure(409, "Dosyalar bu panel dışında değişmiş. Güncel halini alıp yazdıklarını koruyabilirsin.");
 
 export function parseJson(body: string): unknown {
   try {

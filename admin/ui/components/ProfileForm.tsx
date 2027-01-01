@@ -1,5 +1,4 @@
-import type { MediaFile, Problem } from "../../api.ts";
-import type { UploadOptions } from "../client.ts";
+import type { Problem } from "../../api.ts";
 import { isLocalizedValue, isRecord, pathKey, type PathSegment } from "../logic/content.ts";
 import { newId, removeListItem, reorderList } from "../logic/list.ts";
 import styles from "./Layout.module.css";
@@ -9,9 +8,7 @@ import { PublicRepoWarning } from "./PublicRepoWarning.tsx";
 
 export interface ProfileFormProps {
   site: Record<string, unknown>;
-  media: readonly MediaFile[];
   onChange: (path: readonly PathSegment[], next: unknown) => void;
-  onUpload: (file: File, options: UploadOptions) => Promise<{ file: MediaFile; removed: string }>;
   dirtyPaths: ReadonlySet<string>;
   problems: readonly Problem[];
   onRequestDelete: (label: string, confirm: () => void) => void;
@@ -21,9 +18,7 @@ export interface ProfileFormProps {
 /** Hand-crafted layout for Gökhan's profile with inline media pickers (no hand-typed file paths). */
 export function ProfileForm({
   site,
-  media,
   onChange,
-  onUpload,
   dirtyPaths,
   problems,
   onRequestDelete,
@@ -78,16 +73,15 @@ export function ProfileForm({
           kind="image"
           src={typeof photo.src === "string" ? photo.src : ""}
           alt={isLocalizedValue(photo.alt) ? photo.alt : { tr: "", en: "" }}
-          media={media}
-          onUpload={onUpload}
           dirty={dirtyPaths.has("site.profile.photo.src")}
           pathId="site.profile.photo"
+          problems={filterProblems(["site", "profile", "photo"])}
           onChangeSrc={(src, file) => {
             onChange(["site", "profile", "photo"], {
               ...photo,
               src,
-              width: file?.width ?? (typeof photo.width === "number" ? photo.width : 0),
-              height: file?.height ?? (typeof photo.height === "number" ? photo.height : 0),
+              width: file?.width ?? 0,
+              height: file?.height ?? 0,
             });
           }}
           onChangeAlt={(alt) => {
@@ -100,8 +94,6 @@ export function ProfileForm({
             label="Türkçe özgeçmiş (PDF — isteğe bağlı)"
             kind="pdf"
             src={cv.tr}
-            media={media}
-            onUpload={onUpload}
             dirty={dirtyPaths.has("site.profile.cv.tr")}
             pathId="site.profile.cv.tr"
             onChangeSrc={(src) => {
@@ -112,8 +104,6 @@ export function ProfileForm({
             label="İngilizce özgeçmiş (PDF — isteğe bağlı)"
             kind="pdf"
             src={cv.en}
-            media={media}
-            onUpload={onUpload}
             dirty={dirtyPaths.has("site.profile.cv.en")}
             pathId="site.profile.cv.en"
             onChangeSrc={(src) => {
@@ -127,6 +117,11 @@ export function ProfileForm({
           data-field-path="site.profile.linkedin"
         >
           <span className={styles.fieldLabel}>LinkedIn adresi</span>
+          {filterProblems(["site", "profile", "linkedin"]).map((p) => (
+            <p key={p.message} className={styles.problemText} role="alert">
+              {p.message}
+            </p>
+          ))}
           <input
             type="url"
             value={typeof profile.linkedin === "string" ? profile.linkedin : ""}
@@ -281,7 +276,7 @@ export function ProfileForm({
             const name = isLocalizedValue(cert.name) ? cert.name : { tr: "", en: "" };
             const issuer = isLocalizedValue(cert.issuer) ? cert.issuer : { tr: "", en: "" };
             return (
-              <div key={String(cert.id ?? idx)} className={styles.listItem}>
+              <div key={String(cert.id ?? idx)} className={styles.listItem} data-field-path={`site.profile.certificates.${String(idx)}`}>
                 <div className={styles.listItemBar}>
                   <span className={styles.listItemTitle}>{name.tr || `Sertifika ${String(idx + 1)}`}</span>
                   <div className={styles.rowActions}>
@@ -365,12 +360,17 @@ export function ProfileForm({
                     />
                   </label>
                 </div>
+                {filterProblems(["site", "profile", "certificates", idx])
+                  .filter((p) => ["date", "href", "file"].includes(String(p.path[4])))
+                  .map((p) => (
+                    <p key={p.message + String(p.path[4])} className={styles.problemText} role="alert">
+                      {p.message}
+                    </p>
+                  ))}
                 <MediaField
                   label="Sertifika dosyası (PDF — isteğe bağlı)"
                   kind="pdf"
                   src={typeof cert.file === "string" ? cert.file : ""}
-                  media={media}
-                  onUpload={onUpload}
                   onChangeSrc={(src) => {
                     onChange(["site", "profile", "certificates", idx, "file"], src);
                   }}

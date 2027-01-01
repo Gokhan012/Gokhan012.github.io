@@ -49,7 +49,7 @@ export async function startAdmin(root: string, makePreview: (files: Files, panel
       preview: preview?.origin ?? "",
       unsent: await repo.unsent(),
       canPublish: false,
-      cannotPublishBecause: "Yayınlama henüz etkin değil. Gönder yalnızca develop dalını günceller.",
+      cannotPublishBecause: "Yayına alma adımı henüz hazır değil. Gönder, içeriği GitHub’a yollar; yayındaki siteyi değiştirmez.",
     };
   };
   async function api(key: keyof Api, url: URL, req: IncomingMessage): Promise<Api[keyof Api]["get"]> {

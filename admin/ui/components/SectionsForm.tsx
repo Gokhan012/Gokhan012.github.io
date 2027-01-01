@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { knownProjects } from "../../../content-check/schema.ts";
 import { isLocalizedValue, isRecord, SECTION_NAMES, type PathSegment } from "../logic/content.ts";
 import { reorderList } from "../logic/list.ts";
 import styles from "./Layout.module.css";
@@ -25,6 +26,9 @@ export function SectionsForm({ site, projects, onChange }: SectionsFormProps) {
 
   const renderOrderList = (key: "quickOrder" | "skillOrder" | "slideOrder", title: string) => {
     const list = Array.isArray(site[key]) ? (site[key] as string[]) : [];
+    const absent = [...projectNameById].filter(
+      ([id]) => !list.includes(id) && (key !== "slideOrder" || knownProjects.some((known) => known === id)),
+    );
     const move = (from: number, to: number) => {
       if (to < 0 || to >= list.length) return;
       onChange(["site", key], reorderList(list, from, to));
@@ -79,18 +83,43 @@ export function SectionsForm({ site, projects, onChange }: SectionsFormProps) {
                     >
                       ↓ Aşağı
                     </button>
+                    <button
+                      type="button"
+                      className={styles.smallBtn}
+                      aria-label={`${label}: ${title} listesinden çıkar`}
+                      onClick={() => onChange(["site", key], list.filter((entry) => entry !== id))}
+                    >
+                      Çıkar
+                    </button>
                   </div>
                 </div>
               </div>
             );
           })}
         </div>
+        {absent.length > 0 && (
+          <div className={styles.rowActions}>
+            <span className={styles.badgeMuted}>Bu listede yok:</span>
+            {absent.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={styles.smallBtn}
+                aria-label={`${label}: ${title} listesine ekle`}
+                onClick={() => onChange(["site", key], [...list, id])}
+              >
+                + {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
   };
 
+  // The contact part is always the last one.
   const moveSection = (from: number, to: number) => {
-    if (to < 0 || to >= sections.length) return;
+    if (to < 0 || to >= sections.length - 1 || from === sections.length - 1) return;
     onChange(["site", "sections"], reorderList(sections, from, to));
   };
 
@@ -99,7 +128,7 @@ export function SectionsForm({ site, projects, onChange }: SectionsFormProps) {
       <PublicRepoWarning />
       <div className={styles.group}>
         <h2 className={styles.groupTitle}>Ana sayfa bölümleri</h2>
-        <p className={styles.badgeMuted}>Sırayı değiştirebilir veya bir bölümü gizleyebilirsin. Yeni bölüm eklenemez ya da silinemez.</p>
+        <p className={styles.badgeMuted}>Sırayı değiştirebilir veya bir bölümü gizleyebilirsin. Yeni bölüm eklenemez ya da silinemez; İletişim hep en sonda kalır.</p>
         <div className={styles.list}>
           {sections.map((raw, idx) => {
             const sec = isRecord(raw) ? raw : {};
@@ -148,7 +177,7 @@ export function SectionsForm({ site, projects, onChange }: SectionsFormProps) {
                     <button
                       type="button"
                       className={styles.smallBtn}
-                      disabled={idx === 0}
+                      disabled={idx === 0 || idx === sections.length - 1}
                       onClick={() => moveSection(idx, idx - 1)}
                     >
                       ↑ Yukarı
@@ -156,7 +185,7 @@ export function SectionsForm({ site, projects, onChange }: SectionsFormProps) {
                     <button
                       type="button"
                       className={styles.smallBtn}
-                      disabled={idx === sections.length - 1}
+                      disabled={idx >= sections.length - 2}
                       onClick={() => moveSection(idx, idx + 1)}
                     >
                       ↓ Aşağı

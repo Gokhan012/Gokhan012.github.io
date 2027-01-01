@@ -34,14 +34,17 @@ export interface AdminClient {
   restore(commit: string, version: string): Promise<State>;
 }
 
-/** Reads the per-start random token from `#token=...` (or `#...`) and removes it from the address bar. */
+/**
+ * The key of this start comes in the address (`#token=...`). It is taken out of there at once and kept for this tab only,
+ * so the page can be reloaded.
+ */
 export function readSessionToken(): string {
-  const raw = window.location.hash.replace(/^#/, "");
-  if (!raw) return "";
-  const params = new URLSearchParams(raw);
-  const token = params.get("token") ?? raw;
-  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-  return token;
+  const fresh = new URLSearchParams(window.location.hash.slice(1)).get("token");
+  if (fresh) {
+    sessionStorage.setItem("token", fresh);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  return fresh ?? sessionStorage.getItem("token") ?? "";
 }
 
 export function createHttpClient(token: string, baseUrl = ""): AdminClient {

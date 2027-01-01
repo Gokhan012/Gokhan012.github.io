@@ -17,8 +17,13 @@ function run(name: string, live = false): Promise<boolean> {
 }
 
 // typegen and build both write .react-router, so the type check waits for the build.
-const results = await Promise.all([run("lint"), run("test"), run("build").then((ok) => ok && run("typecheck"))]);
+// The test of the admin server builds a copy of the site, so it waits for the build too.
+const results = await Promise.all([
+  run("lint"),
+  run("test"),
+  run("build").then(async (ok) => ok && (await Promise.all([run("typecheck"), run("test:admin")])).every(Boolean)),
+]);
 const withBrowser = !process.argv.includes("--without-browser");
-const ok = results.every(Boolean) && (!withBrowser || (await run("test:e2e", true)));
+const ok = results.every(Boolean) && (!withBrowser || ((await run("test:e2e", true)) && (await run("test:panel", true))));
 console.log(ok ? `\nCHECK PASSED${withBrowser ? "" : " (without browser tests)"}` : "\nCHECK FAILED");
 process.exitCode = ok ? 0 : 1;

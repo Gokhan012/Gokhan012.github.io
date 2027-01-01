@@ -1,3 +1,4 @@
+import { nameOf } from "./labels.ts";
 import { newId } from "./list.ts";
 
 export interface JsonSchema {
@@ -16,6 +17,7 @@ export interface JsonSchema {
   properties?: Record<string, JsonSchema>;
   required?: readonly string[];
   items?: JsonSchema;
+  prefixItems?: readonly JsonSchema[];
   additionalProperties?: JsonSchema | boolean;
   default?: unknown;
 }
@@ -35,6 +37,8 @@ export interface FieldDescriptor {
   optional: boolean;
   properties?: Record<string, FieldDescriptor> | undefined;
   item?: FieldDescriptor | undefined;
+  /** A pair or triple of fields that always stay together, such as a label with its second line. */
+  tuple?: readonly FieldDescriptor[] | undefined;
 }
 
 const TR_SLUG_MAP: Record<string, string> = {
@@ -75,7 +79,7 @@ export function isLocalizedSchema(schema: JsonSchema): boolean {
 
 /** Converts a JSON schema node from `State.schema` into a UI field descriptor. */
 export function schemaToField(schema: JsonSchema, fallbackTitle: string, isRequired = true): FieldDescriptor {
-  const title = schema.title ?? schema.description ?? fallbackTitle;
+  const title = nameOf(fallbackTitle, schema);
   const optional = (schema.optional ?? !isRequired) || Boolean(schema.perLanguage);
   const primaryType = Array.isArray(schema.type) ? schema.type.find((t) => t !== "null") : schema.type;
 
@@ -116,6 +120,7 @@ export function schemaToField(schema: JsonSchema, fallbackTitle: string, isRequi
       kind: "array",
       title,
       rawSchema: schema,
+      tuple: schema.prefixItems?.map((part) => schemaToField(part, "Öğe", true)),
       description: schema.description,
       minItems: schema.minItems,
       maxItems: schema.maxItems,
@@ -157,7 +162,7 @@ export function emptyEntry(schema: JsonSchema, idPrefix = "oge", propKey?: strin
   const primaryType = Array.isArray(schema.type) ? schema.type.find((t) => t !== "null") : schema.type;
   if (primaryType === "boolean") return propKey === "visible";
   if (primaryType === "number" || primaryType === "integer") return 0;
-  if (primaryType === "array") return [];
+  if (primaryType === "array") return schema.prefixItems?.map((part) => emptyEntry(part, idPrefix)) ?? [];
 
   if (primaryType === "object" && schema.properties) {
     const reqSet = schema.required ? new Set(schema.required) : null;
@@ -171,23 +176,5 @@ export function emptyEntry(schema: JsonSchema, idPrefix = "oge", propKey?: strin
     return out;
   }
 
-  return "";
-}
-
-/** Creates an empty default value for a new item from a `FieldDescriptor` using `crypto.randomUUID()`. */
-export function createEmptyValue(field: FieldDescriptor, idPrefix = "oge", propKey?: string): unknown {
-  if (field.kind === "localized") return { tr: "", en: "" };
-  if (field.kind === "boolean") return propKey === "visible";
-  if (field.kind === "number") return 0;
-  if (field.kind === "enum") return field.options?.[0] ?? "";
-  if (field.kind === "array") return [];
-  if (field.kind === "object" && field.properties) {
-    const out: Record<string, unknown> = {};
-    for (const [k, sub] of Object.entries(field.properties)) {
-      if (sub.optional && sub.kind === "object") continue;
-      out[k] = k === "id" ? newId(idPrefix) : createEmptyValue(sub, idPrefix, k);
-    }
-    return out;
-  }
   return "";
 }

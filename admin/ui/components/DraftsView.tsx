@@ -1,30 +1,39 @@
-import type { Content, Draft, MediaFile, Problem } from "../../api.ts";
-import type { UploadOptions } from "../client.ts";
+import type { Content, Draft, Problem } from "../../api.ts";
 import { isLocalizedValue, isRecord, setAtPath, type PathSegment } from "../logic/content.ts";
+import { readablePath } from "../logic/labels.ts";
 import { newId } from "../logic/list.ts";
-import { emptyEntry, slugifyTurkish, type JsonSchema } from "../logic/schema.ts";
+import { emptyEntry, type JsonSchema } from "../logic/schema.ts";
 import styles from "./Layout.module.css";
-import { LocalizedField } from "./LocalizedField.tsx";
-import { MediaField } from "./MediaField.tsx";
+import { ProjectEntry } from "./ProjectEntry.tsx";
 import { PublicRepoWarning } from "./PublicRepoWarning.tsx";
 import { SchemaForm } from "./SchemaForm.tsx";
 
 export interface DraftsViewProps {
   drafts: readonly Draft[];
   editedDrafts: Record<string, Draft>;
+  /** The open draft, with the edits that are not saved yet. */
+  current: Draft | null;
+  onOpen: (id: string) => void;
+  /** Of the open draft; their paths start with "draft". */
+  problems: readonly Problem[];
   schemas: Record<keyof Content, JsonSchema>;
-  media: readonly MediaFile[];
   hasUnsavedContent: boolean;
   onEditDraft: (draft: Draft) => void;
   onSaveDraft: (draft: Draft) => Promise<void>;
   onRevertDraft: (id: string) => void;
-  onCreateDraft: (draft: Draft) => Promise<void>;
   onDeleteDraft: (id: string) => Promise<void>;
   onPublishDraft: (id: string) => Promise<void>;
-  onUpload: (file: File, options: UploadOptions) => Promise<{ file: MediaFile; removed: string }>;
   onRequestDelete: (label: string, confirm: () => void) => void;
-  onUndoableDelete: (message: string, undo: () => void) => void;
+  onUndoableDelete: (
+    message: string,
+    draft: Draft,
+    path: readonly PathSegment[],
+    index: number,
+    removed: unknown,
+  ) => void;
 }
+
+const NOTHING: ReadonlySet<string> = new Set<string>();
 
 const LIST_LABELS: Record<Draft["list"], string> = {
   projects: "Proje taslağı",
@@ -50,20 +59,20 @@ function draftTitle(draft: Draft): string {
   return LIST_LABELS[draft.list];
 }
 
-/** Local-only drafts stored outside git. Edited locally with an explicit "Taslağı kaydet" button and full entry forms. */
+/** Entries that exist only on this computer. One is open at a time and has all the fields of the site. */
 export function DraftsView({
   drafts,
   editedDrafts,
+  current,
+  onOpen,
+  problems,
   schemas,
-  media,
   hasUnsavedContent,
   onEditDraft,
   onSaveDraft,
   onRevertDraft,
-  onCreateDraft,
   onDeleteDraft,
   onPublishDraft,
-  onUpload,
   onRequestDelete,
   onUndoableDelete,
 }: DraftsViewProps) {
@@ -81,8 +90,24 @@ export function DraftsView({
       entry,
       changed: new Date().toISOString().slice(0, 16).replace("T", " "),
     };
-    void onCreateDraft(draft);
+    onOpen(id);
+    void onSaveDraft(draft);
   };
+
+  const isDirty = current !== null && current.id in editedDrafts;
+  const errors = problems.filter((p) => p.kind === "error");
+  const itemSchema = current && itemSchemaForDraft(current.list, schemas);
+  const waitsFor = isDirty
+    ? "Önce taslağı kaydet."
+    : hasUnsavedContent
+      ? "Önce kaydedilmemiş değişiklikleri kaydet."
+      : errors.length > 0
+        ? "Önce aşağıda işaretli alanları düzelt."
+        : null;
+  const edit = (path: readonly PathSegment[], next: unknown) => {
+    if (current) onEditDraft({ ...current, entry: setAtPath(current.entry, path.slice(1), next) });
+  };
+  const Entry = current?.list === "projects" ? ProjectEntry : SchemaForm;
 
   return (
     <div className={styles.sectionStack}>
@@ -113,170 +138,109 @@ export function DraftsView({
         </p>
       )}
 
-      {drafts.length === 0 ? (
-        <p className={styles.badgeMuted}>Henüz taslak yok. Hazır olmayan kayıtları burada güvenle tutabilirsin.</p>
-      ) : (
-        <div className={styles.list}>
-          {drafts.map((savedDraft) => {
-            const current = editedDrafts[savedDraft.id] ?? savedDraft;
-            const isDirty = savedDraft.id in editedDrafts;
-            const title = draftTitle(current);
-            const itemSchema = itemSchemaForDraft(current.list, schemas);
-            const publishDisabled = hasUnsavedContent || isDirty;
-            const publishReason = isDirty
-              ? "Önce taslağı kaydet."
-              : hasUnsavedContent
-                ? "Önce kaydedilmemiş değişiklikleri kaydet."
-                : undefined;
+      {!current && <p className={styles.badgeMuted}>Henüz taslak yok. Hazır olmayan kayıtları burada tutabilirsin.</p>}
 
-            const updateEntry = (relPath: readonly PathSegment[], nextVal: unknown) => {
-              const subPath = relPath.slice(1);
-              const nextEntry = setAtPath(current.entry, subPath, nextVal);
-              onEditDraft({
-                ...current,
-                entry: nextEntry,
-                changed: new Date().toISOString().slice(0, 16).replace("T", " "),
-              });
-            };
+      {current && itemSchema && (
+        <>
+          <div className={styles.tabs} role="tablist" aria-label="Taslak listesi">
+            {drafts.map((draft) => (
+              <button
+                key={draft.id}
+                type="button"
+                role="tab"
+                aria-selected={draft.id === current.id}
+                className={draft.id === current.id ? styles.tabActive : undefined}
+                onClick={() => {
+                  onOpen(draft.id);
+                }}
+              >
+                {draftTitle(editedDrafts[draft.id] ?? draft)}
+                {draft.id in editedDrafts ? " (kaydedilmedi)" : ""}
+              </button>
+            ))}
+          </div>
 
-            const entryObj = isRecord(current.entry) ? current.entry : {};
-
-            return (
-              <div key={savedDraft.id} className={styles.listItem}>
-                <div className={styles.listItemBar}>
-                  <div>
-                    <span className={styles.listItemTitle}>{title}</span>
-                    <p className={styles.badgeMuted}>
-                      {LIST_LABELS[current.list]} · Son değişiklik: {current.changed}
-                      {isDirty ? " · Kaydedilmedi" : ""}
-                    </p>
-                  </div>
-                  <div className={styles.rowActions}>
-                    {isDirty && (
-                      <button
-                        type="button"
-                        className={styles.smallBtn}
-                        onClick={() => {
-                          onRevertDraft(savedDraft.id);
-                        }}
-                      >
-                        Geri al
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={`${styles.smallBtn} ${styles.primaryBtn}`}
-                      disabled={!isDirty}
-                      onClick={() => void onSaveDraft(current)}
-                    >
-                      Taslağı kaydet
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.smallBtn}
-                      disabled={publishDisabled}
-                      title={publishReason}
-                      onClick={() => void onPublishDraft(savedDraft.id)}
-                    >
-                      Siteye ekle
-                    </button>
-                    <button
-                      type="button"
-                      className={`${styles.smallBtn} ${styles.dangerBtn}`}
-                      onClick={() => {
-                        onRequestDelete(`"${title}" taslağı silinsin mi?`, () => {
-                          void onDeleteDraft(savedDraft.id);
-                        });
-                      }}
-                    >
-                      Sil
-                    </button>
-                  </div>
-                </div>
-                {publishReason && <p className={styles.badgeMuted}>{publishReason}</p>}
-
-                {current.list === "projects" ? (
-                  <div className={styles.sectionStack}>
-                    <LocalizedField
-                      label="Proje adı"
-                      value={isLocalizedValue(entryObj.name) ? entryObj.name : { tr: "", en: "" }}
-                      onChange={(nextName) => {
-                        const prevName = isLocalizedValue(entryObj.name) ? entryObj.name : { tr: "", en: "" };
-                        const prevSlug = isLocalizedValue(entryObj.slug) ? entryObj.slug : { tr: "", en: "" };
-                        const prevSuggested = slugifyTurkish(prevName.tr);
-                        const nextSuggested = slugifyTurkish(nextName.tr);
-                        const nextSlug = { ...prevSlug };
-                        if (nextSuggested && (prevSlug.tr === "" || prevSlug.tr === prevSuggested || prevSlug.tr === current.id)) {
-                          nextSlug.tr = nextSuggested;
-                        }
-                        if (nextSuggested && (prevSlug.en === "" || prevSlug.en === prevSuggested || prevSlug.en === current.id)) {
-                          nextSlug.en = nextSuggested;
-                        }
-                        onEditDraft({
-                          ...current,
-                          entry: { ...entryObj, name: nextName, slug: nextSlug },
-                          changed: new Date().toISOString().slice(0, 16).replace("T", " "),
-                        });
-                      }}
-                    />
-                    <LocalizedField
-                      label="Sayfa adresi"
-                      value={isLocalizedValue(entryObj.slug) ? entryObj.slug : { tr: "", en: "" }}
-                      onChange={(v) => updateEntry(["draft", "slug"], v)}
-                    />
-                    <LocalizedField
-                      label="Açıklama"
-                      value={isLocalizedValue(entryObj.description) ? entryObj.description : { tr: "", en: "" }}
-                      multiline
-                      onChange={(v) => updateEntry(["draft", "description"], v)}
-                    />
-                    <LocalizedField
-                      label="Rol (isteğe bağlı)"
-                      value={isLocalizedValue(entryObj.role) ? entryObj.role : { tr: "", en: "" }}
-                      optional
-                      onChange={(v) => updateEntry(["draft", "role"], v)}
-                    />
-                    <LocalizedField
-                      label="Ekip (isteğe bağlı)"
-                      value={isLocalizedValue(entryObj.team) ? entryObj.team : { tr: "", en: "" }}
-                      optional
-                      onChange={(v) => updateEntry(["draft", "team"], v)}
-                    />
-                    <MediaField
-                      label="Örnek görsel (taslak klasöründe kalır)"
-                      kind="image"
-                      draft
-                      src={
-                        Array.isArray(entryObj.screenshots) && isRecord(entryObj.screenshots[0]) && typeof entryObj.screenshots[0].src === "string"
-                          ? entryObj.screenshots[0].src
-                          : ""
-                      }
-                      media={media}
-                      onUpload={onUpload}
-                      onChangeSrc={(src, f) => {
-                        const next = src
-                          ? [{ id: newId("ekran"), src, width: f?.width ?? 1200, height: f?.height ?? 750, alt: { tr: "", en: "" } }]
-                          : [];
-                        updateEntry(["draft", "screenshots"], next);
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <SchemaForm
-                    rootPath={["draft"]}
-                    schema={itemSchema}
-                    value={current.entry}
-                    onChange={updateEntry}
-                    dirtyPaths={new Set<string>()}
-                    problems={[] as readonly Problem[]}
-                    onRequestDelete={onRequestDelete}
-                    onUndoableDelete={onUndoableDelete}
-                  />
-                )}
+          <div key={current.id} className={styles.listItem}>
+            <div className={styles.listItemBar}>
+              <div>
+                <span className={styles.listItemTitle}>{draftTitle(current)}</span>
+                <p className={styles.badgeMuted}>
+                  {LIST_LABELS[current.list]} · yalnızca bu bilgisayarda{isDirty ? " · kaydedilmedi" : ""}
+                </p>
               </div>
-            );
-          })}
-        </div>
+              <div className={styles.rowActions}>
+                {isDirty && (
+                  <button
+                    type="button"
+                    className={styles.smallBtn}
+                    onClick={() => {
+                      onRevertDraft(current.id);
+                    }}
+                  >
+                    Geri al
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`${styles.smallBtn} ${styles.primaryBtn}`}
+                  disabled={!isDirty}
+                  onClick={() => void onSaveDraft(current)}
+                >
+                  Taslağı kaydet
+                </button>
+                <button
+                  type="button"
+                  className={styles.smallBtn}
+                  disabled={waitsFor !== null}
+                  title={waitsFor ?? undefined}
+                  onClick={() => {
+                    onRequestDelete(
+                      `"${draftTitle(current)}" site verilerine eklensin mi? Bundan sonra herkes okuyabilir.`,
+                      () => void onPublishDraft(current.id),
+                    );
+                  }}
+                >
+                  Siteye ekle
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.smallBtn} ${styles.dangerBtn}`}
+                  onClick={() => {
+                    onRequestDelete(`"${draftTitle(current)}" taslağı silinsin mi? Bu geri alınamaz.`, () => {
+                      void onDeleteDraft(current.id);
+                    });
+                  }}
+                >
+                  Taslağı sil
+                </button>
+              </div>
+            </div>
+            {waitsFor && <p className={styles.badgeMuted}>“Siteye ekle” için: {waitsFor}</p>}
+            {errors.length > 0 && (
+              <ul className={styles.warningBox} aria-label="Eksik alanlar">
+                {errors.map((p) => (
+                  <li key={p.path.join(".") + p.message}>
+                    {readablePath(p.path.slice(1), itemSchema) || LIST_LABELS[current.list]}: {p.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <Entry
+              rootPath={["draft"]}
+              schema={itemSchema}
+              value={current.entry}
+              onChange={edit}
+              dirtyPaths={NOTHING}
+              problems={problems}
+              onRequestDelete={onRequestDelete}
+              onUndoableDelete={(message, path, index, removed) => {
+                onUndoableDelete(message, current, path.slice(1), index, removed);
+              }}
+              draft
+            />
+          </div>
+        </>
       )}
     </div>
   );

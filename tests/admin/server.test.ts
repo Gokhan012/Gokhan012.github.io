@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { execFileSync } from "node:child_process";
 import { request } from "node:http";
 import {
-  cpSync,
   existsSync,
-  mkdirSync,
-  mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -15,58 +11,14 @@ import {
   renameSync,
   unlinkSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import sharp from "sharp";
+import { repository } from "./repository.ts";
 import { startAdmin } from "../../admin/server/server.ts";
 import { dataDir, publicDir } from "../../admin/server/files.ts";
 import type { Content } from "../../content-check/schema.ts";
 import type { Api, Job, State } from "../../admin/api.ts";
-
-function repository() {
-  const dir = mkdtempSync(join(tmpdir(), "portfolio-admin-"));
-  const root = join(dir, "work"),
-    remote = join(dir, "remote.git");
-  mkdirSync(root);
-  const git = (...args: string[]) =>
-    execFileSync("git", args, {
-      cwd: root,
-      encoding: "utf8",
-      windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"],
-    }).trim();
-  git("init", "--bare", "-b", "develop", remote);
-  git("init", "-b", "develop");
-  git("config", "user.name", "Fixture");
-  git("config", "user.email", "fixture@example.invalid");
-  git("remote", "add", "origin", remote);
-  assert.equal(git("remote", "get-url", "--push", "origin"), remote);
-  // Use the actual app and build in an isolated checkout. Browser tests run separately in the worktree.
-  for (const name of [
-    "src",
-    "public",
-    "content-check",
-    "vite.config.ts",
-    "react-router.config.ts",
-    "tsconfig.json",
-    ".gitignore",
-    ".gitattributes",
-  ]) {
-    cpSync(name, join(root, name), { recursive: true });
-  }
-  for (const path of ["admin/server", "admin/api.ts", "admin/ui"]) {
-    if (existsSync(path)) cpSync(path, join(root, path), { recursive: true });
-  }
-  const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
-  pkg.scripts.check = "npm run build";
-  writeFileSync(join(root, "package.json"), JSON.stringify(pkg));
-  git("add", ".");
-  git("commit", "-m", "Initial content");
-  git("push", "-u", "origin", "develop");
-  symlinkSync(resolve("node_modules"), join(root, "node_modules"), "junction");
-  return { root, git, dir, remote };
-}
 
 test("admin boundaries, editing, private media, publishing to a bare remote and restoring", async (t) => {
   const { root, git, dir, remote } = repository();

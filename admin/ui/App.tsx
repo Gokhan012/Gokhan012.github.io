@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Content, Draft, Problem, State, Version } from "../api.ts";
 import appStyles from "./App.module.css";
 import { ApiError, type AdminClient, type UploadOptions } from "./client.ts";
+import { FormContext } from "./components/context.ts";
 import { DraftsView } from "./components/DraftsView.tsx";
 import { HistoryView } from "./components/HistoryView.tsx";
 import layoutStyles from "./components/Layout.module.css";
@@ -17,6 +18,7 @@ import {
   computeDirtyState,
   countMissingTranslations,
   getAtPath,
+  isLocalizedValue,
   isRecord,
   MENU_ENTRIES,
   searchContentTexts,
@@ -27,6 +29,8 @@ import {
 } from "./logic/content.ts";
 import { newId, restoreDeletedItem } from "./logic/list.ts";
 import { mergeAfterConflict, type MergeConflict } from "./logic/merge.ts";
+import { readablePath } from "./logic/labels.ts";
+import { draftListPath, removeProject, restoreProject, withDraft } from "./logic/projects.ts";
 import { emptyEntry, type JsonSchema } from "./logic/schema.ts";
 
 export interface AppProps {
@@ -54,12 +58,9 @@ export function App({ client }: AppProps) {
   const [saving, setSaving] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [confirmState, setConfirmState] = useState<{ label: string; run: () => void } | null>(null);
-  const [undoToast, setUndoToast] = useState<{
-    message: string;
-    listPath: readonly PathSegment[];
-    index: number;
-    removedItem: unknown;
-  } | null>(null);
+  const [undoToast, setUndoToast] = useState<{ message: string; undo: () => void } | null>(null);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [draftProblems, setDraftProblems] = useState<readonly Problem[]>([]);
   const [pendingJump, setPendingJump] = useState<PendingJump | null>(null);
   const confirmDialogRef = useRef<HTMLDialogElement>(null);
   const loadedRef = useRef(false);
@@ -119,8 +120,8 @@ export function App({ client }: AppProps) {
   );
 
   const searchHits = useMemo(
-    () => (draftContent ? searchContentTexts(draftContent, searchQuery) : []),
-    [draftContent, searchQuery],
+    () => (draftContent ? searchContentTexts(draftContent, searchQuery, 30, schemas) : []),
+    [draftContent, searchQuery, schemas],
   );
 
   // Warn before leaving when there are unsaved changes (content OR drafts)
@@ -136,24 +137,46 @@ export function App({ client }: AppProps) {
     };
   }, [dirty.hasChanges]);
 
-  // Always sync live preview whenever draftContent changes (including revert, save, or typing back to original value)
+  // The draft that is open, as it is in its form right now.
+  const openDraft = useMemo(() => {
+    if (activeMenu !== "drafts" || !state) return null;
+    const saved = state.drafts.find((draft) => draft.id === draftId) ?? state.drafts[0];
+    return saved ? (editedDrafts[saved.id] ?? saved) : null;
+  }, [activeMenu, state, draftId, editedDrafts]);
+
+  // The preview follows every change. While a draft is open it is shown inside the site, and its problems are its own.
   useEffect(() => {
     if (!draftContent || !loadedRef.current) return;
+    const shown = openDraft ? withDraft(draftContent, openDraft.list, openDraft.entry) : draftContent;
+    let stale = false;
     const timer = window.setTimeout(() => {
       client
-        .putPreview(draftContent)
+        .putPreview(shown)
         .then((res) => {
-          setProblems(res.problems);
-          setPreviewError(null);
+          if (stale) return;
+          const waits = res.problems.some((p) => p.kind === "error");
+          setPreviewError(waits ? "Önizleme, aşağıda işaretli alanlar düzelince yenilenir." : null);
+          if (!openDraft) {
+            setProblems(res.problems);
+            return;
+          }
+          const list = draftListPath(openDraft.list);
+          const own = String(((getAtPath(shown, list) as unknown[] | undefined)?.length ?? 1) - 1);
+          const isOwn = (p: Problem) => list.every((key, i) => p.path[i] === key) && String(p.path[list.length]) === own;
+          setDraftProblems(
+            res.problems.filter(isOwn).map((p) => ({ ...p, path: ["draft", ...p.path.slice(list.length + 1)] })),
+          );
+          setProblems(res.problems.filter((p) => !isOwn(p)));
         })
         .catch((err: unknown) => {
-          setPreviewError(err instanceof Error ? err.message : "Önizleme güncellenemedi.");
+          if (!stale) setPreviewError(err instanceof Error ? err.message : "Önizleme güncellenemedi.");
         });
     }, 300);
     return () => {
+      stale = true;
       window.clearTimeout(timer);
     };
-  }, [client, draftContent]);
+  }, [client, draftContent, openDraft]);
 
   // Scroll, focus, and highlight a jumped-to field after menu/project switch
   useEffect(() => {
@@ -161,6 +184,9 @@ export function App({ client }: AppProps) {
     const frame = window.requestAnimationFrame(() => {
       const target = document.querySelector<HTMLElement>(`[data-field-path="${pendingJump.fieldPath}"]`);
       if (target) {
+        for (let up: HTMLElement | null = target; up; up = up.parentElement) {
+          if (up instanceof HTMLDetailsElement) up.open = true;
+        }
         target.scrollIntoView({ behavior: "smooth", block: "center" });
         target.setAttribute("data-highlighted", "true");
         const focusable = target.querySelector<HTMLElement>("input, textarea, select, button");
@@ -194,6 +220,10 @@ export function App({ client }: AppProps) {
     setDraftContent((prev) => (prev ? setAtPath(prev, path, nextValue) : prev));
     setBannerOk(null);
   }, []);
+
+  const askFirst = (label: string, run: () => void) => {
+    setConfirmState({ label, run });
+  };
 
   const handleSave = async () => {
     if (!state || !draftContent) return;
@@ -371,7 +401,9 @@ export function App({ client }: AppProps) {
       setProblems(next.problems);
       handleRevertDraft(id);
       setBannerOk("Taslak site verilerine eklendi.");
-      setActiveMenu("projects");
+      const list = state.drafts.find((draft) => draft.id === id)?.list;
+      setActiveMenu(list === "experience" || list === "skills" ? list : list === "certificates" ? "profile" : "projects");
+      if (list === "projects") setSelectedProject((next.content.projects as unknown[]).length - 1);
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : "Taslak siteye eklenemedi.");
     }
@@ -399,6 +431,7 @@ export function App({ client }: AppProps) {
       entry.id = id;
       entry.visible = false;
     }
+    setDraftId(id);
     void handleSaveDraft({
       id,
       list: "projects",
@@ -411,14 +444,32 @@ export function App({ client }: AppProps) {
 
   const handleUndoDelete = () => {
     if (!undoToast) return;
-    const { listPath, index, removedItem } = undoToast;
-    setDraftContent((prev) => {
-      if (!prev) return prev;
-      const curList = getAtPath(prev, listPath);
-      if (!Array.isArray(curList)) return prev;
-      return setAtPath(prev, listPath, restoreDeletedItem(curList, index, removedItem));
-    });
+    undoToast.undo();
     setUndoToast(null);
+  };
+
+  const offerUndo = (message: string, listPath: readonly PathSegment[], index: number, removedItem: unknown) => {
+    setUndoToast({
+      message,
+      undo: () => {
+        setDraftContent((now) => {
+          const list = now && getAtPath(now, listPath);
+          return Array.isArray(list) ? setAtPath(now, listPath, restoreDeletedItem(list, index, removedItem)) : now;
+        });
+      },
+    });
+  };
+
+  const handleRemoveProject = (index: number, title: string) => {
+    if (!draftContent) return;
+    const before = draftContent;
+    const after = removeProject(before, index);
+    setDraftContent(after);
+    setSelectedProject(Math.max(0, index - 1));
+    setUndoToast({ message: `"${title}" silindi.`, undo: () => {
+        setDraftContent((now) => now && restoreProject(before, after, now, index));
+      },
+    });
   };
 
   const unusedMedia = useMemo(() => (state ? state.media.filter((m) => !m.draft && m.usedBy.length === 0) : []), [state]);
@@ -443,12 +494,25 @@ export function App({ client }: AppProps) {
   const projectsList = Array.isArray(draftContent.projects) ? draftContent.projects : [];
   const hardErrors = problems.filter((p) => p.kind === "error");
 
+  const tools = {
+    media: state.media,
+    mediaBase: state.preview,
+    projects: projectsList.flatMap((raw) =>
+      isRecord(raw) && typeof raw.id === "string"
+        ? [{ id: raw.id, name: isLocalizedValue(raw.name) ? raw.name.tr || raw.name.en || raw.id : raw.id }]
+        : [],
+    ),
+    upload: handleUpload,
+    confirm: askFirst,
+  };
+
   return (
+    <FormContext.Provider value={tools}>
     <div className={appStyles.shell}>
       <header className={appStyles.topbar}>
         <div className={appStyles.brand}>
           <h1>Yönetim Paneli</h1>
-          {hasAnyUnsaved ? (
+          {dirty.hasChanges ? (
             <span className={layoutStyles.badgeDirty}>Değişti</span>
           ) : state.unsent ? (
             <span className={layoutStyles.badgeMissing}>Gönderilmedi</span>
@@ -490,7 +554,7 @@ export function App({ client }: AppProps) {
         </div>
 
         <div className={appStyles.topActions}>
-          {hasAnyUnsaved && (
+          {dirty.hasChanges && (
             <button type="button" onClick={handleRevert}>
               Değişiklikleri geri al
             </button>
@@ -498,7 +562,7 @@ export function App({ client }: AppProps) {
           <button
             type="button"
             className={layoutStyles.primaryBtn}
-            disabled={!hasAnyUnsaved || saving}
+            disabled={!dirty.hasChanges || saving}
             onClick={() => void handleSave()}
           >
             {saving ? "Kaydediliyor..." : "Kaydet"}
@@ -524,7 +588,7 @@ export function App({ client }: AppProps) {
         <nav className={appStyles.sidebar} aria-label="Bölüm menüsü">
           <ul className={appStyles.navList}>
             {MENU_ENTRIES.map((entry) => {
-              const isDirty = dirty.dirtyMenus.has(entry.id) || (entry.id === "drafts" && hasDirtyDrafts);
+              const isDirty = dirty.dirtyMenus.has(entry.id);
               const missingCount = missing.byMenu[entry.id];
               return (
                 <li key={entry.id}>
@@ -591,7 +655,9 @@ export function App({ client }: AppProps) {
                           jumpToTarget(target.menu, target.fieldPath, target.projectIndex);
                         }}
                       >
-                        <span>{target.message}</span>
+                        <span>
+                          {readablePath(p.path, { properties: schemas })}: {target.message}
+                        </span>
                         <span>Alana git →</span>
                       </button>
                     </li>
@@ -610,17 +676,11 @@ export function App({ client }: AppProps) {
           {activeMenu === "profile" && (
             <ProfileForm
               site={siteObj}
-              media={state.media}
               onChange={updateAt}
-              onUpload={handleUpload}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
-              onUndoableDelete={(message, listPath, index, removedItem) => {
-                setUndoToast({ message, listPath, index, removedItem });
-              }}
+              onRequestDelete={askFirst}
+              onUndoableDelete={offerUndo}
             />
           )}
 
@@ -628,21 +688,15 @@ export function App({ client }: AppProps) {
             <ProjectsForm
               projects={projectsList}
               projectSchema={schemaOf("projects").items ?? {}}
-              slideOrder={Array.isArray(siteObj.slideOrder) ? siteObj.slideOrder.map(String) : []}
-              media={state.media}
               selectedIndex={selectedProject}
               onSelectIndex={setSelectedProject}
               onChange={updateAt}
-              onUpload={handleUpload}
+              onRemove={handleRemoveProject}
               onStartDraftProject={handleStartDraftProject}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
-              onUndoableDelete={(message, listPath, index, removedItem) => {
-                setUndoToast({ message, listPath, index, removedItem });
-              }}
+              onRequestDelete={askFirst}
+              onUndoableDelete={offerUndo}
             />
           )}
 
@@ -654,12 +708,8 @@ export function App({ client }: AppProps) {
               onChange={updateAt}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
-              onUndoableDelete={(message, listPath, index, removedItem) => {
-                setUndoToast({ message, listPath, index, removedItem });
-              }}
+              onRequestDelete={askFirst}
+              onUndoableDelete={offerUndo}
             />
           )}
 
@@ -671,12 +721,8 @@ export function App({ client }: AppProps) {
               onChange={updateAt}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
-              onUndoableDelete={(message, listPath, index, removedItem) => {
-                setUndoToast({ message, listPath, index, removedItem });
-              }}
+              onRequestDelete={askFirst}
+              onUndoableDelete={offerUndo}
             />
           )}
 
@@ -692,12 +738,8 @@ export function App({ client }: AppProps) {
               onChange={updateAt}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
-              onUndoableDelete={(message, listPath, index, removedItem) => {
-                setUndoToast({ message, listPath, index, removedItem });
-              }}
+              onRequestDelete={askFirst}
+              onUndoableDelete={offerUndo}
             />
           )}
 
@@ -710,12 +752,8 @@ export function App({ client }: AppProps) {
                 onChange={updateAt}
                 dirtyPaths={dirty.dirtyPaths}
                 problems={problems}
-                onRequestDelete={(label, run) => {
-                  setConfirmState({ label, run });
-                }}
-                onUndoableDelete={(message, listPath, index, removedItem) => {
-                  setUndoToast({ message, listPath, index, removedItem });
-                }}
+                onRequestDelete={askFirst}
+                onUndoableDelete={offerUndo}
               />
               <SchemaForm
                 rootPath={["questions"]}
@@ -724,12 +762,8 @@ export function App({ client }: AppProps) {
                 onChange={updateAt}
                 dirtyPaths={dirty.dirtyPaths}
                 problems={problems}
-                onRequestDelete={(label, run) => {
-                  setConfirmState({ label, run });
-                }}
-                onUndoableDelete={(message, listPath, index, removedItem) => {
-                  setUndoToast({ message, listPath, index, removedItem });
-                }}
+                onRequestDelete={askFirst}
+                onUndoableDelete={offerUndo}
               />
             </div>
           )}
@@ -742,12 +776,8 @@ export function App({ client }: AppProps) {
               onChange={updateAt}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
-              onUndoableDelete={(message, listPath, index, removedItem) => {
-                setUndoToast({ message, listPath, index, removedItem });
-              }}
+              onRequestDelete={askFirst}
+              onUndoableDelete={offerUndo}
             />
           )}
 
@@ -759,12 +789,8 @@ export function App({ client }: AppProps) {
               onChange={updateAt}
               dirtyPaths={dirty.dirtyPaths}
               problems={problems}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
-              onUndoableDelete={(message, listPath, index, removedItem) => {
-                setUndoToast({ message, listPath, index, removedItem });
-              }}
+              onRequestDelete={askFirst}
+              onUndoableDelete={offerUndo}
             />
           )}
 
@@ -773,9 +799,7 @@ export function App({ client }: AppProps) {
               media={state.media}
               onUpload={handleUpload}
               onDelete={handleDeleteMedia}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
+              onRequestDelete={askFirst}
             />
           )}
 
@@ -783,21 +807,30 @@ export function App({ client }: AppProps) {
             <DraftsView
               drafts={state.drafts}
               editedDrafts={editedDrafts}
+              current={openDraft}
+              onOpen={setDraftId}
+              problems={draftProblems}
               schemas={schemas}
-              media={state.media}
               hasUnsavedContent={hasContentEdits}
               onEditDraft={handleEditDraft}
               onSaveDraft={handleSaveDraft}
               onRevertDraft={handleRevertDraft}
-              onCreateDraft={handleSaveDraft}
               onDeleteDraft={handleDeleteDraft}
               onPublishDraft={handlePublishDraft}
-              onUpload={handleUpload}
-              onRequestDelete={(label, run) => {
-                setConfirmState({ label, run });
-              }}
-              onUndoableDelete={(message, listPath, index, removedItem) => {
-                setUndoToast({ message, listPath, index, removedItem });
+              onRequestDelete={askFirst}
+              onUndoableDelete={(message, draft, path, index, removed) => {
+                setUndoToast({
+                  message,
+                  undo: () => {
+                    setEditedDrafts((edits) => {
+                      const now = edits[draft.id] ?? draft;
+                      const list = getAtPath(now.entry, path);
+                      if (!Array.isArray(list)) return edits;
+                      const entry = setAtPath(now.entry, path, restoreDeletedItem(list, index, removed));
+                      return { ...edits, [draft.id]: { ...now, entry } };
+                    });
+                  },
+                });
               }}
             />
           )}
@@ -807,9 +840,7 @@ export function App({ client }: AppProps) {
               versions={history}
               hasUnsavedChanges={dirty.hasChanges}
               onRestore={handleRestore}
-              onRequestConfirm={(label, run) => {
-                setConfirmState({ label, run });
-              }}
+              onRequestConfirm={askFirst}
             />
           )}
         </main>
@@ -817,8 +848,11 @@ export function App({ client }: AppProps) {
         <PreviewPane
           className={appStyles.preview}
           previewBase={state.preview}
-          activeMenu={activeMenu}
-          selectedProjectIndex={selectedProject}
+          project={
+            openDraft
+              ? openDraft.list === "projects" && openDraft.entry
+              : activeMenu === "projects" && projectsList[selectedProject]
+          }
           content={draftContent}
           previewError={previewError}
         />
@@ -894,5 +928,6 @@ export function App({ client }: AppProps) {
         </div>
       )}
     </div>
+    </FormContext.Provider>
   );
 }

@@ -64,6 +64,21 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The admin panel in a real browser, against a repository that exists only for the test.
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright browser and dependencies
+        run: bash .github/scripts/install-browser.sh chromium
+      - run: npm run test:panel
+
   # Never runs on a push. It also needs Settings > Pages > Source set to
   # "GitHub Actions", which stays untouched until task 1.8.
   deploy:

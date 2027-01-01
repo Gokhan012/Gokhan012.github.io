@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Content } from "../../api.ts";
-import { isLocalizedValue, isRecord, type MenuId } from "../logic/content.ts";
+import { isLocalizedValue, isRecord } from "../logic/content.ts";
 import styles from "./Layout.module.css";
 
 export interface PreviewPaneProps {
   previewBase: string;
-  activeMenu: MenuId;
-  selectedProjectIndex: number;
+  /** The project whose page is shown: one of the site, or a draft. */
+  project: unknown;
   content: Content;
   previewError?: string | null | undefined;
   className?: string | undefined;
@@ -21,8 +21,7 @@ const VIEWPORTS = {
 /** Right-side live preview scaled from real 390x844 or 1440x900 dimensions, with phone/desktop, TR/EN, and Gündüz/Gece toggles. */
 export function PreviewPane({
   previewBase,
-  activeMenu,
-  selectedProjectIndex,
+  project,
   content,
   previewError,
   className,
@@ -46,14 +45,12 @@ export function PreviewPane({
     };
   }, []);
 
-  const projects = Array.isArray(content.projects) ? content.projects : [];
-  const activeProject =
-    activeMenu === "projects" && isRecord(projects[selectedProjectIndex]) ? projects[selectedProjectIndex] : null;
+  const activeProject = isRecord(project) ? project : null;
   const slugObj = activeProject && isLocalizedValue(activeProject.slug) ? activeProject.slug : null;
   const projectSlug = slugObj ? slugObj[lang] || slugObj.tr : null;
 
   const targetPath =
-    activeMenu === "projects" && projectSlug
+    projectSlug
       ? lang === "en"
         ? `/en/projects/${projectSlug}/`
         : `/projeler/${projectSlug}/`
@@ -152,7 +149,7 @@ export function PreviewPane({
 
         {previewError && (
           <p className={styles.errorBox} role="alert">
-            Önizleme güncellenemedi: {previewError}
+            {previewError}
           </p>
         )}
 

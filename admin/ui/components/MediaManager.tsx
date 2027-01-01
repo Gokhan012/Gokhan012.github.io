@@ -2,12 +2,12 @@ import { useRef, useState } from "react";
 
 import type { MediaFile } from "../../api.ts";
 import type { UploadOptions } from "../client.ts";
+import { useFormTools } from "./context.ts";
 import styles from "./Layout.module.css";
-import { LocalizedField } from "./LocalizedField.tsx";
 
 export interface MediaManagerProps {
   media: readonly MediaFile[];
-  onUpload: (file: File, options: UploadOptions, alt: { tr: string; en: string }) => Promise<{ file: MediaFile; removed: string }>;
+  onUpload: (file: File, options: UploadOptions) => Promise<{ file: MediaFile; removed: string }>;
   onDelete: (src: string) => Promise<void>;
   onRequestDelete: (label: string, confirm: () => void) => void;
 }
@@ -19,10 +19,10 @@ function formatBytes(bytes: number): string {
 
 /** Drag-and-drop and button file uploader with bilingual alt text, PDF public warning, and metadata removal report. */
 export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: MediaManagerProps) {
+  const { mediaBase } = useFormTools();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [alt, setAlt] = useState({ tr: "", en: "" });
   const [pdfConfirmed, setPdfConfirmed] = useState(false);
   const [asDraft, setAsDraft] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,14 +44,13 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
     setBusy(true);
     setError(null);
     try {
-      const result = await onUpload(
-        pendingFile,
-        { name: pendingFile.name, understood: isPdf ? pdfConfirmed : undefined, draft: asDraft },
-        alt,
-      );
+      const result = await onUpload(pendingFile, {
+        name: pendingFile.name,
+        understood: isPdf ? pdfConfirmed : undefined,
+        draft: asDraft,
+      });
       setLastReport({ src: result.file.src, removed: result.removed });
       setPendingFile(null);
-      setAlt({ tr: "", en: "" });
       setPdfConfirmed(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Dosya yüklenemedi; yazdıkların kaybolmadı.");
@@ -107,8 +106,6 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
 
         {pendingFile && (
           <>
-            <LocalizedField label="Alternatif metin (her iki dilde)" value={alt} onChange={setAlt} optional />
-
             <label className={styles.switchRow}>
               <input
                 type="checkbox"
@@ -141,7 +138,7 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
 
             <div className={styles.rowActions}>
               <button type="button" className={styles.primaryBtn} disabled={!canSubmit} onClick={() => void handleUpload()}>
-                {busy ? "Yükleniyor..." : "Yükle"}
+                {busy ? "Yükleniyor…" : "Yükle"}
               </button>
               <button
                 type="button"
@@ -199,6 +196,7 @@ export function MediaManager({ media, onUpload, onDelete, onRequestDelete }: Med
                   Sil
                 </button>
               </div>
+              {file.kind === "image" && <img src={mediaBase + file.src} alt="" className={styles.thumb} loading="lazy" />}
               <p className={styles.badgeMuted}>
                 Boyut: {formatBytes(file.bytes)}
                 {file.width && file.height ? ` · ${String(file.width)}×${String(file.height)} px` : ""}

@@ -191,7 +191,7 @@ export class Repository {
     const job: Job = {
       id: randomUUID(),
       finished: false,
-      steps: ["Denetim ve derleme", "Değişiklikleri kaydet", "develop dalına gönder"].map((name) => ({
+      steps: ["İçeriği denetle ve siteyi derle", "Değişiklikleri kaydet", "GitHub’a gönder"].map((name) => ({
         name,
         state: "waiting",
       })),
@@ -200,7 +200,8 @@ export class Repository {
     const execute = async () => {
       const npm = process.env.npm_execpath;
       if (!npm) throw new Failure(500, "Sunucuyu npm run admin ile başlatın.");
-      await run(process.execPath, [npm, "run", "check"], { ...options, timeout: 3600000, cwd: this.files.root });
+      // The build checks the content itself. The long tests run on GitHub after the push.
+      await run(process.execPath, [npm, "run", "build"], { ...options, timeout: 600000, cwd: this.files.root });
     };
     const actions = [
       execute,
@@ -227,7 +228,7 @@ export class Repository {
           job.error =
             error instanceof Failure
               ? error.message
-              : "Denetim veya derleme başarısız. Terminalde npm run check ile ayrıntıları inceleyin.";
+              : "Site bu içerikle derlenemedi. Ayrıntı için terminalde npm run build çalıştır.";
           step.detail = job.error;
           break;
         }

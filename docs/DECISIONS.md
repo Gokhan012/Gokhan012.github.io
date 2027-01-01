@@ -53,3 +53,4 @@ Taken by the conductor without asking Gökhan. Newest last.
 | 2027-01-01 | After a lost graphics context the scene is built again instead of restored | most pictures are kept only on the graphics card since 4.4; the page looks the same afterwards, compared in three engines |
 | 2027-01-01 | What a visitor asks for before the scene can do it waits; a new choice of a stop takes it back | before, such a press was lost |
 | 2027-01-01 | `leave.spec.ts` allows at most three empty textures instead of exactly three | the third exists only if something was drawn before its picture had arrived; fewer is not a leak |
+| 2027-01-01 | Pin legends, voltages, key caps, the GA and T marks, the small code picture and the example vote numbers are not editable in the panel | they are part of the drawing, not text about Gökhan; everything else a visitor can read is data |

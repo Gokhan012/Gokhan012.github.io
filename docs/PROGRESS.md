@@ -28,7 +28,7 @@ New orders (2027-01-01): Gökhan checked the production build on his PC, everyth
 - Comparisons after all of this: main 162, scene 230, portfolio 45 images, 0 failed; worst 0.0081%, 0.0010%, 0.0027%, as before.
 
 ## For the iPhone
-- `npm run wifi` builds and serves on the local network; open the first "Network" address it prints (2027-01-01: http://10.69.64.237:4180; it changes with the network). Windows Firewall blocks Node on networks marked "Public", and the network here is marked so; changing that is up to Gökhan.
+- `npm run wifi` builds and serves on the local network; open the "Network" address marked "Wi-Fi" (2027-01-01: http://10.69.64.237:4180; it changes with the network). Windows Firewall blocks Node on networks marked "Public", and the network here is marked so; changing that is up to Gökhan.
 
 ## Next
 - 1.8: Gökhan checks the build on his iPhone. Phase 3 waits for his word.

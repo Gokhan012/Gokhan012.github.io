@@ -60,3 +60,61 @@ test("a finger uses the filter and a demo and opens a project page", async ({ pa
   await expect(page).toHaveURL(/\/projeler\/kutu\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+test("a second finger does not take the crop frame from the first", async ({ page }) => {
+  await page.goto("/projeler/smartcapture/", { waitUntil: "networkidle" });
+  const frame = page.locator("#sec");
+  await frame.scrollIntoViewIfNeeded();
+  // Playwright has one finger only, so the events are made here; the browser does not know these fingers.
+  const places = await frame.evaluate(async (element: HTMLElement) => {
+    element.setPointerCapture = () => undefined;
+    const { left, top } = element.getBoundingClientRect();
+    const seen: number[] = [parseFloat(element.style.left)];
+    const send = async (type: string, pointerId: number, x: number) => {
+      const place = { clientX: left + x, clientY: top + 20, pointerId, pointerType: "touch" };
+      element.dispatchEvent(new PointerEvent(type, { ...place, bubbles: true, cancelable: true }));
+      await new Promise((done) => requestAnimationFrame(done));
+      seen.push(parseFloat(element.style.left));
+    };
+    await send("pointerdown", 1, 15);
+    await send("pointerdown", 2, 75);
+    await send("pointermove", 1, 20);
+    await send("pointerup", 2, 75);
+    await send("pointermove", 1, 25);
+    await send("pointerup", 1, 25);
+    await send("pointermove", 1, 60);
+    return seen;
+  });
+  const [start = 0, , , moved = 0, , further = 0, , end = 0] = places;
+  expect(moved).toBeGreaterThan(start);
+  expect(further).toBeGreaterThan(moved);
+  expect(end).toBe(further);
+});
+
+test("a page that comes back from the browser's memory takes over the saved settings", async ({ page }) => {
+  // No test browser keeps pages in memory, so the event is sent by hand.
+  const comeBack = (night: string, language: string) =>
+    page.evaluate(
+      ([gece = "", dil = ""]) => {
+        localStorage.setItem("gece", gece);
+        localStorage.setItem("dil", dil);
+        dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      },
+      [night, language],
+    );
+  const html = page.locator("html");
+  await page.goto("/projeler/kutu/", { waitUntil: "networkidle" });
+  await comeBack("1", "en");
+  await expect(html).toHaveClass(/night/);
+  await expect(html).toHaveAttribute("lang", "tr"); // this address is always Turkish
+  await comeBack("", "tr");
+  await expect(html).not.toHaveClass(/night/);
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  await comeBack("1", "en");
+  await expect(html).toHaveClass(/night/);
+  await expect(html).toHaveAttribute("lang", "en");
+  await comeBack("", "tr");
+  await expect(html).toHaveAttribute("lang", "tr");
+  await expect(html).not.toHaveClass(/night/);
+});

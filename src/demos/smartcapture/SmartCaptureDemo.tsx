@@ -13,6 +13,7 @@ import {
 import styles from "./SmartCaptureDemo.module.css";
 
 interface DragState {
+  pointerId: number;
   startX: number;
   startY: number;
   startRect: FrameRect;
@@ -40,10 +41,12 @@ export default function SmartCaptureDemo() {
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
+    if (dragRef.current) return; // a second finger does not take the frame from the first
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     const target = event.target as HTMLElement;
     dragRef.current = {
+      pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       startRect: rect,
@@ -54,7 +57,7 @@ export default function SmartCaptureDemo() {
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     const screen = screenRef.current;
-    if (!drag || !screen) return;
+    if (!screen || drag?.pointerId !== event.pointerId) return;
     const bounds = screen.getBoundingClientRect();
     const dx = (event.clientX - drag.startX) / bounds.width;
     const dy = (event.clientY - drag.startY) / bounds.height;
@@ -65,8 +68,8 @@ export default function SmartCaptureDemo() {
     );
   };
 
-  const endDrag = () => {
-    dragRef.current = null;
+  const endDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -119,6 +122,7 @@ export default function SmartCaptureDemo() {
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
           onKeyDown={onKeyDown}
         >
           <i id="kose" className={styles.corner} />

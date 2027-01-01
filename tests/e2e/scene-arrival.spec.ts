@@ -6,6 +6,12 @@ import { finishOpening, goToStop, openFrozenScene, type SceneWindow } from "./a1
 
 const SLOW = { timeout: 90_000 };
 
+// Without a graphics card a large picture takes a second. These tests are about when things happen, not about the size.
+test.beforeEach(async ({ page }) => {
+  const software = process.env.SOFTWARE_GL === "1" || !!process.env.CI;
+  if (software && (page.viewportSize()?.width ?? 0) > 1000) await page.setViewportSize({ width: 960, height: 540 });
+});
+
 /** Holds a file back until the returned function is called. */
 async function hold(page: Page, file: string) {
   let release: () => void = () => undefined;
@@ -120,9 +126,11 @@ test("without the large models the page falls back to its texts", async ({ page 
 test("the scene also comes when the graphics card is taken away while it is built", async ({ page, context }) => {
   await openFrozenScene(page, false);
   const undisturbed = decodePng(await scene(page).screenshot());
+  const size = page.viewportSize();
   await page.close();
 
   const second = await context.newPage();
+  if (size) await second.setViewportSize(size);
   const errors: string[] = [];
   second.on("pageerror", (error) => errors.push(error.message));
   await second.addInitScript(() => {

@@ -88,6 +88,14 @@ test("admin boundaries, editing, private media, publishing to a bare remote and 
     assert.equal(result.file.kind, "image");
     await call("POST /api/media/delete", { src: result.file.src });
   }
+  // What comes while a picture is still being worked on waits for it instead of being refused.
+  const large = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "green" } }).png().toBuffer();
+  const [slow] = await Promise.all([
+    call("POST /api/upload", new Blob([Uint8Array.from(large)])),
+    call("PUT /api/preview", { content }),
+    call("POST /api/save", { content, version }),
+  ]);
+  await call("POST /api/media/delete", { src: slow.file.src });
   const pdf = new Blob(["%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF"]);
   await call("POST /api/upload", pdf, 422, "?name=cv.pdf");
   const attachment = await call("POST /api/upload", pdf, 200, "?name=cv.pdf&understood=1");
@@ -144,6 +152,8 @@ test("admin boundaries, editing, private media, publishing to a bare remote and 
   const last = (await call("PUT /api/drafts", { ...draft, changed: again })).drafts[0]?.changed ?? "";
   const published = await call("POST /api/drafts/publish", { version, id: draft.id, changed: last });
   assert.equal(published.drafts.length, 0);
+  // A preview of the draft that was still on its way: its picture has moved, which is a note and no failure.
+  assert.match((await call("PUT /api/preview", { content: unsaved })).problems[0]?.path.join(".") ?? "", /screenshots/);
   assert.equal(existsSync(privateFile), false);
   const publicFile = published.media[0];
   assert.ok(publicFile?.usedBy.length);

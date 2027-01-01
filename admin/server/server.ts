@@ -34,7 +34,8 @@ export async function startAdmin(root: string, makePreview: (files: Files, panel
   const repo = new Repository(files);
   const assets = await panelAssets(root);
   const secret = randomBytes(32).toString("hex");
-  let writing = false;
+  /** Ends when the last request that writes is done. The next one waits for it. */
+  let lastWrite: Promise<unknown> = Promise.resolve();
   let preview: Preview | undefined;
   let origin = "";
   const state = async (): Promise<State> => {
@@ -151,12 +152,18 @@ export async function startAdmin(root: string, makePreview: (files: Files, panel
       )
         throw new Failure(403, "Oturum anahtarı geçersiz.");
       if (!preview) throw new Failure(503, "Önizleme hazırlanıyor.");
-      if (write && (writing || (repo.job && !repo.job.finished))) throw new Failure(409, "Başka bir işlem sürüyor.");
-      if (write) writing = true;
-      try {
-        respond(200, await api((req.method + " " + url.pathname) as keyof Api, url, req));
-      } finally {
-        if (write) writing = false;
+      const key = (req.method + " " + url.pathname) as keyof Api;
+      const answer = () => {
+        if (write && repo.job && !repo.job.finished)
+          throw new Failure(409, "Gönderme sürüyor. Bitince yeniden dene; yazdıkların duruyor.");
+        return api(key, url, req);
+      };
+      // The preview writes no file.
+      if (!write || key === "PUT /api/preview") respond(200, await api(key, url, req));
+      else {
+        const turn = lastWrite.then(answer);
+        lastWrite = turn.catch(() => undefined);
+        respond(200, await turn);
       }
     } catch (error) {
       if (error instanceof Failure) respond(error.status, { message: error.message, problems: error.problems });

@@ -115,7 +115,7 @@ export function previewProblems(files: Files, content: Content) {
   function map(node: unknown, path: string): unknown {
     if (typeof node === "string" && node.startsWith("/taslak-media/")) {
       const { name } = mediaPath(node);
-      files.read(privateDir, name);
+      // The check below says at the field if the file is not there.
       draftPaths.add(path);
       return "/media/" + name;
     }

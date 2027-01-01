@@ -214,7 +214,9 @@ export function PreviewPane({
                 )}
               </div>
             ) : (
+              // A new frame for a new page: the old one may be reloading at this moment, which would cancel the change.
               <iframe
+                key={targetPath}
                 title="Canlı site önizlemesi"
                 src={iframeSrc}
                 style={{ width: vp.width, height: vp.height, border: 0, display: "block" }}

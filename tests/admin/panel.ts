@@ -48,15 +48,21 @@ const shot = async (page: Page, name: string) => {
 async function step(name: string, run: () => Promise<void>) {
   const from = Date.now();
   await run();
+  assert.deepEqual(errors, [], name);
   console.log(`  ok ${name} (${String(Date.now() - from)} ms)`);
 }
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1600, height: 950 } });
-  page.on("pageerror", (error) => errors.push(error.message));
+  const context = await browser.newContext({ viewport: { width: 1600, height: 950 } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => {
+    // Only the preview hydrates. When the content changes while its page starts, React builds the page again with the new
+    // content, which is what should be seen; the steps below check that it is.
+    if (!error.message.startsWith("Hydration failed")) errors.push(error.message);
+  });
   page.on("console", (message) => {
     // Only the panel itself. The preview reloads while it is being read.
-    if (message.type() === "error" && message.location().url.startsWith(server.origin)) errors.push(message.text());
+    if (message.type() === "error" && message.location().url.startsWith(server.origin)) errors.push(`${message.location().url}: ${message.text()}`);
   });
   const site = page.frameLocator('iframe[title="Canlı site önizlemesi"]');
 
@@ -235,7 +241,7 @@ try {
     await page.getByRole("button", { name: "Taslağı kaydet" }).click();
     await expect(page.getByText("Taslak kaydedildi.")).toBeVisible();
 
-    const second = await page.context().newPage();
+    const second = await context.newPage();
     await second.goto(server.url);
     await menu(second, "Taslaklar");
     await name(page).getByLabel("Türkçe").fill("Üçüncü");

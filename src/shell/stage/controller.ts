@@ -62,6 +62,8 @@ export class StageController {
   private language: Language = "tr";
   private night = false;
   private calm = false;
+  /** Asked for before the scene was on its way to the stop it belongs to. */
+  private wish: { stop: Stop; run: (scene: SceneApi) => void } | undefined;
   private quickView = false;
   private opening = true;
   private lockedFromPage = false;
@@ -292,6 +294,7 @@ export class StageController {
   }
 
   private choose(stop: Stop) {
+    this.wish = undefined;
     this.clock.go(stop);
     this.set({ goal: stop });
   }
@@ -307,15 +310,30 @@ export class StageController {
 
   openView(view: Exclude<CloseView, "phone">) {
     if (view === "drive" && (!this.state.drive.busy || this.state.drive.says === "returning")) this.say("start");
-    this.scene?.openCloseView(view);
+    this.whenHeadingTo(view === "laptop" || view === "speaker" ? 3 : 2, (scene) => {
+      scene.openCloseView(view);
+    });
   }
 
   closeView() {
+    this.wish = undefined;
     this.scene?.closeCloseView();
   }
 
   openApp(app: NonNullable<StageState["app"]>["id"]) {
-    this.scene?.openApp(app);
+    this.whenHeadingTo(1, (scene) => {
+      scene.openApp(app);
+    });
+  }
+
+  /**
+   * The text of a stop is there at once, but after two quick choices the scene first hurries to the stop between. What
+   * is asked for meanwhile waits; the scene would drop it, or open it and close it again.
+   */
+  private whenHeadingTo(stop: Stop, run: (scene: SceneApi) => void) {
+    if (!this.scene) return;
+    if (this.clock.motion.to === stop) run(this.scene);
+    else if (this.state.goal === stop) this.wish = { stop, run };
   }
 
   stepProject(direction: 1 | -1) {
@@ -516,6 +534,11 @@ export class StageController {
     face?.step(now, motion, this.faceTouch.visible, !state.position.stageGone);
     this.paint();
     if (scene && !this.quickView && !state.position.stageGone) scene.render(motion, now);
+    if (scene && this.wish?.stop === motion.to) {
+      const { run } = this.wish;
+      this.wish = undefined;
+      run(scene);
+    }
   }
 
   private waitForNext(now: number) {

@@ -30,9 +30,11 @@ test("a page that is left gives its graphics memory back", async ({ page }) => {
     }
   });
   const alive = () => page.evaluate(() => ({ ...(window as unknown as LeaveWindow).__alive }));
+  // Counted in the same step: a page that is really left draws no further frame, this one would.
   const leave = (persisted: boolean) =>
     page.evaluate((kept) => {
       dispatchEvent(new PageTransitionEvent("pagehide", { persisted: kept }));
+      return { ...(window as unknown as LeaveWindow).__alive };
     }, persisted);
 
   await page.goto("/");
@@ -40,10 +42,8 @@ test("a page that is left gives its graphics memory back", async ({ page }) => {
   expect((await alive()).Texture).toBeGreaterThan(20);
 
   // Kept for the way back: the scene must still be there.
-  await leave(true);
-  expect((await alive()).Texture).toBeGreaterThan(20);
+  expect((await leave(true)).Texture).toBeGreaterThan(20);
 
-  await leave(false);
   // Three keeps three empty textures of one pixel each.
-  expect(await alive()).toEqual({ Texture: 3, Renderbuffer: 0, Framebuffer: 0, VertexArray: 0 });
+  expect(await leave(false)).toEqual({ Texture: 3, Renderbuffer: 0, Framebuffer: 0, VertexArray: 0 });
 });

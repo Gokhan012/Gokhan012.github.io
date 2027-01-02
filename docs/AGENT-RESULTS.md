@@ -26,7 +26,7 @@ Kept by the conductor, one line per finished task. After every five tasks the sp
 | 4.11 | Codex | review of panel, places and the conductor | yes | 8 / 0 | three high: typed text lost while saving, a draft overwritten by a second window; said clearly what it only read |
 | 4.12 | Codex | second round of the same review | yes | 6 / 0 | races between two windows and slow answers; one weak spot in a test of the conductor |
 | 5.2 | Codex | review of the conductor, scene | yes | 10 / 2 | two rounds. Best find: no valid map on devices with small textures. Its full run showed the WebKit failures and it said openly that it could not name the cause; the conductor found it (shaders took 7 s longer to prepare) |
-| 5.3 | Codex | short review of the conductor | yes | 2 / 0, both left on purpose | checked the numbers of the filter and the encoding in Node |
+| 5.3 | Codex | two short reviews of the conductor | yes | 3 / 0, two left on purpose | third: a second scene with only WebGL 1 in the same page would have failed. Right from the code and fixed; not reachable today, every page change loads a new document |
 
 Adjusted after these tasks:
 - Codex: reviews and servers stay with it. Over five reviews none of its 22 findings was false, so Antigravity reproduces only what the code does not prove.

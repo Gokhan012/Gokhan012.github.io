@@ -95,6 +95,12 @@ function drawnByProcessor(renderer: WebGLRenderer) {
 
 let soft: boolean | undefined;
 
-/** Whether moving pictures get the shadows of `QuickMap`. Decided once, because the shaders are changed only once. */
-export const softShadows = (renderer: WebGLRenderer) =>
-  (soft ??= renderer.capabilities.isWebGL2 && !drawnByProcessor(renderer));
+/**
+ * Whether moving pictures get the shadows of `QuickMap`. Decided once, because the shaders are changed only once. A
+ * scene that is built again later may only get WebGL 1; it never has them, and the shaders check that themselves.
+ */
+export function softShadows(renderer: WebGLRenderer) {
+  const { isWebGL2 } = renderer.capabilities;
+  soft ??= isWebGL2 && !drawnByProcessor(renderer);
+  return soft && isWebGL2;
+}

@@ -102,7 +102,10 @@ export function patchShaders(soft: boolean) {
   const end = shadows.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )");
   if (start < 0 || end < start) throw new Error("The shadow shader is not the one of three.js 0.128");
   chunks.shadowmap_pars_fragment = replaced(
-    (soft ? "#define SOFT_SHADOWS\n" : "") + shadows.slice(0, start) + softShadow + shadows.slice(end),
+    (soft ? "#if __VERSION__ >= 300\n#define SOFT_SHADOWS\n#endif\n" : "") +
+      shadows.slice(0, start) +
+      softShadow +
+      shadows.slice(end),
     ["float getShadow(", `${quickShadowShader()}\nfloat settledShadow(`],
     ["vec2 cubeToUV(", `${quickShadowChoice}${likeSettled}\nvec2 cubeToUV(`],
   );

@@ -113,8 +113,8 @@ export async function createScene(
     drawStill: (settled, shadows, detail) => {
       stage.drawStill(settled, shadows, detail);
     },
-    plainShadows: (plain, wide) => {
-      stage.plainShadows(plain, wide);
+    plainShadows: (plain) => {
+      stage.plainShadows(plain);
     },
     dispose: end,
   };

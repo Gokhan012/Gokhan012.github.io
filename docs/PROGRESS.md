@@ -67,3 +67,14 @@ Phase 5 (order of 2027-01-02: moving and settled pictures look the same). 5.1 is
 - Frame with graphics card on this PC at 430x932, factor 3: 1.6-2.0 -> 3.0-3.7 ms; processor slowed 4x: 2.9-3.9 -> 5.0-6.4 ms. Graphics memory 183.5 -> 191.2 MB at rest.
 - The scene arrives 1.1 s sooner (3.5 -> 2.4 s, `tests/shadows/start-time.ts`): shaders are prepared side by side.
 - Full check: 131 unit, 263 browser tests, panel and admin tests passed. Not tested on a real iPhone.
+
+## Stopped here on 2027-01-02, Gökhan goes on the next day
+- 5.1 is merged into `develop` (e1aef0b) and pushed. `main` is untouched. All local checks passed with a graphics card, but GitHub is RED for `develop`: its machines have none, there the processor draws the scene and tests run out of time.
+- 5.3 (branch `task/5.3-slow-devices`, not merged) repairs that. Its first version (0f53b18: one shadow map per light with a wide filter, chosen while drawing) left 4 tests red on GitHub, all desktop, one job of 20: `reload.spec.ts:113` (tr and en, day), `scene-arrival.spec.ts:126` and `:158`. Measured here without a graphics card at 1440x810, before 5.1 -> first version: settled pass about 245 -> 320 ms, moving frame about 310 -> 480 ms. Likely cause: such drawing works through every branch of a shader, taken or not.
+- Second version, in the last commit of the branch, NOT TESTED, only the type check passed: the choice is made when the shaders are put together (`SOFT_SHADOWS` in `shaders.ts`, `softShadows()` in `renderer.ts`), so each device gets only its own filter.
+- Next steps:
+  1. Lint and prettier (width 120). Build with `DEV_ROUTES=1`, then compare the times with `tests/shadows/tmp-soft.ts <build folder> ...` against a build of 0a2812f (before 5.1). Delete that file afterwards.
+  2. Look at the 16 sample filter: `node tests/shadows/measure.ts processor=yes` (it will report FAIL for darkness, that is known). Then without `processor`: must stay at mean 3.57, dark 0.43.
+  3. Comparison with legacy (437 images, 0 failed, worst 0.0635%), frame times, `npm run check`, and the two test files above with `SOFTWARE_GL=1`.
+  4. Correct the entries of 5.3 in `docs/DECISIONS.md` if the filter changes again. Push the branch, wait for GitHub to be green, a short review by Codex (the earlier one covers the first version only), merge into `develop`, push.
+  5. Final report to Gökhan in Turkish. Crops before and after: `tests/baseline/runs/golge-kesitleri/` (20 pictures, ignored by git).

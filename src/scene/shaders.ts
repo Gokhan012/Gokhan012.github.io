@@ -7,22 +7,27 @@ const chunks = ShaderChunk as unknown as Record<string, string>;
 
 /**
  * Shadows that are sharp near the object and soft further away, as from a real softbox.
- * The shadow radius also selects cheaper filters: below -6 four samples, below -3.5 nine, for the small mirrored picture
- * on the floor. Below 0 they are 25, wide enough to have smooth edges: for moving pictures without a graphics card.
+ * The shadow radius also selects cheaper filters: below -6 four samples, below 0 nine. They are for the small mirrored
+ * picture on the floor. Devices without `SOFT_SHADOWS` have 16 samples instead, for the mirror and for moving pictures:
+ * as cheap, with wider and smoother edges. What a device does not use is left out, because without a graphics card
+ * every branch costs time, taken or not.
  */
 const softShadow = `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
   vec2 texel=vec2(1.0)/shadowMapSize;float turn=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),near=0.0,cnt=0.0;turn+=6.2832*fract(shadowBias*6180339.887);
+  #ifndef SOFT_SHADOWS
+  if(shadowRadius<0.0){
+    vec2 uvp=shadowCoord.xy*shadowMapSize-.5,f0=fract(uvp),b0=(floor(uvp)+.5)*texel;shadow=0.0;
+    for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){vec2 w=vec2(x<0?1.0-f0.x:x>1?f0.x:1.0,y<0?1.0-f0.y:y>1?f0.y:1.0);shadow+=w.x*w.y*texture2DCompare(shadowMap,b0+vec2(float(x),float(y))*texel,shadowCoord.z);}
+    shadow=mix(.24,1.0,shadow/9.0);
+  #else
   if(shadowRadius<-6.0){
     vec2 uvp=shadowCoord.xy*shadowMapSize-.5,f0=fract(uvp),b0=(floor(uvp)+.5)*texel;
     shadow=mix(mix(texture2DCompare(shadowMap,b0,shadowCoord.z),texture2DCompare(shadowMap,b0+vec2(texel.x,0.0),shadowCoord.z),f0.x),mix(texture2DCompare(shadowMap,b0+vec2(0.0,texel.y),shadowCoord.z),texture2DCompare(shadowMap,b0+texel,shadowCoord.z),f0.x),f0.y);
-  }else if(shadowRadius<-3.5){
+  }else if(shadowRadius<0.0){
     vec2 uvp=shadowCoord.xy*shadowMapSize+.5,f0=fract(uvp),b0=(floor(uvp)-.5)*texel;vec3 wx=vec3(1.0-f0.x,1.0,f0.x),wy=vec3(1.0-f0.y,1.0,f0.y);shadow=0.0;
     for(int y=0;y<3;y++)for(int x=0;x<3;x++)shadow+=wx[x]*wy[y]*texture2DCompare(shadowMap,b0+vec2(float(x-1),float(y-1))*texel,shadowCoord.z);
     shadow*=.25;shadow=mix(.24,1.0,shadow);
-  }else if(shadowRadius<0.0){
-    vec2 uvp=shadowCoord.xy*shadowMapSize+.5,f0=fract(uvp),b0=(floor(uvp)-.5)*texel;shadow=0.0;
-    for(int y=-2;y<3;y++)for(int x=-2;x<3;x++){vec2 w=vec2(x<-1?1.0-f0.x:x>1?f0.x:1.0,y<-1?1.0-f0.y:y>1?f0.y:1.0);shadow+=w.x*w.y*texture2DCompare(shadowMap,b0+vec2(float(x),float(y))*texel,shadowCoord.z);}
-    shadow=mix(.24,1.0,shadow/16.0);
+  #endif
   }else{
     for(int i=0;i<7;i++){float q=float(i),an=q*2.39996+turn;float dep=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(an),sin(an))*sqrt((q+.5)/7.0)*shadowRadius*texel));if(dep<shadowCoord.z){near+=dep;cnt+=1.0;}}
     if(cnt>0.0){
@@ -55,7 +60,7 @@ const skyVisibility = `
  #endif
  #endif
  float reach;
- #if __VERSION__ >= 300
+ #ifdef SOFT_SHADOWS
  if(QUICK(directionalLightShadows[1].shadowRadius))reach=quickReach(vDirectionalShadowCoord[1].xyz+vec3(0.0,0.0,directionalLightShadows[1].shadowBias),inverseTransformDirection(geometry.normal,viewMatrix),-directionalLightShadows[1].shadowRadius-8.0);
  else
  #endif
@@ -88,7 +93,8 @@ function replaced(text: string, ...changes: readonly (readonly [string, string])
 
 let patched = false;
 
-export function patchShaders() {
+/** `soft`: moving pictures take their shadows from the map of `QuickMap`. The same for every scene of a visit. */
+export function patchShaders(soft: boolean) {
   if (patched) return;
   patched = true;
   const shadows = chunks.shadowmap_pars_fragment ?? "";
@@ -96,7 +102,7 @@ export function patchShaders() {
   const end = shadows.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )");
   if (start < 0 || end < start) throw new Error("The shadow shader is not the one of three.js 0.128");
   chunks.shadowmap_pars_fragment = replaced(
-    shadows.slice(0, start) + softShadow + shadows.slice(end),
+    (soft ? "#define SOFT_SHADOWS\n" : "") + shadows.slice(0, start) + softShadow + shadows.slice(end),
     ["float getShadow(", `${quickShadowShader()}\nfloat settledShadow(`],
     ["vec2 cubeToUV(", `${quickShadowChoice}${likeSettled}\nvec2 cubeToUV(`],
   );

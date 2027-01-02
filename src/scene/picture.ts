@@ -249,7 +249,7 @@ export class Picture {
     if (!this.pass || !this.sum) return;
     const clear = renderer.autoClear;
     const n = ++this.passes;
-    if (n === 1) {
+    if (n === 1 && lights.mirrorDiffers) {
       lights.mirrored();
       floor.reflect(renderer, scene, rig, false);
       lights.sharp();

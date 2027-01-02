@@ -27,7 +27,6 @@ declare global {
 interface Hooks {
   fine(): number;
   busy(): boolean;
-  plainShadows(plain: boolean, wide: boolean): void;
   still(settled: boolean, shadows: boolean, detail: number): void;
 }
 
@@ -151,6 +150,17 @@ async function run(url: string, { view, night, name }: (typeof jobs)[number]): P
     await page.addInitScript(() => {
       localStorage.setItem("gece", "1");
     });
+  // The shadows for devices without a graphics card, drawn by the graphics card all the same.
+  if (options.processor === "yes") {
+    await page.addInitScript(() => {
+      const { prototype } = WebGL2RenderingContext;
+      const { getParameter } = prototype;
+      const UNMASKED_RENDERER = 0x9246;
+      prototype.getParameter = function (name: number): unknown {
+        return name === UNMASKED_RENDERER ? "SwiftShader" : getParameter.call(this, name);
+      };
+    });
+  }
   await page.goto(`${url}dev/scene`, { waitUntil: "networkidle" });
   for (let i = 0; !(await page.evaluate(() => "__gl" in window)); i++) {
     if (i > 150) throw new Error("the scene did not start");
@@ -227,12 +237,6 @@ async function run(url: string, { view, night, name }: (typeof jobs)[number]): P
     };
   };
   const results: Result[] = [];
-  // The shadows for devices without a graphics card.
-  if (options.processor === "yes") {
-    await page.evaluate(() => {
-      (window as unknown as { __gl: Hooks }).__gl.plainShadows(true, true);
-    });
-  }
   await rest();
   if (problems[0]) throw new Error(problems[0].slice(0, 3000));
   for (let from = 0; from < 4; from++) {

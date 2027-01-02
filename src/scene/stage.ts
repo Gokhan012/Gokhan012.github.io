@@ -446,9 +446,8 @@ export class Stage {
   }
 
   /** For tests: moving pictures get the shadows of `legacy/`, so everything else in them can be compared. */
-  plainShadows(plain: boolean, wide = false) {
+  plainShadows(plain: boolean) {
     this.lights.plain = plain;
-    this.lights.wide = wide || !plain;
     this.dirty = true;
   }
 

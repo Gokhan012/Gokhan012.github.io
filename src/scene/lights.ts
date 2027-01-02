@@ -2,7 +2,7 @@ import { DirectionalLight, HemisphereLight, type Scene, type Vector3, type WebGL
 
 import { halton, mix } from "./math";
 import { MAP_HALF, QuickMap, SKY_PLACE, SKY_RANGE, SUN_PLACE, SUN_RANGE, skyPoint, sunPoint } from "./quick-shadows";
-import { drawnByProcessor, LIVE, SMALL_PARTS } from "./renderer";
+import { LIVE, SMALL_PARTS, softShadows } from "./renderer";
 
 /** Light thrown back by the table of each room. */
 const TABLES = [
@@ -27,19 +27,14 @@ export class Lights {
   private readonly sky = new DirectionalLight(0xffffff, 0);
   private readonly pair = [this.sun, this.sky] as const;
   private size = 1;
-  /**
-   * Moving pictures get their shadows from one map for each light: without WebGL 2, when the processor has to draw, and
-   * in tests that compare the movement with `legacy/`.
-   */
+  /** The hard shadows of `legacy/` in moving pictures: without WebGL 2, and in tests that compare the movement. */
   plain: boolean;
-  /** Such shadows have wide, smooth edges. Only those tests want the hard ones. */
-  wide = true;
   /** Of the last moving picture. */
   private detail = 1;
   /** For measurements: no shadow falls anywhere. */
   private off = false;
   private readonly ground: Vector3;
-  /** Missing without WebGL 2; then the old, cheaper shadows stay. */
+  /** Missing without WebGL 2 or a graphics card; then each light keeps one map of its own. */
   private readonly map: QuickMap | undefined;
 
   constructor(renderer: WebGLRenderer, scene: Scene, ground: Vector3) {
@@ -59,9 +54,14 @@ export class Lights {
       light.layers.enable(LIVE);
       light.layers.enable(SMALL_PARTS);
     }
-    if (renderer.capabilities.isWebGL2) this.map = new QuickMap(renderer);
-    this.plain = !this.map || drawnByProcessor(renderer);
+    if (softShadows(renderer)) this.map = new QuickMap(renderer);
+    this.plain = !this.map;
     scene.add(bounce, sun, sun.target, sky, sky.target);
+  }
+
+  /** The mirrored picture needs other shadows at rest than while something moves. */
+  get mirrorDiffers() {
+    return this.map !== undefined;
   }
 
   /** Before materials are prepared. */
@@ -127,7 +127,6 @@ export class Lights {
   quick(scene: Scene, detail: number) {
     if (!this.map || this.plain) {
       this.mirrored();
-      if (this.wide) this.sun.shadow.radius = this.sky.shadow.radius = this.map ? -19 : -3;
       return;
     }
     this.map.draw(scene, this.ground, this.size, detail);

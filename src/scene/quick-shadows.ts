@@ -189,12 +189,12 @@ function sum(kind: "sun" | "sky", facing = false) {
  * two rows; in a chessboard pattern that row tells enough, and `dFdx(odd)` has the sign that belongs to it.
  */
 export const quickShadowShader = () => `
-#if __VERSION__ >= 300
+#ifdef SOFT_SHADOWS
  #define QUICK(radius) ((radius)<0.0&&(radius)>-15.0)
 #else
  #define QUICK(radius) false
 #endif
-#if __VERSION__ >= 300
+#ifdef SOFT_SHADOWS
  uniform highp sampler2DShadow quickDepth;
  uniform highp vec4 sunLooks[${sunTable.length / 4}],skyLooks[${skyTable.length / 4}];
  float oddPixel(){return mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.0);}
@@ -229,7 +229,7 @@ ${sum("sky", true)}
 export const quickShadowChoice = `
 float getShadow(sampler2D map,vec2 size,float bias,float radius,vec4 coord){
  float shadow=1.0;
- #if __VERSION__ >= 300
+ #ifdef SOFT_SHADOWS
  if(QUICK(radius)){
   vec3 p=coord.xyz;p.z+=bias;
   #ifdef STANDARD

@@ -1,4 +1,4 @@
-// node tests/shadows/measure.ts [out=<folder>] [only=phone-day,desktop-night...] [detail=0-1] [moves=no] [fade=yes] [build=no]
+// node tests/shadows/measure.ts [out=<folder>] [only=phone-day,desktop-night...] [detail=0-1] [moves=no] [fade=yes] [build=no] [processor=yes]
 // Draws the same moment twice: as the moving picture, and as the picture it becomes when everything stops. Reports how
 // much they differ where shadows fall. Moments: the four stops and twelve frames of each transition, day and night.
 // A third picture without any shadow shows where shadows fall. All numbers are brightness from 0 to 255.
@@ -150,6 +150,17 @@ async function run(url: string, { view, night, name }: (typeof jobs)[number]): P
     await page.addInitScript(() => {
       localStorage.setItem("gece", "1");
     });
+  // The shadows for devices without a graphics card, drawn by the graphics card all the same.
+  if (options.processor === "yes") {
+    await page.addInitScript(() => {
+      const { prototype } = WebGL2RenderingContext;
+      const { getParameter } = prototype;
+      const UNMASKED_RENDERER = 0x9246;
+      prototype.getParameter = function (name: number): unknown {
+        return name === UNMASKED_RENDERER ? "SwiftShader" : getParameter.call(this, name);
+      };
+    });
+  }
   await page.goto(`${url}dev/scene`, { waitUntil: "networkidle" });
   for (let i = 0; !(await page.evaluate(() => "__gl" in window)); i++) {
     if (i > 150) throw new Error("the scene did not start");

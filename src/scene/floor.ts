@@ -82,11 +82,11 @@ export class Floor {
           "gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );",
           `
   float sh=opacity*(1.0-getShadowMask());vec2 u=gl_FragCoord.xy/res;u.y=1.0-u.y;float an=seed==0.0?0.0:6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+seed);vec4 m=vec4(0.0);
-  #if __VERSION__ >= 300
+  #ifdef SOFT_SHADOWS
   bool quick=QUICK(directionalLightShadows[0].shadowRadius);if(quick)an=oddPixel()*.7;
   #endif
   for(int i=0;i<9;i++){float q=float(i),t=q*2.39996+an;m+=texture2D(mir,u+vec2(cos(t),sin(t)*1.9)*sqrt((q+.5)/9.0)*.011);}m/=9.0;
-  #if __VERSION__ >= 300
+  #ifdef SOFT_SHADOWS
   if(quick)m=vec4(pairMean(m.r),pairMean(m.g),pairMean(m.b),pairMean(m.a));
   #endif
   float cosT=clamp(dot(normalize(-vP),normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz)),0.0,1.0),f=gloss*smoothstep(fade.x,fade.y,1.0-u.y)*mix(.07,.5,pow(1.0-cosT,3.0));

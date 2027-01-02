@@ -27,11 +27,11 @@ const DAY_EXPOSURE = 0.72;
 const NIGHT_EXPOSURE = 0.47;
 
 export function createRenderer(canvas: HTMLCanvasElement) {
-  patchShaders();
   // With WebGL 2 the canvas gets finished pictures, and only screens that change are drawn on top of them. On dense
   // phone screens their outline needs no smoothing of its own, which would cost 50 MB there.
   const antialias = devicePixelRatio < 1.5 || !("WebGL2RenderingContext" in window);
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias, powerPreference: "high-performance" });
+  patchShaders(softShadows(renderer));
   renderer.outputEncoding = sRGBEncoding;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = DAY_EXPOSURE;
@@ -83,4 +83,24 @@ export function grainTexture(image: HTMLImageElement) {
   texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
+}
+
+/** Without a graphics card browsers let the processor draw, which takes some hundred times longer. */
+function drawnByProcessor(renderer: WebGLRenderer) {
+  const gl = renderer.getContext();
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(name);
+}
+
+let soft: boolean | undefined;
+
+/**
+ * Whether moving pictures get the shadows of `QuickMap`. Decided once, because the shaders are changed only once. A
+ * scene that is built again later may only get WebGL 1; it never has them, and the shaders check that themselves.
+ */
+export function softShadows(renderer: WebGLRenderer) {
+  const { isWebGL2 } = renderer.capabilities;
+  soft ??= isWebGL2 && !drawnByProcessor(renderer);
+  return soft && isWebGL2;
 }

@@ -67,3 +67,8 @@ Phase 5 (order of 2027-01-02: moving and settled pictures look the same). 5.1 is
 - Frame with graphics card on this PC at 430x932, factor 3: 1.6-2.0 -> 3.0-3.7 ms; processor slowed 4x: 2.9-3.9 -> 5.0-6.4 ms. Graphics memory 183.5 -> 191.2 MB at rest.
 - The scene arrives 1.1 s sooner (3.5 -> 2.4 s, `tests/shadows/start-time.ts`): shaders are prepared side by side.
 - Full check: 131 unit, 263 browser tests, panel and admin tests passed. Not tested on a real iPhone.
+
+5.3, devices without a graphics card (GitHub's test machines are such devices):
+- The choice of the shadow filter is made when the shaders are put together. There, at 1440x810, before 5.1 -> now: settled pass about 250-300 ms both, moving frame about 325-360 -> 380-400 ms. GitHub is green again, all browser jobs.
+- With a graphics card nothing changed: mean 3.57, darkness +0.43, 437 images against legacy below 0.064%. In one run a photo of a demo in `phone-english-section-projeler` was not loaded yet when its picture was taken (2.67%); four other runs had 0.0027%. Worth a wait for pictures in `tests/baseline/capture.ts` some day.
+- Known exception: without a graphics card shadow edges are smooth, but the darkness still changes when the picture settles (+8.4 on average, up to +15.9 at the robot).
